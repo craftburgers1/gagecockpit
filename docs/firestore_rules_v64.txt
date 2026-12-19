@@ -1,0 +1,60 @@
+// 가게콕핏 v64 — Firestore 규칙 전체본 (Firebase 콘솔 → 프로젝트 alluser-77808 → Firestore Database → 규칙)
+// ⚠️ 붙여 넣기 전에 지금 규칙을 따로 복사해 두세요. 아래는 이 저장소의 앱(app.html · 2d.html · 3d.html)이 실제로 쓰는 경로 전부예요.
+// 게시 뒤 확인: 관리자 계정으로 가게콕핏 → 더보기 → 더 많은 기능 → 맨 아래 「🛠 연결 점검」이 모두 ✅ 이면 끝.
+//
+// 경로                                   쓰는 곳
+// users/{uid}                (문서 자체)  스티커 팩 unlockedPacks · 연결 점검 connCheckAt
+// users/{uid}/ledger · ledger_deleted     장부 (용돈기입장은 pocket_ledger · pocket_ledger_deleted)
+// users/{uid}/settings/config             가게 설정 (2D · 3D · 새 앱 함께)
+// users/{uid}/settings/concierge(_pocket) 새 앱 설정 · 일기
+// users/{uid}/settings/stickers           날짜 스티커 {map, updatedAt}
+// users/{uid}/membership/main             이용권 · 계급 · 초대 수
+// users/{uid}/sticker_purchases/{hash}    스티커 구매 기록 (서버 확인 전 verified:false)
+// inviteCodes/{code}                      초대 코드 주인표
+// referrals/{newUid}                      친구 초대 기록
+// community_board · board_photos          게시판 (기존 블록 그대로 두세요 — docs/firestore_rules_board_photos.txt)
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 내 문서 자체 (rules_version 2 에서도 아래 {document=**} 와 따로 적어 둠 — 버전 1 로 남아 있으면 문서 자체가 빠짐)
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // 내 아래 모든 문서: 장부 · 설정 · 이용권 · 스티커 구매 기록
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // 초대 코드 주인표: KOK-XXXX → uid. 만들기만(바꾸기·지우기 없음)
+    match /inviteCodes/{code} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create: if request.auth != null
+        && code.matches('^KOK-[A-HJ-NP-Z2-9]{4,6}$')
+        && request.resource.data.keys().hasOnly(['uid', 'at'])
+        && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // 친구 초대 기록: 문서 이름 = 새 사용자 uid → 한 사람당 1번
+    match /referrals/{newUid} {
+      allow get: if request.auth != null && (newUid == request.auth.uid || resource.data.refUid == request.auth.uid);
+      allow list: if request.auth != null && resource.data.refUid == request.auth.uid;
+      allow create: if request.auth != null
+        && newUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['refCode', 'refUid', 'newUid', 'at'])
+        && request.resource.data.newUid == request.auth.uid
+        && request.resource.data.refUid != request.auth.uid
+        && get(/databases/$(database)/documents/inviteCodes/$(request.resource.data.refCode)).data.uid == request.resource.data.refUid;
+      allow update, delete: if false;
+    }
+
+    // (여기에 기존 community_board · board_photos 블록을 그대로 두세요)
+  }
+}
+
+// 한계(정직하게): 앱이 자기 membership 문서를 직접 쓰므로 개발자 도구로 freeUntil · lifetime 을 켤 수 있어요.
+//   잠금(PAYWALL_ENABLED = true)을 켜기 전에 이 칸들은 서버(Cloud Functions + Play 결제 확인)만 쓰게 옮겨야 해요.
+//   Play 구매는 3일 안에 승인되지 않으면 자동 환불돼요 — 첫 테스트 구매 뒤 Play 콘솔 주문 상태를 꼭 확인하세요.

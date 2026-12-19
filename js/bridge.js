@@ -79,19 +79,44 @@
       '<div class="panel"><h3>약관 · 개인정보</h3>' +
       '<button class="item" data-act="legal:terms"><div class="it"><b>이용약관</b></div>' + ic('chev') + '</button>' +
       '<button class="item" data-act="legal:privacy"><div class="it"><b>개인정보 처리방침</b></div>' + ic('chev') + '</button>' +
-      '<a class="item" href="account-delete.html" target="_blank" rel="noopener"><div class="it"><b>계정 · 데이터 삭제</b></div>' + ic('chev') + '</a></div>',
+      '<a class="item" href="account-delete.html" target="_blank" rel="noopener"><div class="it"><b>계정 · 데이터 삭제</b></div>' + ic('chev') + '</a></div>' +
+      (isAdmin() ? '<button class="btn soft block" data-act="conncheck" style="margin-top:14px">🛠 연결 점검 (관리자)</button>' : ''),
     mount: () => repaint()
   };
+
+  // 🛠 관리자 「연결 점검」: 로그인한 계정으로 경로마다 읽기·쓰기를 해 보고 ✅/❌ (시험 문서는 내 자리에만 쓰고 바로 지움)
+  const isAdmin = () => { const c = live(); return !!(c && (window.SOLO_ADMIN_EMAILS || []).indexOf(c.user.email) >= 0); };
+  async function connCheck() {
+    const c = live(); if (!c) { ui.toast('구글 로그인 뒤에 점검할 수 있어요'); return; }
+    const F = c.M.F, db = c.db, uid = c.user.uid, D = (...p) => F.doc(db, ...p);
+    const el = ui.sheet('<p class="muted">점검하는 중이에요…</p><ul class="cc-list"></ul>', { title: '연결 점검' }); const ul = el.querySelector('.cc-list');
+    const t = async (name, fn) => { let ok = true, msg = ''; try { await fn(); } catch (e) { ok = false; msg = (e && (e.code || e.message)) || '실패'; }
+      ul.insertAdjacentHTML('beforeend', '<li>' + (ok ? '✅ ' : '❌ ') + esc(name) + (msg ? ' <small class="muted">' + esc(msg) + '</small>' : '') + '</li>'); return ok; };
+    const code = (window.soloInvite && soloInvite.myCode) || 'KOK-TEST';
+    const r = [
+      await t('장부 읽기 (ledger)', () => F.getDocs(F.query(F.collection(db, 'users', uid, C().col), F.limit ? F.limit(1) : undefined))),
+      await t('사용자 문서 쓰기 (users/{uid} · 스티커 팩)', () => F.setDoc(D('users', uid), { connCheckAt: Date.now() }, { merge: true })),
+      await t('이용권 읽기 (membership/main)', () => F.getDoc(D('users', uid, 'membership', 'main'))),
+      await t('설정 쓰기·지우기 (settings)', async () => { await F.setDoc(D('users', uid, 'settings', '_check'), { at: Date.now() }); await F.deleteDoc(D('users', uid, 'settings', '_check')); }),
+      await t('날짜 스티커 읽기 (settings/stickers)', () => F.getDoc(D('users', uid, 'settings', 'stickers'))),
+      await t('스티커 구매 기록 쓰기·지우기 (sticker_purchases)', async () => { await F.setDoc(D('users', uid, 'sticker_purchases', '_check'), { at: Date.now() }); await F.deleteDoc(D('users', uid, 'sticker_purchases', '_check')); }),
+      await t('초대 코드 읽기 (inviteCodes)', () => F.getDoc(D('inviteCodes', code))),
+      await t('초대 기록 찾기 (referrals)', () => F.getDocs(F.query(F.collection(db, 'referrals'), F.where('refUid', '==', uid))))
+    ];
+    const bad = r.filter((x) => !x).length;
+    el.querySelector('.sh-body > p').innerHTML = bad ? '❌ ' + bad + '곳이 막혀 있어요. <b>docs/firestore_rules_v64.txt</b> 를 Firebase 콘솔 규칙에 붙여 넣고 [게시]해 주세요.' : '✅ 모두 열려 있어요.';
+  }
 
   function act(a) {
     if (a.indexOf('classic:') === 0) { classic(a.slice(8)); return true; }
     if (a.indexOf('legal:') === 0) { legal(a.slice(6)); return true; }
     switch (a) {
-      case 'invite': if (window.soloInvite) soloInvite.open(); else ui.toast('잠시 뒤 다시 눌러 주세요'); return true;
+      case 'invite': case 'rank': ui.go('rank'); return true; // v64 「내 계급」 화면 (2D · 3D 는 예전 카드 그대로)
       case 'board': board(); return true;
       case 'open3d': location.href = '3d.html' + (pocketMode() ? '?mode=pocket' : ''); return true;
       case 'classic': classic(''); return true;
       case 'install': install(); return true;
+      case 'conncheck': connCheck(); return true;
       case 'aiguide': window.open('ai-agent.txt', '_blank', 'noopener'); return true;
     }
     return false;
