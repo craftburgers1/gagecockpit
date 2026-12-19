@@ -1,0 +1,37 @@
+// ⚠️ 초안 — 아직 게시하지 않았습니다. Firebase 콘솔 → 프로젝트 alluser-77808 → Firestore Database → 규칙
+// 가게콕핏 v62.33 초대코드·계급(soloInvite.js)이 쓰는 경로. 기존 블록들과 같은 깊이(match /databases/{database}/documents { … } 안)에 붙여넣고 [게시].
+// 게시 전 증상: 무료 코드·사장님 코드는 그대로 됩니다(내 문서 users/{uid}/membership/main 만 씀 — 기존 users 규칙이 하위 문서를 허용할 때).
+//             내 초대 코드는 화면에만 보이고 저장되지 않으며, 친구 초대 인원·+7일은 쌓이지 않습니다(콘솔에 '규칙 게시 전이면 정상' 경고만).
+
+    // 내 멤버십(기존에 match /users/{uid}/{document=**} 본인 허용 규칙이 있으면 이 블록은 필요 없음)
+    match /users/{uid}/membership/{docId} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // 초대 코드 주인표: KOK-XXXX → uid. 만들기만(바꾸기·지우기 없음) → 같은 코드를 두 사람이 못 가짐
+    match /inviteCodes/{code} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create: if request.auth != null
+        && code.matches('^KOK-[A-HJ-NP-Z2-9]{4,6}$')
+        && request.resource.data.keys().hasOnly(['uid', 'at'])
+        && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // 친구 초대 기록: 문서 이름 = 새 사용자 uid → 한 사람당 1번. 새 사용자가 자기 이름으로만 만들고, 코드 주인(refUid)이 읽어 간다
+    match /referrals/{newUid} {
+      allow get: if request.auth != null && (newUid == request.auth.uid || resource.data.refUid == request.auth.uid);
+      allow list: if request.auth != null && resource.data.refUid == request.auth.uid;
+      allow create: if request.auth != null
+        && newUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['refCode', 'refUid', 'newUid', 'at'])
+        && request.resource.data.newUid == request.auth.uid
+        && request.resource.data.refUid != request.auth.uid
+        && get(/databases/$(database)/documents/inviteCodes/$(request.resource.data.refCode)).data.uid == request.resource.data.refUid;
+      allow update, delete: if false;
+    }
+
+// 한계(정직하게): 앱이 자기 멤버십 문서를 직접 쓰므로, 개발자 도구를 다루는 사람은 freeUntil·lifetimeFree·isMaster·lifetime 을 스스로 켤 수 있습니다.
+//   실제 잠금을 켜기(PAYWALL_ENABLED = true) 전에는 이 필드들을 서버(Cloud Functions + Play 결제 영수증 확인)만 쓰도록 옮기고,
+//   규칙에서 클라이언트가 그 필드를 못 바꾸게 막아야 합니다. 구글 계정을 여러 개 만들어 스스로 초대하는 것도 규칙만으로는 못 막습니다.
