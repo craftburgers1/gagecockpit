@@ -50,6 +50,7 @@
       shopLink(e) +
       '<div style="display:grid;gap:10px;margin-top:22px"><button class="btn pri block" data-d="edit">' + ic('pen') + ' 고치기</button>' +
       '<div class="row2"><button class="btn ghost" data-d="photo">' + ic('camera') + ' 영수증 붙이기</button><button class="btn ghost" data-d="link">' + ic('copy') + ' 주소 연결</button></div>' +
+      '<button class="btn ghost block" data-d="sticker">' + (e.sticker ? GC.bridge.stickerHtml(e.sticker, 22) + ' 스티커 바꾸기' : '✦ 이 내역에 스티커 붙이기') + '</button>' +
       '<div class="row2"><button class="btn ghost" data-d="dup">같은 것 또 적기</button><button class="btn ghost" data-d="del" style="color:var(--warn)">지우기</button></div></div>';
     const el = ui.sheet(html, { title: '한 건 보기' });
     el.addEventListener('click', (ev) => {
@@ -58,6 +59,7 @@
       const d = b.dataset.d; ui.closeSheet(el);
       if (d === 'edit') editFlow(e);
       if (d === 'photo') attachPhoto(e.id);
+      if (d === 'sticker' && window.soloStickers) soloStickers.openPicker({ title: '이 내역의 스티커', current: e.sticker || '', onPick: (v) => soloStickers.setItemSticker(e, v) });
       if (d === 'link') linkFlow(e);
       if (d === 'dup') GC.flows.write({ type: e.type, category: e.category, scope: e.scope || 'store', amount: e.amount, memo: e.memo || '', date: u.today() });
       if (d === 'del') { const r = st.remove(e.id); ui.refresh(); ui.toast('지웠어요', { label: '되돌리기', run: () => { st.restore(r); ui.refresh(); ui.toast('되돌렸어요'); } }); }

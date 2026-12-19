@@ -292,7 +292,7 @@ textarea.iv-in { padding: 16px 18px; min-height: 120px; resize: vertical; line-h
 .sum3 b { display: block; font-family: var(--serif); font-weight: 500; font-size: 1rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* 달력 */
-.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal .wd { text-align: center; font-size: .8rem; color: var(--mute); padding: 4px 0; }
 .cal .wd.sun, .cal .d.sun .n { color: var(--warn); }
 .cal .wd.sat, .cal .d.sat .n { color: #5b77a8; }
@@ -514,3 +514,56 @@ button.bar-r.tap:active { background: var(--bg2); }
 }
 @keyframes rkSk { to { opacity: .45; } } @keyframes rkShine { 50% { filter: drop-shadow(0 0 12px #e3c27a); } }
 @keyframes rkPop { from { transform: scale(.6); opacity: 0; } } @keyframes rkStamp { from { transform: rotate(-8deg) scale(2.2); opacity: 0; } }
+
+/* ───────── v64 홈: 이번 주 띠 · 2×2 타일 · 자주 찾는 곳 ───────── */
+.week { margin: 16px 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow); padding: 12px 10px 10px; }
+.week-h { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 6px; }
+.week-h b { font-family: var(--serif); font-weight: 600; font-size: 1.02rem; }
+.week-h .link { padding: 6px 2px; min-height: 40px; } .week-h .link .ic { width: 16px; height: 16px; }
+.week-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.wk-d { display: grid; justify-items: center; gap: 2px; padding: 6px 0 4px; border-radius: 14px; min-height: 92px; }
+.wk-w { font-size: .72rem; color: var(--mute); } .wk-d.sun .wk-w, .wk-d.sun .wk-n { color: var(--warn); } .wk-d.sat .wk-w, .wk-d.sat .wk-n { color: #5b77a8; }
+[data-theme="dark"] .wk-d.sat .wk-w, [data-theme="dark"] .wk-d.sat .wk-n { color: #9fb5dc; }
+.wk-n { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-weight: 600; font-size: .95rem; }
+.wk-d.today .wk-n { box-shadow: 0 0 0 2px var(--apricot); background: #fbe9dd; color: #1e1c18; }
+[data-theme="dark"] .wk-d.today .wk-n { background: #3a2619; color: #f6e3d3; }
+.wk-s { height: 24px; display: grid; place-items: center; } .wk-s .stk-img { width: 22px; height: 22px; display: block; }
+.wk-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--line); }
+.wk-plus { font-style: normal; width: 20px; height: 20px; border-radius: 50%; border: 1px dashed var(--gold); color: var(--gold-ink); font-size: .8rem; line-height: 18px; text-align: center; }
+.wk-b { width: 6px; height: 16px; border-radius: 3px; background: var(--bg2); display: flex; align-items: flex-end; overflow: hidden; }
+.wk-b i { display: block; width: 100%; background: var(--good); border-radius: 3px; }
+.tiles2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.tile2 { display: grid; align-content: start; gap: 2px; min-height: 104px; padding: 14px; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow); }
+.tile2 .ci { width: 38px; height: 38px; border-radius: 12px; background: var(--bg2); color: var(--gold-ink); display: grid; place-items: center; margin-bottom: 6px; }
+.tile2 .ci .ic { width: 1.25em; height: 1.25em; }
+.tile2 b { font-weight: 600; font-size: 1rem; letter-spacing: -.02em; } .tile2 > span:last-child { color: var(--sub); font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -22px; padding: 2px 22px 4px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; min-height: 42px; padding: 0 16px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: .9rem; font-weight: 600; white-space: nowrap; }
+.chip.shop { background: var(--gold-soft); color: var(--gold-ink); border-color: transparent; }
+
+/* ───────── v64 달력: 스티커 · 보기 전환 ───────── */
+.cal-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 10px; }
+.seg2 { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--bg2); }
+.seg2 button { min-height: 38px; padding: 0 16px; border-radius: 999px; font-size: .88rem; font-weight: 600; color: var(--sub); }
+.seg2 button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 4px rgba(40, 30, 15, .12); }
+.cal .d { position: relative; min-width: 0; }
+.cal .d.today { border-color: var(--apricot); box-shadow: 0 0 0 1px var(--apricot); }
+/* 돈 보기: 숫자 아래 작게(날짜 숫자와 겹치지 않게) */
+.cal .d .stk { order: 9; line-height: 1; font-size: 14px; }
+.cal .d .stk .stk-img { width: 16px; height: 16px; display: block; }
+.cal.sv .d .s, .cal.sv .d .x { display: none; }
+.cal.sv .d .stk { order: 0; margin-top: 4px; font-size: 26px; }
+.cal.sv .d .stk .stk-img { width: 30px; height: 30px; }
+[data-font="l"] .cal .d .s, [data-font="l"] .cal .d .x { font-size: clamp(9px, .62rem, 12px); }
+[data-font="xl"] .cal .d .s, [data-font="xl"] .cal .d .x { font-size: clamp(9px, .5rem, 11.5px); }
+[data-font="xl"] .cal .d .n { font-size: .8rem; }
+.cal .d .s, .cal .d .x { max-width: 100%; overflow: hidden; white-space: nowrap; }
+.day-stk { display: flex; align-items: center; gap: 14px; margin: 2px 0 16px; padding: 12px; border-radius: var(--r-m); background: var(--gold-soft); }
+.day-stk-b { flex: none; width: 72px; height: 72px; border-radius: 50%; background: var(--card); display: grid; place-items: center; font-size: 40px; line-height: 1; box-shadow: var(--shadow); }
+.day-stk-b .plus { width: 60px; height: 60px; border-radius: 50%; border: 1.5px dashed var(--gold); color: var(--gold-ink); display: grid; place-items: center; font-size: 1.6rem; }
+.day-stk-b .stk-img { width: 52px; height: 52px; }
+.day-stk-t { min-width: 0; display: grid; gap: 6px; } .day-stk-t b { font-size: .95rem; }
+.day-stk-a { display: flex; gap: 6px; flex-wrap: wrap; } .day-stk-a .btn.sm { min-height: 40px; padding: 0 14px; }
+.day-stk-t .link { padding: 2px 0; } .day-stk-t .link .ic { width: 14px; height: 14px; }
+.it-stk { display: inline-flex; vertical-align: -4px; margin-right: 5px; } .it-stk .stk-img { width: 20px; height: 20px; }

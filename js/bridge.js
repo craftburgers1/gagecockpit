@@ -23,8 +23,54 @@
     soloInvite.attach({ user: () => { const c = live(); return c ? { uid: c.user.uid } : null; }, demo: () => !live(), pocket: pocketMode,
       login: () => GC.app.login(), fb });
   }
-  // 장부가 열린 뒤(로그인 · 새로 열기) 한 번: 이용권 · 친구 초대 처리
-  function ready() { try { if (window.soloInvite && live()) soloInvite.refresh(); } catch (e) { /* 규칙 게시 전이면 조용히 */ } }
+  // ── 날짜 스티커: 2D · 3D 와 같은 자리 · 같은 값 (이 기기 soloGagebuStickers:{uid|guest} + users/{uid}/settings/stickers {map, updatedAt}) ──
+  //    값은 이모지 1개 또는 'p:팩/이름'. 하루에 1개. 견본은 메모리에만(저장 안 함)
+  let demoMap = {};
+  const skKey = () => 'soloGagebuStickers:' + (live() ? live().user.uid : 'guest');
+  function dayMap() {
+    if (S() && S().demo) return demoMap;
+    try { const m = JSON.parse(localStorage.getItem(skKey()) || '{}'); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch (e) { return {}; }
+  }
+  const dayGet = (d) => dayMap()[d] || '';
+  function daySet(d, v) {
+    const m = dayMap(); if (v) m[d] = v; else delete m[d];
+    if (S() && S().demo) { demoMap = m; ui.refresh(); return; }
+    try { localStorage.setItem(skKey(), JSON.stringify(m)); } catch (e) { /* 저장 공간 */ }
+    const c = live();
+    if (c) c.M.F.setDoc(c.M.F.doc(c.db, 'users', c.user.uid, 'settings', 'stickers'), { map: m, updatedAt: Date.now() })
+      .catch((e) => { console.warn('[스티커] 클라우드 저장 실패(이 기기에는 저장됨)', e && e.code); ui.toast('스티커를 이 기기에만 저장했어요'); });
+    ui.refresh();
+  }
+  // 로그인 뒤 한 번: 2D 와 같은 합치기(같은 날은 클라우드 우선, 이 기기에만 있던 날은 클라우드에도)
+  async function syncStickers() {
+    const c = live(); if (!c) return; const F = c.M.F, ref = F.doc(c.db, 'users', c.user.uid, 'settings', 'stickers'), key = skKey();
+    try {
+      const sn = await F.getDoc(ref); const x = sn.exists() ? sn.data() : null; const cloud = x && x.map && typeof x.map === 'object' ? x.map : null;
+      if (!cloud || !live() || skKey() !== key) return;
+      const local = dayMap(); const merged = Object.assign({}, local, cloud);
+      localStorage.setItem(key, JSON.stringify(merged));
+      if (Object.keys(local).some((k) => !(k in cloud))) await F.setDoc(ref, { map: merged, updatedAt: Date.now() });
+      ui.refresh();
+    } catch (e) { console.warn('[스티커] 클라우드 읽기 실패(이 기기 기록만 사용)', e && e.code); }
+  }
+  // 스티커 하나 → 글자(HTML). soloStickers.pic 그림(프리미엄 SVG · 무료 webp) 그대로
+  function stickerHtml(v, px) { if (!v || !window.soloStickers) return ''; const n = soloStickers.pic(v, px); return n.nodeType === 1 ? n.outerHTML : esc(n.textContent); }
+  let SU = null; // soloStickers 는 await 앞뒤로 같은 사용자 객체인지 견줌 → 같은 uid 면 같은 객체
+  if (window.soloStickers) {
+    soloStickers.attach({ user: () => { const c = live(); if (!c) return (SU = null); if (!SU || SU.uid !== c.user.uid) SU = { uid: c.user.uid }; return SU; },
+      demo: () => !!(S() && S().demo), toast: (m) => ui.toast(m),
+      fb: () => { const c = live(); return c ? { db: c.db, doc: c.M.F.doc, getDoc: c.M.F.getDoc, setDoc: c.M.F.setDoc } : null; },
+      items: () => (S() ? S().ledger : []), dayGet, daySet,
+      saveItem: (item, v) => { GC.store.update(item.id, { sticker: v }); return Promise.resolve(); }, // 장부 줄에 sticker 한 칸 (나머지 칸은 그대로 올라감)
+      refresh: () => ui.refresh() });
+  }
+  function shop(from) { if (window.soloStickers) soloStickers.openShop('', from); else ui.toast('잠시 뒤 다시 눌러 주세요'); }
+
+  // 장부가 열린 뒤(로그인 · 새로 열기) 한 번: 이용권 · 친구 초대 · 스티커 처리
+  function ready() {
+    try { if (window.soloInvite && live()) soloInvite.refresh(); } catch (e) { /* 규칙 게시 전이면 조용히 */ }
+    if (live()) { syncStickers(); try { if (window.soloStickers) soloStickers.afterLogin(); } catch (e) { /* 무시 */ } }
+  }
   function repaint() { try { if (window.soloInvite) soloInvite.repaint(); } catch (e) { /* 무시 */ } }
 
   function board() {
@@ -60,7 +106,7 @@
       ['board', 'people', '사장님 게시판', '다른 사장님들과 이야기 나누기'],
       ['open3d', 'cube', '3D 가게', '같은 장부를 가게 모습으로 보기 (새 화면)'],
       ['classic:deco', 'brush', '꾸미기', '화면 테마와 글꼴'],
-      ['classic:shop', 'spark', '스티커 샵', '날짜 · 내역에 붙이는 스티커, 구매 복원'],
+      ['stk-shop', 'spark', '스티커 샵', '날짜 · 내역에 붙이는 스티커, 구매 · 구매 복원'],
       ['classic:sheet', 'upload', '구글 시트 · 드라이브', '세무용 장부를 구글 시트로, 영수증 사진은 드라이브에'],
       ['classic:set', 'gear', '언어 · 세부 설정', '한국어 · English · 日本語, 로그인 · 알림'],
       ['install', 'phone', '홈 화면에 추가', '앱처럼 바로 열기'],
@@ -117,10 +163,11 @@
       case 'classic': classic(''); return true;
       case 'install': install(); return true;
       case 'conncheck': connCheck(); return true;
+      case 'stk-shop': shop(document.activeElement); return true;
       case 'aiguide': window.open('ai-agent.txt', '_blank', 'noopener'); return true;
     }
     return false;
   }
 
-  GC.bridge = { act, ready, repaint, items, rowsHtml, pocketMode, live, classic };
+  GC.bridge = { act, ready, repaint, items, rowsHtml, pocketMode, live, classic, dayGet, daySet, stickerHtml, shop };
 })(window.GC);
