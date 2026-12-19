@@ -239,7 +239,7 @@
 </head>
 <body>
 <!-- v57: 콕냥(고글 쓴 고양이 파일럿) — index.html 의 콕냥을 그대로 복사. <svg class="v57kok"><use href="#kok"/></svg> 로 재사용 -->
-<script>window.APP_VERSION = 'v63.1'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
+<script>window.APP_VERSION = 'v64.0'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
 <div id="v48Splash" aria-hidden="true"><img src="icons/icon-192.png" alt="" width="104" height="104"><svg class="v57kok" viewBox="0 0 120 112"><use href="#kok"/></svg><b>가게콕핏</b><p class="v59sub solo-sub" data-i18n-skip>스마트 가계부</p><span>오늘의 돈, 한눈에</span><small data-i18n-skip></small></div><script>document.querySelector('#v48Splash small').textContent = window.APP_VERSION;</script>
 <!-- v62.14: 소개의 「무료로 가게콕핏 시작하기」(?intro=1)로 들어오면 여는 화면 다음에 「피클 AI 설치하셨나요?」를 띄운다. 고를 때까지 안 사라짐 -->
 <style>
@@ -6614,8 +6614,14 @@
     var q = new URLSearchParams(location.search), key = q.get('open'), pk = /[?&]mode=pocket\b/.test(location.search);
     if (q.has('by')) return;
     var a = document.createElement('a'); a.id = 'v63Back'; a.href = 'app.html' + (pk ? '?mode=pocket' : ''); a.textContent = '← 가게콕핏'; a.setAttribute('data-i18n-skip', '');
-    a.style.cssText = 'position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;background:#1e1c18;color:#f4f1ec;border-radius:999px;padding:0 16px;min-height:44px;display:inline-flex;align-items:center;font:700 14px Pretendard,system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.18)';
+    a.style.cssText = 'position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:40;background:#1e1c18;color:#f4f1ec;border-radius:999px;padding:0 16px;min-height:44px;display:inline-flex;align-items:center;font:700 14px Pretendard,system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.18)';
     document.body.appendChild(a);
+    document.body.style.setProperty('padding-bottom', 'calc(64px + env(safe-area-inset-bottom))', 'important'); // v64 마지막 줄이 단추에 가리지 않게(body.v30home 의 !important 보다 위)
+    // v64 창(모달·시트)이 열려 있으면 숨긴다 — 창의 단추를 가리지 않게
+    setInterval(function () {
+        var open = [].some.call(document.querySelectorAll('.fixed.inset-0, [role="dialog"], .stk-sheet'), function (m) { return m !== a && !m.hidden && !m.classList.contains('hidden') && getComputedStyle(m).display !== 'none' && getComputedStyle(m).visibility !== 'hidden' && m.getClientRects().length; });
+        a.style.visibility = open ? 'hidden' : '';
+    }, 400);
     if (!key) return;
     q.delete('open'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); // 새로고침엔 다시 안 열리게
     var run = {

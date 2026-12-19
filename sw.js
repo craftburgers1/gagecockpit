@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://craftburgers1.github.io/gagecockpit/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.0 — 계급 띠(홈 맨 위)·「내 계급」 화면·초대 조용한 실패 막기·구매 복원·연결 점검 · 홈(이번 주 띠·타일·자주 찾는 곳) · 새 달력 스티커(2D 와 같은 칸) · 셸 파일: js/kok.js, js/rank.js 추가
 // v63.1 — 📸 영수증 사진: 고르면 금액 인터뷰 대신 사진 + 피클 지시문을 공유 시트로 바로 피클에게(실패하면 다시 보내기 시트) · 셸 파일 목록 변화 없음
 // v63.0 — 통합: 소개(index.html) = 원래 가게콕핏 · 안쪽(app.html) = 컨시어지 · 예전 화면(2d.html)·3D(3d.html)는 더보기 안쪽.
 //   캐시 이름 앞머리를 'gcpit-' 로 바꿨다: 같은 출처(craftburgers1.github.io)의 원래 앱(/BUSINESS/, 'gagecockpit-')과 서로 캐시를 지우지 않게.
@@ -10,7 +11,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v63.1';
+const VERSION = 'v64.0';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
