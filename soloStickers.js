@@ -313,7 +313,7 @@
     var box = playOnly.querySelector('.stk-in'); box.innerHTML = '';
     box.appendChild(el('p', 'stk-lead', '「' + pack.name + '」 팩(' + won(pack.price) + ')은 Google Play 앱(Android)에서 구매할 수 있어요. 산 팩은 같은 구글 계정으로 로그인하면 웹·다른 기기에서도 그대로 써요.'));
     var ol = el('ol', 'stk-lead'); ol.style.paddingLeft = '18px';
-    ['안드로이드 휴대폰에서 Play 스토어의 「가게콕핏」 앱을 설치하거나 열어요', '같은 구글 계정으로 로그인해요', '꾸미기 → 스티커 샵에서 팩을 골라 구매해요', '다른 기기에서는 「구매 복원」을 누르면 불러와요'].forEach(function (x) { ol.appendChild(el('li', '', x)); });
+    ['안드로이드 휴대폰에서 Play 스토어의 「가게콕핏」 앱을 설치하거나 열어요', '같은 구글 계정으로 로그인해요', '가게콕핏의 ✦ 스티커 샵(달력·자주 찾는 곳)에서 팩을 골라 구매해요', '다른 기기에서는 「구매 복원」을 누르면 불러와요'].forEach(function (x) { ol.appendChild(el('li', '', x)); });
     box.appendChild(ol);
     var foot = el('div', 'stk-foot');
     if (PLAY_APP_ID) { var a = el('a', 'stk-btn pri', 'Play 스토어에서 열기'); a.href = 'https://play.google.com/store/apps/details?id=' + encodeURIComponent(PLAY_APP_ID); a.target = '_blank'; a.rel = 'noopener'; a.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;text-decoration:none'; foot.appendChild(a); }
