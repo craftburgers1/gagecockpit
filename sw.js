@@ -14,7 +14,7 @@ const VERSION = 'v63.1';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
-  'js/backfill.js', 'js/screens.js', 'js/tools.js', 'js/sms.js', 'js/auto.js', 'js/extras.js', 'js/bridge.js', 'js/app.js',
+  'js/backfill.js', 'js/screens.js', 'js/tools.js', 'js/sms.js', 'js/auto.js', 'js/extras.js', 'js/bridge.js', 'js/kok.js', 'js/rank.js', 'js/app.js',
   'soloAuth.js', 'soloBoard.js', 'soloBook.js', 'soloHolidays.js', 'soloI18n.js', 'soloI18n.en.js', 'soloI18n.ja.js',
   'soloInstall.js', 'soloLegal.js', 'soloTour.js', 'soloPickle.js', 'soloStretch.js', 'soloStickers.js', 'soloTheme.js', 'soloCal.js', 'soloSearch.js', 'soloChannel.js', 'soloInvite.js', 'ai-agent.txt',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png',

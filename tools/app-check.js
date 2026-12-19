@@ -97,10 +97,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const miss = want.filter((w) => !more.rows.includes(w));
     ok('더보기: 컨시어지 기능 + 「더 많은 기능」(원래 앱 기능) 모두 있음', more.labels.includes('더 많은 기능') && !miss.length, { miss, labels: more.labels });
     await shot(p, '9-more');
-    await p.click('.sh-wrap .mrow[data-m="invite"]'); await p.waitForSelector('#kivCard', { timeout: 4000 }); await sleep(400);
-    ok('초대코드 · 이용권 카드 열림(soloInvite)', /초대|계급|코드/.test(await p.textContent('#kivCard')));
+    await p.click('.sh-wrap .mrow[data-m="invite"]'); await p.waitForSelector('.rk-hero', { timeout: 4000 }); await sleep(400);
+    ok('초대코드 · 이용권 → 「내 계급」 화면(soloInvite 계산)', /계급/.test(await p.textContent('.rk-hero')) && (await p.$$('.rk-step')).length === 19);
     await shot(p, '10-invite');
-    await p.click('#kivCard [data-kiv="x"]'); await sleep(300);
+    await p.evaluate(() => GC.ui.home()); await sleep(500);
     // 5-1) 영수증 사진 → 인터뷰 없이 지시문 복사 + 공유 시트(navigator.share 는 가짜로 바꿔 둠)
     await p.evaluate(() => { GC.ui.closeSheet(); GC.ui.closeSheet(); });  await sleep(400);
     const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');

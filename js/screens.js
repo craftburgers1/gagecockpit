@@ -60,8 +60,7 @@
       if (due.length) nudges.push({ id: 'fixed', icon: 'receipt', text: '이번 달 <b>' + esc(due.slice(0, 2).map((d) => d.category).join(', ')) + (due.length > 2 ? ' 등 ' + due.length + '건' : '') + '</b>, 지난달처럼 적을까요?', acts: [['fixed-all', '네, 적어 주세요', 'pri'], ['nudge-later', '나중에', 'ghost']] });
       const hide = S().seen['nudge-' + t] || [];
       const shown = nudges.filter((n) => !hide.includes(n.id)).slice(0, 2);
-      return '<div class="home-top"><div class="store-name"><b>' + esc(c.name) + '</b>' + (S().demo ? '<span class="demo-badge">견본</span>' : '<button class="plan-badge" data-kiv-plan data-act="invite" hidden></button>') + '</div>' +
-        '<button class="bar-b" data-act="go" data-to="settings" aria-label="설정">' + ic('gear') + '</button></div>' +
+      return GC.rank.topHtml(c.name, S().demo) +
         '<h1 class="hello">' + u.reveal(u.greet() + ',') + '<br>' + '<em>' + u.reveal('사장님.', 2) + '</em></h1>' +
         '<p class="date-line fade" style="--d:.3s">' + esc(u.longDate(t)) + '</p>' +
         GC.auto.reportHtml() +
