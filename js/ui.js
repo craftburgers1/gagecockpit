@@ -82,12 +82,23 @@
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add('on'));
     el.addEventListener('click', (e) => { if (e.target.closest('[data-act="sheet-close"]')) closeSheet(el); });
+    // 접근성: 열면 창 안으로 포커스, Tab 은 창 안에서만 돌고, Esc 로 닫고, 닫으면 연 버튼으로 돌아감
+    el._opener = document.activeElement;
+    const sh = el.querySelector('.sh'); sh.setAttribute('tabindex', '-1');
+    const foc = () => Array.prototype.filter.call(sh.querySelectorAll('button,a[href],input,textarea,select,[tabindex="0"]'), (x) => !x.disabled && x.offsetParent !== null);
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); closeSheet(el); return; }
+      if (e.key !== 'Tab') return; const f = foc(); if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
     if (opt.mount) opt.mount(el.querySelector('.sh-body'), el);
+    setTimeout(() => { if (el.isConnected && !sh.contains(document.activeElement)) { const f = foc(); (f[0] || sh).focus({ preventScroll: true }); } }, 30);
     return el;
   }
   function closeSheet(el) {
     el = el || $$('.sh-wrap:not(.closing)').pop(); if (!el) return false;
-    el.classList.remove('on'); el.classList.add('closing'); setTimeout(() => { el.remove(); if (GC.cloud) GC.cloud.flushRefresh(); }, 260); return true;
+    el.classList.remove('on'); el.classList.add('closing'); const op = el._opener; setTimeout(() => { el.remove(); if (GC.cloud) GC.cloud.flushRefresh(); }, 260);
+    if (op && op.focus && document.contains(op) && !document.querySelector('.sh-wrap:not(.closing)')) { try { op.focus({ preventScroll: true }); } catch (e) { /* 무시 */ } } return true;
   }
   function closeTop() {
     if (!$('#iv').hidden) { ivClose(); return true; }

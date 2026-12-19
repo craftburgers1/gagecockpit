@@ -113,7 +113,6 @@
     const hex = await sha256(uid);
     for (let len = 4; len <= 6; len++) {
       const code = codeFromHex(hex, len), ref = F.doc(F.db, 'inviteCodes', code);
-      if (len === 4) MYCODE = MYCODE || code;
       try { const s = await F.getDoc(ref); if (s.exists()) { if ((s.data() || {}).uid === uid) return code; continue; } await F.setDoc(ref, { uid, at: Date.now() }); return code; }
       catch (e) { console.warn('[초대] 코드 자리 잡기 실패(규칙 게시 전이면 정상)', e && e.code); return ''; }
     }
@@ -214,6 +213,15 @@
     catch (e) { console.warn('[결제] 구매 복원 확인 실패', e && (e.name || e.message || e.code)); }
   }
 
+  // v64 「구매 복원」 버튼 — Play 앱 밖이면 안내, 산 기록이 없으면 그대로 알림(성공한 척 없음)
+  async function restoreLifetime() {
+    const L = live(); if (!L) return toast('로그인한 뒤에 복원해 주세요');
+    const svc = await playSvc(); if (!svc) return toast('Play 스토어 앱에서 열면 구매를 복원할 수 있어요');
+    try { const t = await ownedToken(svc); if (!t) return toast('이 계정의 Google Play 구매 기록이 없어요');
+      await ack(svc, t === true ? '' : t); await save(L.F, L.u.uid, LIFETIME_PATCH); paint(); toast('평생이용을 복원했어요 · 대통령 진급 🏆'); }
+    catch (e) { console.warn('[결제] 구매 복원 실패', e && (e.name || e.message || e.code)); toast('복원하지 못했어요 — 잠시 뒤 다시 눌러 주세요'); }
+  }
+
   // ---------- 그리기 ----------
   function css() {
     if (document.getElementById('kivCss')) return;
@@ -245,7 +253,7 @@
       '.kiv-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;background:var(--espresso,#1e1c18);color:var(--on-dark,#f4f1ec);font-size:14px;font-weight:800;padding:12px 18px;border-radius:999px;box-shadow:0 10px 24px -12px rgba(0,0,0,.5);max-width:90vw;text-align:center}';
     document.head.appendChild(s);
   }
-  function toast(t) { css(); const o = document.querySelector('.kiv-toast'); if (o) o.remove(); const d = document.createElement('div'); d.className = 'kiv-toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
+  function toast(t) { if (typeof A.toast === 'function') { try { return A.toast(t); } catch (e) {} } css(); const o = document.querySelector('.kiv-toast'); if (o) o.remove(); const d = document.createElement('div'); d.className = 'kiv-toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
   async function copy(t, okMsg) {
     let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
     if (!ok) { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); }
@@ -253,7 +261,7 @@
   }
   // 📤 원탭 초대 — 공유 시트(카톡·문자) 먼저, 없거나 실패하면 문구+링크 복사. 사용자가 닫은 것(AbortError)은 조용히
   async function share() {
-    const code = (M && (M.inviteCode || MYCODE)) || ''; if (!code) return toast('로그인하면 내 초대 코드가 생겨요 🐾');
+    const code = (M && (M.inviteCode || MYCODE)) || ''; if (!code) return toast(live() ? '코드 준비 중이에요 — 잠시 뒤 다시 눌러 주세요' : '로그인하면 내 초대 코드가 생겨요 🐾');
     const url = inviteUrl(code);
     if (navigator.share) { try { await navigator.share({ title: '가게콕핏 초대', text: SHARE_TEXT, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     copy(SHARE_TEXT + '\n' + url, '공유 문구를 복사했어요 — 카톡·문자에 붙여 넣어 주세요!');
@@ -269,7 +277,7 @@
       (r.next ? '<p class="kiv-next">다음 계급 「' + esc(r.next) + '」까지 ' + r.left + '명 남았어요</p><div class="kiv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + r.pct + '"><i style="width:' + r.pct + '%"></i></div>' : '<p class="kiv-next">가장 높은 계급이에요 — 고맙습니다, 대통령님 🏆</p>') +
       '<p class="kiv-free">' + esc(freeText(m)) + '</p>' +
       '<div class="kiv-sec"><p>내 초대 코드 — 친구가 넣으면 둘 다 7일씩 더</p>' + (code ? '<p class="kiv-code">' + esc(code) + '</p>' + shareBtn() + '<button type="button" class="kiv-link" data-kiv="cc">코드만 복사</button><p class="kiv-note">친구가 링크로 들어와 시작을 마치면 둘 다 자동으로 7일 늘어나요 · 현재 Android 전용</p>'
-        : '<p class="kiv-note" style="text-align:left">' + (m ? '내 코드를 만드는 중이에요 — 잠시 뒤 다시 열어 주세요' : '로그인하면 내 초대 코드가 생기고 계급이 올라가요') + '</p>') + '</div>' +
+        : '<p class="kiv-note" style="text-align:left">' + (m ? '코드 준비 중이에요 — 잠시 뒤 다시 열어 주세요' : '로그인하면 내 초대 코드가 생기고 계급이 올라가요') + '</p>') + '</div>' +
       formHtml() + buyHtml() + (TEST ? '<button type="button" class="kiv-btn kiv-test" data-kiv="gate">차단 화면 미리보기</button>' : '');
   }
   function wire(box) {
@@ -288,6 +296,7 @@
     document.querySelectorAll('[data-kiv-sub]').forEach(s => { if (s.textContent !== sub) s.textContent = sub; });
     const pb = planBadge(M, Date.now(), pocketNow()); // 코드·초대·결제·복원 뒤 모두 paint() 를 거치므로 여기서 같이 갱신
     document.querySelectorAll('[data-kiv-plan]').forEach(b => { b.textContent = pb.text; b.dataset.kind = pb.kind; b.hidden = pb.kind === 'none'; b.setAttribute('aria-label', pb.text ? '이용권: ' + pb.text + ' — 내 계급 & 초대 열기' : ''); });
+    try { root.dispatchEvent(new CustomEvent('kiv:change')); } catch (e) {} // v64 새 앱 계급 띠·「내 계급」 화면이 다시 그림
   }
   function open() {
     css(); close(); const bg = document.createElement('div'); bg.id = 'kivCard'; bg.setAttribute('data-i18n-skip', ''); // 반만 번역되지 않게 한국어 그대로
@@ -341,6 +350,8 @@
     if (REF_RE.test(st(PEND) || '') && !ses('kivRefLater')) setTimeout(() => { if (!live() && !document.getElementById('kivDone') && !document.getElementById('kivGate') && REF_RE.test(st(PEND) || '')) openRefWelcome(); }, 1500);
   }
 
-  Object.assign(api, { attach, refresh, repaint: paint, open, close, openGate, menuCard, onLifetimePurchase, share, openRefWelcome, openRefDone, get membership() { return M; } });
+  Object.assign(api, { register, restoreLifetime, probe, canBuy: () => buyVisible(PAYWALL_ENABLED, TEST, PLAY_OK), test: TEST, attach, refresh, repaint: paint, open, close, openGate, menuCard, onLifetimePurchase, share, openRefWelcome, openRefDone });
+  // Object.assign 은 getter 의 그 순간 값만 복사하므로(늘 null) 진짜 getter 로 — v64 새 앱 계급 띠가 읽음
+  Object.defineProperties(api, { membership: { get: () => M, configurable: true }, myCode: { get: () => (M && M.inviteCode) || MYCODE, configurable: true } });
   root.soloInvite = api;
 })(typeof window !== 'undefined' ? window : globalThis);
