@@ -55,7 +55,7 @@
     const s = state(); const inv = I(); if (!inv) return { html: '', label: '' };
     const mid = (name, pct, next) => '<span class="rk-mid"><b class="rk-name">' + esc(name) + '</b><span class="rk-bar"><i style="--w:' + pct + '%"></i></span><span class="rk-next">' + esc(next) + '</span></span>';
     const plan = (t, k) => t ? '<span class="rk-plan" data-kind="' + k + '">' + esc(t) + '</span>' : '';
-    if (s.kind === 'demo') return { tier: 'paw', html: '<span class="rk-ins">' + ins(0, 44) + '</span>' + mid('훈련병 체험', 0, '로그인하면 내 계급이 생겨요') + plan('견본', 'demo'), label: '계급 훈련병 체험, 견본 가게 — 내 계급 열기' };
+    if (s.kind === 'demo') return { tier: 'paw', html: '<span class="rk-ins">' + ins(0, 44) + '</span>' + mid('훈련병 체험', 0, '로그인하면 내 계급이 생겨요') + (B() && B().pocketMode() ? plan(I().planBadge({}, Date.now(), true).text, 'free') : plan('견본', 'demo')), label: '계급 훈련병 체험, 견본 가게 — 내 계급 열기' };
     if (s.kind === 'local') return { tier: 'paw', html: '<span class="rk-ins">' + ins(0, 44) + '</span>' + mid('훈련병', 0, '로그인하면 계급이 생겨요'), label: '로그인하면 계급이 생겨요 — 내 계급 열기' };
     if (s.kind === 'loading') return { tier: 'paw', html: '<span class="rk-ins sk"></span><span class="rk-mid"><b class="rk-name">계급 불러오는 중</b><span class="rk-bar"><i></i></span></span>', label: '계급을 불러오는 중 — 내 계급 열기' };
     const x = info(s.m, s.pocket);

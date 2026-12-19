@@ -124,9 +124,33 @@
     });
     return out;
   }
+  // 용돈기입장 견본(?mode=pocket 으로 들어온 탭): 용돈 · 아르바이트 / 간식 · 식비 · 교통 · 학용품 / 저축 · 통신비 · 구독료
+  function buildPocketDemo() {
+    const out = []; const t = u.today(); const td = u.parse(t);
+    let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const r100 = (n) => Math.round(n / 100) * 100;
+    const add = (o) => out.push(Object.assign({ id: u.uid() + out.length, by: 'owner', createdAt: Date.now(), scope: o.type === 'sales' ? undefined : 'store' }, o)); // 용돈기입장도 적기 화면 기본값(store)과 같게 → 지출 분석에 잡힘
+    for (let i = 2; i >= 0; i--) {
+      const md = new Date(td.getFullYear(), td.getMonth() - i, 1); const y = md.getFullYear(), m = md.getMonth() + 1;
+      const last = i ? u.daysIn(y, m) : td.getDate(); const D = (d) => y + '-' + u.pad(m) + '-' + u.pad(d);
+      add({ type: 'sales', date: D(1), category: '용돈', amount: 100000, memo: '이번 달 용돈' });
+      [[1, '저축', 30000, '적금 자동이체'], [10, '통신비', 25000, '휴대폰 요금'], [15, '구독료', 10900, '음악 · 영상 구독']].forEach(([d, c, a, memo]) => { if (d <= last) add({ type: 'fixed', date: D(d), category: c, amount: a, memo }); });
+      for (let d = 1; d <= last; d++) {
+        const wd = new Date(y, m - 1, d).getDay();
+        if (wd === 6) add({ type: 'sales', date: D(d), category: '아르바이트', amount: 52000, memo: '편의점 주말 알바' });
+        if (wd >= 1 && wd <= 5) add({ type: 'variable', date: D(d), category: '교통', amount: 2800, memo: '버스 왕복' });
+        if (rnd() < 0.45) add({ type: 'variable', date: D(d), category: '간식', amount: r100(1500 + rnd() * 4500), memo: ['편의점', '떡볶이', '아이스크림', '버블티'][Math.floor(rnd() * 4)] });
+        if (rnd() < 0.2) add({ type: 'variable', date: D(d), category: '식비', amount: r100(6000 + rnd() * 6000), memo: '친구랑 점심' });
+        if ([4, 18].includes(d)) add({ type: 'variable', date: D(d), category: '학용품', amount: r100(3000 + rnd() * 9000), memo: '노트 · 펜' });
+      }
+    }
+    return out;
+  }
   function startDemo() {
-    S = blank(); S.setup = true; S.demo = true; S.config = demoConfig(); S.ledger = buildDemo();
-    S.diaries[u.addDays(u.today(), -3)] = '점심에 단체 주문 12개. 번이 모자라서 노브랜드 다녀옴.';
+    let pk = false; try { pk = sessionStorage.getItem('gcc.mode') === 'pocket'; } catch (e) { /* 무시 */ }
+    S = blank(); S.setup = true; S.demo = true;
+    if (pk) { S.config = Object.assign(templateFor('pocket'), { name: '견본 용돈기입장', goal: 50000 }); S.ledger = buildPocketDemo(); S.diaries[u.addDays(u.today(), -3)] = '친구 생일 선물 샀어요. 이번 주 간식은 참기!'; }
+    else { S.config = demoConfig(); S.ledger = buildDemo(); S.diaries[u.addDays(u.today(), -3)] = '점심에 단체 주문 12개. 번이 모자라서 노브랜드 다녀옴.'; }
     save();
   }
 

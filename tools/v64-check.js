@@ -180,8 +180,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.evaluate(() => soloStickers.attach({ user: () => ({ uid: 'tester' }) }));
     await p.evaluate(() => soloStickers.openShop()); await p.waitForSelector('#stkShop:not([hidden])', { timeout: 3000 });
     await p.click('#stkShop .stk-btn.pri, #stkShop .stk-btn.apr'); await sleep(500);
-    const play = await p.evaluate(() => { const s = document.getElementById('stkPlay'); const a = s && s.querySelector('a.stk-btn'); return { open: !!s && !s.hidden, href: a && a.href }; });
-    ok('일반 브라우저에서 구매 → 「Google Play 앱에서 구매」 안내 + [Play 스토어에서 열기]', play.open && /id=com\.craftburgers\.storecockpit/.test(play.href || ''), play);
+    const play = await p.evaluate(() => { const s = document.getElementById('stkPlay'); const a = s && s.querySelector('a.stk-btn'); return { open: !!s && !s.hidden, href: a && a.href, step: /가게콕핏의 ✦ 스티커 샵\(달력·자주 찾는 곳\)에서 팩을 골라 구매해요/.test(s ? s.textContent : '') }; });
+    ok('일반 브라우저에서 구매 → 「Google Play 앱에서 구매」 안내(새 앱 동선 문구) + [Play 스토어에서 열기]', play.open && /id=com\.craftburgers\.storecockpit/.test(play.href || '') && play.step, play);
     await c.close();
     // Play 앱인데 상품이 아직 없을 때
     c = await ctx(); await c.addInitScript(() => { window.getDigitalGoodsService = async () => ({ getDetails: async () => [], listPurchases: async () => [] }); });
@@ -213,6 +213,55 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.evaluate(() => { try { openDecoModal(); } catch (e) { soloStickers.openShop(); } }); await sleep(900);
     const bk2 = await p.evaluate(() => document.getElementById('v63Back').style.visibility);
     ok('2D 「← 가게콕핏」: 평소엔 보이고(z 40 · 아래 여백) 창이 열리면 숨김', bk1 && bk1.z === '40' && bk1.vis === '' && bk1.pad >= 60 && bk2 === 'hidden', { bk1, bk2 });
+    await c.close();
+    // ── 12) v64.1 용돈기입장 견본: ?mode=pocket 에서 「견본 가게로 먼저 둘러보기」 ──
+    c = await ctx(); p = await c.newPage(); watch(p, 'pocketdemo');
+    await p.goto(BASE + 'app.html?mode=pocket&start=1', { waitUntil: 'domcontentloaded' });
+    await p.waitForSelector('.splash [data-act="demo"]', { timeout: 8000 }); await p.click('[data-act="demo"]');
+    await p.waitForSelector('h1.hello', { timeout: 5000 }); await sleep(1500);
+    const pd = await p.evaluate(() => { const S = GC.store.S, L = S.ledger; const cats = (t) => [...new Set(L.filter((e) => e.type === t).map((e) => e.category))].sort().join(',');
+      return { name: document.querySelector('.rk-store').textContent, mode: S.config.mode, ik: S.config.industryKey, sales: cats('sales'), variable: cats('variable'), fixed: cats('fixed'),
+        tiles: [...document.querySelectorAll('.tiles2 .tile2 b')].map((b) => b.textContent), chips: [...document.querySelectorAll('.chips .chip')].map((b) => b.textContent),
+        plan: (document.querySelector('[data-rk-strip] .rk-plan') || {}).textContent, kind: (document.querySelector('[data-rk-strip] .rk-plan') || { dataset: {} }).dataset.kind, burger: /버거/.test(document.body.innerText) }; });
+    ok('용돈기입장 견본: 이름 · 용돈/아르바이트 · 간식·식비·교통·학용품 · 저축·통신비·구독료 · 타일 「적은 내역」 · 칩 「내 알바비」(복식장부 없음) · 이용권 「무료」',
+      pd.name === '견본 용돈기입장' && pd.mode === 'pocket' && pd.ik === 'pocket' && pd.sales === '아르바이트,용돈' && pd.variable === '간식,교통,식비,학용품' && pd.fixed === '구독료,저축,통신비' &&
+      pd.tiles.includes('적은 내역') && !pd.tiles.includes('어제 매출') && pd.chips.includes('내 알바비') && !pd.chips.includes('복식장부') && pd.plan === '무료' && pd.kind === 'free' && !pd.burger, pd);
+    for (const s of ['home', 'calendar', 'list', 'analysis']) { await p.evaluate((n) => (n === 'home' ? GC.ui.home() : GC.ui.go(n)), s); await sleep(300); }
+    const anaEmpty = await p.evaluate(() => /없어요\./.test(document.querySelector('main').innerText));
+    ok('용돈기입장 견본: 홈 · 달력 · 내역 · 분석(지출이 잡힘) 넘침 0', (await over(p)) === 0 && !anaEmpty, anaEmpty);
+    await shot(p, 'v64-12-pocket-demo');
+    await c.close();
+    // ── 13) v64.1 새로고침 때 클라우드 첫 읽기 실패 ≠ '계정에 장부 없음' ──
+    ({ c, p } = await demoPage());
+    const cl = await p.evaluate(async () => {
+      const C = GC.cloud._C, keep = { M: C.M, db: C.db, user: C.user };
+      const mk = (fails, exists) => { let n = 0; return { F: {
+        doc: (...a) => a.slice(1).join('/'), collection: (...a) => a.slice(1).join('/'),
+        getDoc: async (path) => { if (n++ < fails) { const e = new Error('Failed to get document because the client is offline.'); e.code = 'unavailable'; throw e; }
+          return { exists: () => exists && /config$/.test(path), data: () => ({ industryKey: 'western', name: '구름 가게' }) }; },
+        getDocs: async () => ({ forEach: (f) => [{ id: '1', data: () => ({ id: '1', date: '2026-12-01', type: 'sales', category: '홀 매출', amount: 1000 }) }].forEach(f) }),
+        onSnapshot: () => () => {}, serverTimestamp: () => 0, setDoc: async () => {}, deleteDoc: async () => {}, writeBatch: () => ({ set() {}, delete() {}, commit: async () => { window.__pushed = (window.__pushed || 0) + 1; } }) } }; };
+      C.db = {}; C.user = { uid: 'u-cloud' };
+      // 로컬 장부(이 기기 사본) 준비
+      GC.store.S.demo = false; GC.store.S.cloud = 'u-cloud'; GC.store.save(); const n0 = GC.store.S.ledger.length;
+      const out = {};
+      C.M = mk(1, true); out.retry = await GC.cloud.afterLogin().catch((e) => 'throw:' + e.message);
+      GC.store.S.demo = false; GC.store.S.ledger = GC.store.S.ledger.concat(Array.from({ length: 5 }, (_, i) => ({ id: 'L' + i, date: '2026-12-02', type: 'sales', category: '홀 매출', amount: 100 }))); GC.store.save();
+      const n1 = GC.store.S.ledger.length;
+      C.M = mk(99, true); const t0 = Date.now();
+      await GC.app.afterLogin(true);
+      await new Promise((r) => setTimeout(r, 300));
+      const msg = [...document.querySelectorAll('.cf-msg')].map((x) => x.textContent).join('|');
+      window.__pushed = 0; GC.store.save(); await new Promise((r) => setTimeout(r, 600));
+      out.fail = { pushedAfterFail: window.__pushed, msg, upload: /올릴까요/.test(msg), retryBtn: !!document.querySelector('[data-cf="1"]') && document.querySelector('[data-cf="1"]').textContent, keptLocal: GC.store.S.ledger.length === n1, ms: Date.now() - t0 };
+      C.M = mk(0, true); document.querySelector('[data-cf="1"]').click(); await new Promise((r) => setTimeout(r, 600));
+      out.after = GC.ui.current().name;
+      C.M = mk(0, false); out.empty = await GC.cloud.afterLogin();
+      Object.assign(C, keep); C.unsub = null;
+      return out; });
+    ok('클라우드 첫 읽기 1번 실패 → 자동 재시도로 「loaded」', cl.retry === 'loaded', cl);
+    ok('읽기가 계속 실패 → 올리기 확인 없이 「장부를 불러오지 못했어요 · 다시 시도」, 이 기기 장부 그대로(계정에 올리지도 않음) · 다시 시도로 회복', /불러오지 못했어요/.test(cl.fail.msg) && !cl.fail.upload && cl.fail.retryBtn === '다시 시도' && cl.fail.keptLocal && cl.fail.ms >= 1500 && cl.fail.pushedAfterFail === 0 && cl.after === 'home', cl);
+    ok('config 문서가 정말 없을 때만 「empty」(올리기 확인 경로)', cl.empty === 'empty', cl);
     await c.close();
 //__MORE__
   } catch (e) { ok('예외 없음', false, e.stack); }

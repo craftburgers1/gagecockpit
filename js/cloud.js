@@ -114,15 +114,15 @@
   // 결과: { found: 장부 설정이 계정에 있는지, rows: 줄 수 }
   async function pull() {
     const { F } = C.M; const db = C.db;
-    let cfgSnap = null, extSnap = null;
-    try { cfgSnap = await F.getDoc(F.doc(db, ...P(), 'settings', 'config')); } catch (e) { cfgSnap = null; }
-    try { extSnap = await F.getDoc(F.doc(db, ...P(), 'settings', 'concierge')); } catch (e) { extSnap = null; }
-    let remoteCfg = cfgSnap && cfgSnap.exists() ? cfgSnap.data() : null;
-    let ext = extSnap && extSnap.exists() ? extSnap.data() : {};
+    // v64.1 읽기 오류는 '계정에 장부 없음'이 아니다 → 그대로 던져서 afterLogin 이 다시 시도 · 안내 (없음 = exists() false 일 때만)
+    const cfgSnap = await F.getDoc(F.doc(db, ...P(), 'settings', 'config'));
+    const extSnap = await F.getDoc(F.doc(db, ...P(), 'settings', 'concierge'));
+    let remoteCfg = cfgSnap.exists() ? cfgSnap.data() : null;
+    let ext = extSnap.exists() ? extSnap.data() : {};
     C.pocketOnly = urlPocket() && !(remoteCfg && remoteCfg.industryKey === 'pocket');
     C.extDoc = C.pocketOnly ? 'concierge_pocket' : 'concierge';
     if (C.pocketOnly) { // 가게 설정 대신 용돈기입장 견본 항목 + 따로 둔 이 앱 설정
-      try { const ps = await F.getDoc(F.doc(db, ...P(), 'settings', 'concierge_pocket')); ext = ps.exists() ? ps.data() : {}; } catch (e) { ext = {}; }
+      const ps = await F.getDoc(F.doc(db, ...P(), 'settings', 'concierge_pocket')); ext = ps.exists() ? ps.data() : {};
       remoteCfg = { industryKey: 'pocket', name: (ext.config && ext.config.name) || '내 용돈기입장' };
     }
     if (!remoteCfg) return { found: false, rows: 0 };
@@ -218,12 +218,18 @@
   async function afterLogin() {
     C.pulling = true;
     let r;
-    try { r = await pull(); } finally { C.pulling = false; }
+    // 새로고침 직후 첫 읽기가 잠깐 실패하는 일이 있어 짧게 두 번 더 해 본다. 그래도 안 되면 던짐(이 기기 장부는 안 건드림)
+    // 실패한 채로는 C.pulling 을 그대로 둬서 schedule() 이 이 기기 사본을 계정에 올리지 않게 한다(다시 읽기 성공 · adopt 때 풀림)
+    for (let i = 0; ; i++) {
+      try { r = await pull(); break; } catch (e) { if (i >= 2) throw e; await new Promise((ok) => setTimeout(ok, 600 * (i + 1))); }
+    }
+    C.pulling = false;
     if (r.found) { listen(); return 'loaded'; }
     return 'empty';
   }
   // 새 가게로 시작했거나 이 기기 장부를 올리기로 했을 때
   function adopt() {
+    C.pulling = false;
     const S = GC.store.S; S.cloud = C.user.uid; S.demo = false;
     C.col = S.config && S.config.industryKey === 'pocket' ? 'pocket_ledger' : 'ledger';
     C.base = new Map(); C.baseCfg = ''; C.baseExtra = '';

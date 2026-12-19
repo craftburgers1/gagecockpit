@@ -39,7 +39,11 @@
     wait();
     let r;
     try { r = await GC.cloud.afterLogin(); }
-    catch (e) { ui.go('welcome', {}, { replace: true }); ui.toast('장부를 불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요'); return; }
+    catch (e) { // v64.1 읽기 실패: 올리기 확인 · 새로 시작으로 가지 않고 다시 시도만 권함. 이 기기 장부(st.S)는 그대로 둔다
+      ui.go('welcome', {}, { replace: true });
+      ui.confirmBox('장부를 불러오지 못했어요. 인터넷을 확인하고 다시 시도해 주세요. 이 기기에 있는 장부는 그대로 두었어요.', '다시 시도', '닫기', () => afterLogin(quiet));
+      return;
+    }
     applyPrefs();
     if (r === 'loaded') { open(); if (!quiet) setTimeout(() => ui.toast('장부를 불러왔어요'), 500); return; }
     // 계정에 아직 장부가 없음
