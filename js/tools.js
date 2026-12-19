@@ -127,18 +127,39 @@
     for (const f of files) { try { list.push({ id: u.uid(), name: f.name, thumb: await shrink(f, 900, 0.62) }); } catch (er) { /* 못 읽는 그림은 건너뜀 */ } }
     st.update(id, { receipts: list }); ui.refresh(); ui.toast('영수증 ' + (list.length - have) + '장을 붙였어요');
   }
-  // 사진부터 찍고 → 인터뷰로 금액만 적기
+  // 영수증 사진 → 지시문 복사 + 공유 시트로 피클에게 (피클이 읽고 장부에 적음)
   async function photoFirst() {
-    const files = await pickFile('image/*', false); if (!files.length) return;
-    let thumb; try { thumb = await shrink(files[0], 900, 0.62); } catch (er) { ui.toast('사진을 읽지 못했어요'); return; }
-    GC.flows.write({ kind: 'out', onSaved: (row) => st.update(row.id, { receipts: [{ id: u.uid(), name: files[0].name, thumb }] }) });
-    setTimeout(() => ui.toast('사진을 받아 두었어요. 어디에 쓰신 돈인지 알려주세요'), 400);
+    const files = (await pickFile('image/*', true)).slice(0, 5); if (!files.length) return;
+    const text = GC.auto.receiptPrompt(files.length);
+    try { navigator.clipboard.writeText(text).catch(() => {}); } catch (e) { /* 조용히 무시 */ }
+    const data = { files, title: '가게콕핏 영수증', text };
+    let can = false; try { can = !!(navigator.share && navigator.canShare && navigator.canShare({ files })); } catch (e) { /* 미지원 */ }
+    if (!can) { receiptSheet(files, text, null); return; }
+    // 카메라에서 돌아오면 사용자 제스처가 끝나 NotAllowedError 가 날 수 있음 → 시트의 버튼(새 제스처)으로 다시
+    try { await navigator.share(data); ui.toast('피클로 보냈어요. 피클이 영수증을 읽고 장부에 적어요'); }
+    catch (er) { receiptSheet(files, text, data); }
+  }
+  function receiptSheet(files, text, data) {
+    const urls = files.map((f) => URL.createObjectURL(f));
+    const el = ui.sheet('<div class="thumbs" style="margin-bottom:14px">' + urls.map((s) => '<div><img src="' + s + '" alt="고른 영수증"></div>').join('') + '</div>' +
+      (data
+        ? '<button class="btn pri block" data-rp="share" style="font-size:1.05rem;padding:16px">🤖 피클에 바로 보내기</button><p class="muted small" style="margin-top:10px">피클을 고르면 사진과 지시문이 함께 가요. 지시문은 복사도 해 두었어요.</p>'
+        : '<p>피클 지시문을 클립보드에 복사했어요. 피클 앱에 사진을 보내고 붙여 넣어 주세요.</p><button class="btn soft block" data-rp="copy" style="margin-top:12px">' + ic('copy') + ' 다시 복사</button>'),
+      { title: '영수증 ' + files.length + '장' });
+    const free = () => urls.forEach((s) => URL.revokeObjectURL(s));
+    new MutationObserver((m, o) => { if (!el.isConnected) { free(); o.disconnect(); } }).observe(document.body, { childList: true });
+    el.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-rp]'); if (!b) return;
+      if (b.dataset.rp === 'copy') { ui.copy(text, '피클 지시문을 다시 복사했어요'); return; }
+      try { await navigator.share(data); ui.closeSheet(el); ui.toast('피클로 보냈어요. 피클이 영수증을 읽고 장부에 적어요'); }
+      catch (er) { ui.toast(er && er.name === 'AbortError' ? '공유를 닫았어요. 다시 누르시면 돼요' : '공유 창을 열지 못했어요. 지시문은 복사해 두었으니 피클 앱에 사진을 보내고 붙여 넣어 주세요'); }
+    });
   }
 
   // ───────── 넣기 고르기 ─────────
   function intake() {
     const el = ui.sheet('<p class="cf-msg serif" style="font-size:1.3rem;font-weight:300;margin-top:6px">' + u.reveal('무엇을 넣으실까요?') + '</p><div class="choices">' +
-      GC.screensUtil.choice('in-photo', 'camera', '영수증 사진', '찍거나 고르면, 금액만 여쭤볼게요') +
+      GC.screensUtil.choice('in-photo', 'camera', '영수증 사진', '찍거나 고르면 피클에게 바로 보내 장부에 적어요') +
       GC.screensUtil.choice('in-excel', 'upload', '카드 · 홈택스 엑셀 파일', '여러 건을 한 번에 지출로 옮겨요') +
       GC.screensUtil.choice('go:receipts', 'receipt', '영수증함 보기', '붙여 둔 영수증을 모아 봐요') + '</div>');
     el.addEventListener('click', (e) => { if (e.target.closest('[data-act]')) ui.closeSheet(el); }, true);
@@ -256,9 +277,9 @@
       const rows = S().ledger.filter((e) => e.receipts && e.receipts.length && e.date >= a && e.date <= b).sort((x, y) => y.date.localeCompare(x.date));
       const all = rows.flatMap((e) => e.receipts.map((r, i) => ({ e, i, r })));
       p.shots = all.map((x) => x.e.id + ':' + x.i);
-      const top = '<button class="btn soft block" data-act="in-photo" style="margin:8px 0 16px">' + ic('camera') + ' 영수증 사진으로 적기</button>' +
+      const top = '<button class="btn soft block" data-act="in-photo" style="margin:8px 0 16px">' + ic('camera') + ' 영수증 사진 피클에게 보내기</button>' +
         '<div class="mnav"><button data-act="rc-m" data-d="-1" aria-label="이전">' + ic('back') + '</button><b data-act="mpick" data-y="1" role="button" tabindex="0">' + esc(u.monthLabel(p.k)) + '</b><button data-act="rc-m" data-d="1" aria-label="다음">' + ic('back', 'flip') + '</button></div>';
-      if (!all.length) return top + '<div class="empty">' + ic('receipt') + '<p>' + (S().ledger.some((e) => e.receipts && e.receipts.length) ? (p.k.length === 4 ? '이 해에' : '이 달에') + ' 붙인 영수증이 없어요.' : '아직 붙인 영수증이 없어요.<br>돈을 적은 뒤 "영수증 붙이기"를 누르시거나<br>위 버튼으로 사진부터 찍으셔도 돼요.') + '</p></div>';
+      if (!all.length) return top + '<div class="empty">' + ic('receipt') + '<p>' + (S().ledger.some((e) => e.receipts && e.receipts.length) ? (p.k.length === 4 ? '이 해에' : '이 달에') + ' 붙인 영수증이 없어요.' : '아직 붙인 영수증이 없어요.<br>돈을 적은 뒤 "영수증 붙이기"를 누르시거나<br>위 버튼으로 사진을 피클에게 보내셔도 돼요.') + '</p></div>';
       const sum = rows.reduce((s2, e) => s2 + e.amount, 0);
       return top + '<p class="muted" style="margin:0 0 12px">' + all.length + '장 · ' + rows.length + '건 · ' + esc(u.won(sum)) + '</p>' +
         '<div class="thumbs">' + all.map((x, n) => '<button data-act="rc-view" data-n="' + n + '"><img src="' + x.r.thumb + '" alt=""><span>' + esc(u.dateLabel(x.e.date) + ' · ' + u.won(x.e.amount)) + '</span></button>').join('') + '</div>';

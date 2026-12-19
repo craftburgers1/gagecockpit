@@ -305,6 +305,45 @@
     return L.join('\n');
   }
 
+  // ── 영수증 사진과 함께 피클에게 보낼 지시문 (사진은 공유 시트로 함께 감) ──
+  function receiptPrompt(n) {
+    const c = cfg(); const cloud = GC.cloud && GC.cloud.on();
+    const L = [];
+    L.push('너는 내 가게 전담 비서야. 같이 보낸 영수증 사진' + (n > 1 ? ' ' + n + '장' : '') + '을 읽어서 내 가계부 앱 「가게콕핏」 장부에 지출로 적어 줘.');
+    L.push('');
+    L.push('[내 가게]');
+    L.push('- 가게 이름: ' + c.name + ' (' + (c.industryName || '가게') + ')');
+    L.push('- 가게콕핏 주소: ' + appUrl() + '?by=pickle');
+    L.push('');
+    L.push('[할 일]');
+    L.push('1. 영수증마다 날짜 · 가게명(구매처) · 품목 · 합계 금액을 읽어.');
+    L.push('2. 아래 형식으로 영수증 한 장에 한 줄씩 정리해. 항목은 아래 목록에서 가장 맞는 것으로 골라.');
+    if (cloud) {
+      L.push('3. 가게콕핏 주소를 피클 브라우저로 열면 첫 화면에 「피클 입력 창」이 있어. 거기에 붙여 넣고 「장부에 넣기」를 눌러.');
+      L.push('4. "○건 넣었어요"가 뜨면 끝이야. 나한테는 "영수증 ○장, 합계 ○원 넣었어요." 한 줄만 보내 줘.');
+    } else {
+      L.push('3. 정리한 글을 나한테 보내 줘. 내가 그 메시지를 길게 눌러 가게콕핏으로 공유할게.');
+    }
+    L.push('');
+    L.push('[형식] 첫 줄은 꼭 이 말로 시작하고, 한 줄에 하나씩.');
+    L.push(HEAD);
+    L.push(u.today() + ' | 지출 | ' + (c.variable[0] || '식자재') + ' | 87400 | 가게명 · 품목');
+    L.push('(날짜는 영수증에 찍힌 날 YYYY-MM-DD, 오늘보다 뒤면 안 돼. 종류는 지출, 고정비, 개인 중 하나. 금액은 숫자만. 항목 이름은 아래 목록 그대로.)');
+    L.push('');
+    L.push('[항목 이름]');
+    L.push('- 지출: ' + c.variable.join(', '));
+    L.push('- 고정비: ' + c.fixed.join(', '));
+    if ((c.personal || []).length) L.push('- 개인: ' + c.personal.join(', '));
+    if (!pocket()) L.push('- (참고) 매출: ' + c.sales.join(', '));
+    L.push('');
+    L.push('[꼭 지킬 것]');
+    L.push('- 사진에서 읽은 숫자만 써. 짐작하지 마. 날짜나 금액이 흐리거나 잘려서 안 보이면 넣기 전에 나한테 물어봐.');
+    L.push('- 영수증이 아닌 사진이면 넣지 말고 알려 줘.');
+    L.push('- 비밀번호 · 인증번호는 채팅으로 받지 마. 로그인은 내가 화면에서 직접 해.');
+    L.push('- 내가 직접 적은 줄은 고치거나 지우지 마. 결제 · 주문 · 송금은 절대 하지 마.');
+    return L.join('\n');
+  }
+
   // ── 피클에게 공유하기: 버튼 하나로 복사 + 공유 창 ──
   function sharePrompt() {
     const text = prompt();
@@ -451,5 +490,5 @@
   }
 
   GC.screens.ai = GC.screens.inlet; // 예전 "AI 비서" 화면은 연결 화면으로 합침
-  GC.auto = { sync, primeDemo, parse, ingest, ingestText, undo, batches, report, reportHtml, prompt, act, when, takeIncoming, isAuto, get byPickle() { return byPickle; }, HEAD, _A: A, _sharePrompt: sharePrompt };
+  GC.auto = { sync, primeDemo, parse, ingest, ingestText, undo, batches, report, reportHtml, prompt, receiptPrompt, act, when, takeIncoming, isAuto, get byPickle() { return byPickle; }, HEAD, _A: A, _sharePrompt: sharePrompt };
 })(window.GC);
