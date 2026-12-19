@@ -14,7 +14,7 @@
   'use strict';
   if (window.soloStickers) return;
   var PLAY = 'https://play.google.com/billing';
-  var PLAY_APP_ID = ''; // Play 스토어 앱 패키지 이름(예: io.github.craftburgers1.gagecockpit). 출시 후 채우면 '앱 열기' 버튼이 바로 스토어로 간다
+  var PLAY_APP_ID = 'com.craftburgers.storecockpit'; // v64 가게콕핏 Play 스토어 앱 // Play 스토어 앱 패키지 이름(예: io.github.craftburgers1.gagecockpit). 출시 후 채우면 '앱 열기' 버튼이 바로 스토어로 간다
   var PACKS = [
     { id: 'free', sku: '', name: '새 스타일 맛보기', desc: '에스프레소·살구·황동 라인 맛보기', price: 0,
       items: [['sprout', '새싹'], ['heart', '하트'], ['coffee', '커피잔'], ['checkribbon', '체크 리본']] },
@@ -147,7 +147,7 @@
   var buying = false;
   async function buy(pack, opener) {
     if (!pack || !pack.sku || buying) return;
-    if (demo()) { toast('체험판에서는 모든 팩을 미리 붙여 볼 수 있어요 · 저장되지 않아요'); return; }
+    if (demo()) { toast('체험판에서는 모든 팩을 미리 붙여 볼 수 있어요 · 구매는 로그인 뒤 Play 앱에서 해요'); return; }
     if (has(pack.id)) { toast('이미 가지고 있는 팩이에요'); return; }
     if (!user()) { toast('구매하려면 먼저 구글로 로그인해 주세요'); return; }
     var s = await service();
@@ -155,7 +155,7 @@
     buying = true; drawShop();
     try {
       var det = await s.getDetails([pack.sku]);
-      if (!det || !det.length) { toast('Play 스토어에서 상품을 찾지 못했어요. 잠시 뒤 다시 해 주세요'); return; }
+      if (!det || !det.length) { toast('지금은 결제를 준비 중이에요 · 곧 열려요'); return; } // v64 Play 콘솔에 상품이 아직 없을 때 — 성공한 척 없음
       var req = new PaymentRequest([{ supportedMethods: PLAY, data: { sku: pack.sku } }],
         { total: { label: pack.name, amount: { currency: 'KRW', value: String(pack.price) } } });
       var res;
@@ -295,7 +295,6 @@
       else row.appendChild(el('span'));
       if (!p.sku) row.appendChild(el('span', 'stk-badge own', '무료 · 누구나'));
       else if (own[p.id]) row.appendChild(el('span', 'stk-badge own', '✓ 보유 중'));
-      else if (demo()) row.appendChild(el('span', 'stk-badge try', '체험 중 · 붙여 보기 가능'));
       else { var b = el('button', 'stk-btn ' + (shopFocus === p.id ? 'apr' : 'pri'), buying ? '결제 창 여는 중…' : '🔒 ' + priceText(p) + ' 구매'); b.type = 'button'; b.disabled = buying; b.setAttribute('aria-label', p.name + ' ' + priceText(p) + ' 구매'); b.onclick = function () { buy(p, b); }; row.appendChild(b); }
       c.appendChild(row); body.appendChild(c);
     });

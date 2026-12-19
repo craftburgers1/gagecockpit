@@ -69,7 +69,7 @@
         '<p class="say">' + say + '</p>' +
         (!pocket() && m.sales ? homeNums(m, k, t) : '') +
         (goal ? '<div class="meter"><i style="--w:' + Math.min(100, u.pct(pocket() ? Math.max(0, netNow) : m.sales, goal)) + '%"></i></div><div class="meter-l"><span>' + (pocket() ? '모을 돈 ' : '목표 ') + u.man(goal) + '</span><span>' + u.pct(pocket() ? Math.max(0, netNow) : m.sales, goal) + '%</span></div>' : '') +
-        '</section>' +
+        '</section>' + weekHtml(t) +
         shown.map((n, i) => '<div class="nudge fade ' + (n.cls || '') + '" style="--d:' + (.6 + i * .1) + 's"><div class="dot">' + ic(n.icon) + '</div><div><p>' + n.text + '</p><div class="acts">' +
           n.acts.map(([a, lb, cls]) => '<button class="btn sm ' + cls + '" data-act="' + a + '" data-n="' + n.id + '">' + lb + '</button>').join('') + '</div></div></div>').join('') +
         '<h2 class="ask-title fade" style="--d:.7s">무엇을 도와드릴까요?</h2>' +
@@ -78,12 +78,13 @@
         (GC.quick.canListen() ? '<button type="button" class="qmic" data-act="q-mic" aria-label="말로 적기">' + ic('mic') + '</button>' : '') +
         '<button type="submit" class="qgo">적기</button></div><p class="qhint" id="qHint" aria-live="polite"></p></form>' +
         '<div class="choices fade" style="--d:.85s">' +
-        choice('write', 'pen', '하나씩 물어보며 적기', pocket() ? '들어온 돈, 나간 돈을 차근차근' : '매출이나 지출을 차근차근', 'main') +
-        choice('brief', 'chart', '이번 달 현황 보기', '한 장씩 차근차근 알려 드려요') +
-        (pocket() ? choice('go:list', 'list', '적은 내역 보기', '찾고, 고치고, 지울 수 있어요') : choice('yday', 'sun', '어제 매출 확인', y && y.missing.length ? '빠진 곳이 ' + y.missing.length + '군데 있어요' : '어제 ' + u.man(y.total) + ' 벌었어요')) +
-        choice('intake', 'receipt', '영수증 · 카드내역 넣기', '사진이나 엑셀 파일로 한 번에') +
-        choice('more', 'grid', '다른 일 보기', '달력, 장부 내역, 분석, 복식장부, 설정 등') +
-        '</div>' +
+        choice('write', 'pen', '하나씩 물어보며 적기', pocket() ? '들어온 돈, 나간 돈을 차근차근' : '매출이나 지출을 차근차근', 'main') + '</div>' +
+        '<div class="tiles2 fade" style="--d:.9s">' + tile2('brief', 'chart', '이번 달 현황', '한 장씩 알려 드려요') +
+        (pocket() ? tile2('go:list', 'list', '적은 내역', '찾고 고치기') : tile2('yday', 'sun', '어제 매출', y && y.missing.length ? '빠진 곳 ' + y.missing.length + '군데' : u.man(y.total) + ' 벌었어요')) +
+        tile2('intake', 'receipt', '영수증 · 카드', '사진이나 엑셀로') + tile2('go:calendar', 'cal', '달력', '스티커도 붙여요') + '</div>' +
+        '<div class="sec-label fade" style="--d:.95s">자주 찾는 곳</div><div class="chips fade" style="--d:.95s">' +
+        [['go:list', '장부 내역'], ['go:analysis', '지출 분석'], pocket() ? ['go:jobs', '내 알바비'] : ['go:ledger', '복식장부'], ['go:receipts', '영수증함'], ['stk-shop', '✦ 스티커 샵'], ['board', '게시판']].map(([a, n]) => '<button class="chip' + (a === 'stk-shop' ? ' shop' : '') + '" data-act="' + a + '">' + esc(n) + '</button>').join('') + '</div>' +
+        '<div class="choices fade" style="--d:1s;margin-top:14px">' + choice('more', 'grid', '다른 일 보기', '설정, 자동 입력, 더 많은 기능') + '</div>' +
         '<p class="foot">' + (S().demo ? '견본 가게예요 · 적으신 내용은 이 기기 안에만 남아요' : S().cloud ? '장부는 구글 계정에 저장돼요 · 예전 화면 · 3D 가게와 같은 장부예요' : '적으신 내용은 이 기기 안에만 남아요') + '</p>';
     },
     mount(el) {
@@ -119,8 +120,8 @@
       '<button class="mrow" data-m="' + a + '"><span class="ci">' + ic(i) + '</span><span class="ct"><b>' + esc(n) + '</b><span>' + esc(sub) + '</span></span>' + ic('chev') + '</button>').join('') + '</div>';
     const el = ui.sheet('<p class="cf-msg serif" style="font-size:1.3rem;font-weight:300">' + u.reveal('다른 일도 도와드릴게요.') + '</p>' +
       grp('살펴보기', [['go:calendar', 'cal', '달력', '날마다 얼마 벌고 썼는지, 그날의 한 줄'], ['go:list', 'list', '장부 내역', '찾기, 고치기, 지우기'], ['go:analysis', 'pie', '지출 분석', '지난달 같은 날까지와 견주기'],
-        pocket() ? null : ['go:ledger', 'book', '복식장부', '손익계산서, 시산표, 엑셀로 받기']]) +
-      grp('정리하기', [['backfill', 'book', '지난 장부 채우기', '포스, 메일 영수증, 고정비, 문자로 한 번에'], ['go:receipts', 'camera', '영수증함', '붙여 둔 영수증 사진'], ['fixed-copy', 'receipt', pocket() ? '지난달 매달 나가는 돈 불러오기' : '지난달 고정비 불러오기', '보고 계신 달에 지난달처럼 한 번에'], ['go:cats', 'tag', '항목 정리', '항목 이름 바꾸기, 더하기, 빼기'], ['goal', 'goal', pocket() ? '모을 돈 정하기' : '이번 달 목표', '목표를 정하면 얼마나 왔는지 알려 드려요'],
+        pocket() ? null : ['go:ledger', 'book', '복식장부', '손익계산서, 시산표, 엑셀로 받기'], ['go:receipts', 'camera', '영수증함', '붙여 둔 영수증 사진']]) +
+      grp('정리하기', [['backfill', 'book', '지난 장부 채우기', '포스, 메일 영수증, 고정비, 문자로 한 번에'], ['fixed-copy', 'receipt', pocket() ? '지난달 매달 나가는 돈 불러오기' : '지난달 고정비 불러오기', '보고 계신 달에 지난달처럼 한 번에'], ['go:cats', 'tag', '항목 정리', '항목 이름 바꾸기, 더하기, 빼기'], ['goal', 'goal', pocket() ? '모을 돈 정하기' : '이번 달 목표', '목표를 정하면 얼마나 왔는지 알려 드려요'],
         pocket() ? null : ['go:channels', 'plug', '매출 연결', '포스와 배달앱 매출이 잘 들어오는지']]) +
       grp('계산해 보기', [pocket() ? ['go:jobs', 'pen', '내 알바비', '일한 시간만 적으면 받을 돈을 셈해 드려요'] : ['go:menus', 'receipt', '메뉴 원가', '한 개 팔면 얼마 남는지, 알맞은 판매가'], pocket() ? null : ['alba', 'people', '알바 관리', '근무표와 급여는 알바 관리 앱에서 (새 창)']]) +
       grp('도움', [['go:inlet', 'spark', '자동 입력', '피클이 매일 아침 매출과 지출을 채워요'], ['go:settings', 'gear', '설정', '글씨 크기, 밝기, 가게 정보'], ['go:help', 'help', '사용 설명서', '처음이시면 여기부터']]) +
@@ -130,6 +131,18 @@
       const a = b.dataset.m; if (a.startsWith('go:')) ui.go(a.slice(3)); else GC.screensAct(a, b); });
   }
   function choice(act, icon, t, s, cls) { return '<button class="choice ' + (cls || '') + '" data-act="' + act + '"><span class="ci">' + ic(icon) + '</span><span class="ct"><b>' + esc(t) + '</b><span>' + esc(s) + '</span></span>' + ic('chev') + '</button>'; }
+  function tile2(act, icon, t, s) { return '<button class="tile2" data-act="' + act + '"><span class="ci">' + ic(icon) + '</span><b>' + esc(t) + '</b><span>' + esc(s) + '</span></button>'; }
+  // 홈 「이번 주」 띠: 날짜를 누르면 그날 창, 「달력 크게」는 달력 화면. 날짜 스티커 · 그날 매출 막대
+  function weekHtml(t) {
+    const start = u.addDays(t, -u.parse(t).getDay()); const days = Array.from({ length: 7 }, (_, i) => u.addDays(start, i));
+    const by = {}; st.actual(st.inRange(days[0], days[6])).forEach((e) => { if (e.type === 'sales') by[e.date] = (by[e.date] || 0) + e.amount; });
+    const max = Math.max(1, ...days.map((d) => by[d] || 0));
+    return '<section class="week fade" style="--d:.5s"><div class="week-h"><b>이번 주</b><button class="link" data-act="go:calendar">달력 크게 ' + ic('chev') + '</button></div><div class="week-g">' +
+      days.map((d, i) => { const v = GC.bridge.dayGet(d); const n = by[d] || 0;
+        return '<button class="wk-d' + (d === t ? ' today' : '') + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '" data-act="day" data-date="' + d + '" aria-label="' + esc(u.longDate(d) + (n ? ', ' + L().sales + ' ' + u.won(n) : '') + (v ? ', 스티커 있음' : '')) + '">' +
+          '<span class="wk-w">' + u.WD[i] + '</span><span class="wk-n">' + (+d.slice(8)) + '</span><span class="wk-s">' + (v ? GC.bridge.stickerHtml(v, 22) : d === t ? '<i class="wk-plus">+</i>' : '<i class="wk-dot"></i>') + '</span>' +
+          '<span class="wk-b"><i style="height:' + Math.round(n / max * 100) + '%"></i></span></button>'; }).join('') + '</div></section>';
+  }
   function tile(act, icon, t) { return '<button class="tile" data-act="' + act + '">' + ic(icon) + '<span>' + esc(t) + '</span></button>'; }
 
   // ───────── 현황: 기간 묻기 ─────────
@@ -244,38 +257,50 @@
     render(p) {
       const k = p.k || u.ym(u.today()); p.k = k;
       const [y, m] = k.split('-').map(Number); const n = u.daysIn(y, m); const first = new Date(y, m - 1, 1).getDay();
-      const s = st.month(k); const t = u.today();
+      const s = st.month(k); const t = u.today(); const sv = calView() === 'sticker';
       const by = {}; st.actual(st.inRange(k + '-01', k + '-' + u.pad(n))).forEach((e) => { const o = by[e.date] = by[e.date] || { s: 0, x: 0 }; if (e.type === 'sales') o.s += e.amount; else o.x += e.amount; });
       let cells = '';
       for (let i = 0; i < first; i++) cells += '<div class="d blank"></div>';
       for (let d = 1; d <= n; d++) {
         const ds = k + '-' + u.pad(d); const w = (first + d - 1) % 7; const o = by[ds];
         cells += '<button class="d ' + (w === 0 ? 'sun ' : w === 6 ? 'sat ' : '') + (ds === t ? 'today ' : '') + (hol(ds) ? 'hol' : '') + '" data-act="day" data-date="' + ds + '" aria-label="' + esc(u.longDate(ds)) + '"><span class="n">' + d + '</span>' +
-          (o && o.s ? '<span class="s">' + short(o.s) + '</span>' : '') + (o && o.x ? '<span class="x">-' + short(o.x) + '</span>' : '') + (S().diaries[ds] ? '<span class="dia"></span>' : '') + '</button>';
+          (o && o.s ? '<span class="s">' + short(o.s) + '</span>' : '') + (o && o.x ? '<span class="x">-' + short(o.x) + '</span>' : '') + (S().diaries[ds] ? '<span class="dia"></span>' : '') + (GC.bridge.dayGet(ds) ? '<span class="stk">' + GC.bridge.stickerHtml(GC.bridge.dayGet(ds), sv ? 30 : 18) + '</span>' : '') + '</button>';
       }
       return '<div class="mnav"><button data-act="cal-m" data-d="-1" aria-label="지난달">' + ic('back') + '</button><b data-act="mpick" role="button" tabindex="0">' + esc(u.monthLabel(k)) + '</b><button data-act="cal-m" data-d="1" aria-label="다음 달">' + ic('back', 'flip') + '</button></div>' +
         '<div class="sum3"><div><span>' + L().sales + '</span><b>' + u.man(s.sales) + '</b></div><div><span>' + L().out + '</span><b>' + u.man(s.store) + '</b></div><div><span>' + L().net + '</span><b>' + u.man(pocket() ? s.sales - s.store : s.net) + '</b></div></div>' +
-        '<div class="cal">' + u.WD.map((w, i) => '<div class="wd ' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</div>').join('') + cells + '</div>' +
-        '<p class="muted small" style="text-align:center;margin-top:14px">날짜를 누르시면 그날 적은 것과 일기를 볼 수 있어요. 초록 숫자는 ' + L().sales + '(만 원)이에요.</p>';
+        '<div class="cal-tools"><div class="seg2" role="group" aria-label="달력 보기">' + [['money', '금액'], ['sticker', '스티커']].map(([v, n]) => '<button data-act="cal-view" data-v="' + v + '" aria-pressed="' + (calView() === v) + '">' + n + '</button>').join('') + '</div>' +
+        '<button class="chip shop" data-act="stk-shop">✦ 스티커 샵</button></div>' +
+        '<div class="cal' + (sv ? ' sv' : '') + '">' + u.WD.map((w, i) => '<div class="wd ' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</div>').join('') + cells + '</div>' +
+        '<p class="muted small" style="text-align:center;margin-top:14px">날짜를 누르시면 그날 적은 것, 스티커, 일기를 볼 수 있어요. 초록 숫자는 ' + L().sales + '(만 원)이에요.</p>';
     }
   };
+  const calView = () => { try { return localStorage.getItem('gcc.calView') === 'sticker' ? 'sticker' : 'money'; } catch (e) { return 'money'; } };
   const short = (v) => v >= 1e4 ? Math.round(v / 1e4) + '만' : u.comma(v);
   function daySheet(d) {
     const rows = S().ledger.filter((e) => e.date === d).sort((a, b) => (a.type === 'sales' ? 0 : 1) - (b.type === 'sales' ? 0 : 1));
     const sum = rows.reduce((a, e) => { if (e.type === 'sales') a.s += e.amount; else a.x += e.amount; return a; }, { s: 0, x: 0 });
-    const html = (hol(d) ? '<p class="muted" style="margin-top:0">' + esc(hol(d)) + '</p>' : '') +
+    const cur = GC.bridge.dayGet(d);
+    const html = '<div class="day-stk"><button class="day-stk-b" data-ds="pick" aria-label="' + (cur ? '이 날의 스티커 바꾸기' : '이 날에 스티커 붙이기') + '">' + (cur ? GC.bridge.stickerHtml(cur, 52) : '<span class="plus">+</span>') + '</button>' +
+      '<div class="day-stk-t"><b>이 날의 스티커</b><div class="day-stk-a">' + (cur ? '<button class="btn sm ghost" data-ds="pick">바꾸기</button><button class="btn sm ghost" data-ds="del">떼기</button>' : '<button class="btn sm soft" data-ds="pick">스티커 붙이기</button>') + '</div>' +
+      '<button class="link" data-ds="shop">✦ 스티커 샵 ' + ic('chev') + '</button></div></div>' +
+      (hol(d) ? '<p class="muted" style="margin-top:0">' + esc(hol(d)) + '</p>' : '') +
       '<div class="sum3" style="grid-template-columns:1fr 1fr"><div><span>' + L().sales + '</span><b>' + u.won(sum.s) + '</b></div><div><span>' + L().out + '</span><b>' + u.won(sum.x) + '</b></div></div>' +
       (rows.length ? '<div class="panel">' + rows.map(itemRow).join('') + '</div>' : '<p class="empty">이 날은 아직 적은 것이 없어요.</p>') +
       '<button class="btn pri block" data-act="write-on" data-date="' + d + '">' + ic('pen') + ' 이 날 돈 적기</button>' +
       '<div class="field" style="margin-top:22px"><label>이 날의 일기 (300자까지)</label><textarea class="ta" id="diary" rows="4" maxlength="300" placeholder="예) 비가 와서 배달이 많았어요.">' + esc(S().diaries[d] || '') + '</textarea></div>' +
       '<button class="btn soft block" id="diarySave">일기 남기기</button>';
     const el = ui.sheet(html, { title: u.longDate(d) });
+    const again = () => { ui.closeSheet(el); setTimeout(() => daySheet(d), 280); };
+    el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-ds]'); if (!b) return; const k = b.dataset.ds;
+      if (k === 'shop') return GC.bridge.shop(b);
+      if (k === 'del') { GC.bridge.daySet(d, ''); return again(); }
+      if (window.soloStickers) soloStickers.openPicker({ title: '이 날의 스티커', current: cur, onPick: (v) => { GC.bridge.daySet(d, v); if (S().demo && v) ui.toast('견본이라 붙여 보기만 되고 저장되지 않아요'); again(); } }, b); });
     el.querySelector('#diarySave').onclick = () => { const v = el.querySelector('#diary').value.trim(); if (v) S().diaries[d] = v; else delete S().diaries[d]; st.save(); ui.toast(v ? '일기를 남겼어요' : '일기를 지웠어요'); ui.closeSheet(el); ui.refresh(); };
   }
   function itemRow(e) {
     const inc = e.type === 'sales';
     const fut = e.date > u.today();
-    return '<button class="item' + (fut ? ' fut' : '') + '" data-act="detail" data-id="' + esc(e.id) + '"><div class="it"><b>' + esc(e.category) + (fut ? '<span class="tag">예정</span>' : '') + (e.est ? '<span class="tag">어림</span>' : '') + (e.copiedFromMonth ? '<span class="tag">지난달처럼</span>' : '') + (e.link ? '<span class="tag">링크</span>' : '') +
+    return '<button class="item' + (fut ? ' fut' : '') + '" data-act="detail" data-id="' + esc(e.id) + '"><div class="it"><b>' + (e.sticker ? '<span class="it-stk">' + GC.bridge.stickerHtml(e.sticker, 20) + '</span>' : '') + esc(e.category) + (fut ? '<span class="tag">예정</span>' : '') + (e.est ? '<span class="tag">어림</span>' : '') + (e.copiedFromMonth ? '<span class="tag">지난달처럼</span>' : '') + (e.link ? '<span class="tag">링크</span>' : '') +
       (e.scope === 'personal' ? '<span class="tag p">개인</span>' : '') + (e.type === 'fixed' ? '<span class="tag">고정</span>' : '') + (e.by === 'pickle' ? '<span class="tag ai">AI</span>' : '') + (e.by === 'auto' ? '<span class="tag au">자동</span>' : '') + (e.by === 'sms' ? '<span class="tag au">문자</span>' : '') + (e.receipts && e.receipts.length ? '<span class="tag">영수증</span>' : '') + (e.src && GC.backfill.TAG(e.src) ? '<span class="tag bf">' + esc(GC.backfill.TAG(e.src)) + '</span>' : '') +
       '</b><span>' + esc(e.memo || u.dateLabel(e.date)) + '</span></div><span class="ia ' + (inc ? 'in' : '') + '">' + (inc ? '+' : '') + u.won(e.amount) + '</span></button>';
   }
@@ -474,6 +499,9 @@
       case 'mpick': return monthPick(p, !!b.dataset.y);
       case 'mpick-go': ui.closeSheet(); p.k = b.dataset.k; if (p.q) p.q = ''; return ui.refresh();
       case 'mpick-y': { const sh = b.closest('.sh-body'); if (sh) sh.innerHTML = monthPickHtml(b.dataset.yr, p.k, b.dataset.yo === '1'); return; }
+      case 'cal-view': try { localStorage.setItem('gcc.calView', b.dataset.v); } catch (e) { /* 무시 */ } return ui.refresh();
+      case 'stk-shop': return GC.bridge.shop(b);
+      case 'board': return GC.bridge.act('board');
       case 'cal-m': p.k = (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(p.k); return ui.refresh();
       case 'list-m': if (p.q) { p.q = ''; } p.k = (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(p.k); return ui.refresh();
       case 'list-kind': p.kind = b.dataset.v; return ui.refresh();
