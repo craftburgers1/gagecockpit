@@ -46,7 +46,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.waitForSelector('h1.hello', { timeout: 5000 }); await sleep(1200); return { c, p };
   };
   const look = (p, mode, font) => p.evaluate(([m, f]) => { document.documentElement.dataset.theme = m; document.documentElement.dataset.font = f; }, [mode, font]);
-  const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  // 문서 폭 + 실제 요소 오른쪽 끝(가로 스크롤 띠·바깥 창 안쪽은 제외) — overflow-x:hidden 이 넘침을 숨겨도 잡는다
+  const over = (p) => p.evaluate(() => {
+    const clip = (e) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden' || o === 'clip') return true; } return false; };
+    let r = 0; document.querySelectorAll('body *').forEach((e) => { const b = e.getBoundingClientRect(); if (b.width && b.right > r && !clip(e) && getComputedStyle(e).position !== 'fixed') r = Math.max(r, b.right); });
+    return Math.max(document.documentElement.scrollWidth - innerWidth, Math.round(r - innerWidth)); });
   try {
     // ── 1) 계급 띠 ──
     let { c, p } = await demoPage('&testgate=1');
@@ -104,6 +108,111 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await new Promise((r) => setTimeout(r, 500)); const sh = document.querySelector('.sh-wrap:not(.closing) .rk-cele'); return { t: sh && sh.textContent, seen: localStorage.getItem('gcc.rankSeen:u-test'), strip: (document.querySelector('.rk-h') || {}).textContent }; });
     ok('친구가 늘어 진급하면 「🎉 일병으로 진급했어요!」 카드 · 본 계급 기억', /일병으로 진급했어요/.test(cele.t || '') && /"i":2/.test(cele.seen) && cele.strip === '일병', cele);
     await shot(p, 'v64-3-promo');
+    await c.close();
+    // ── 6) 홈: 이번 주 띠 · 타일 · 자주 찾는 곳 ──
+    ({ c, p } = await demoPage());
+    const hm = await p.evaluate(() => ({ wk: document.querySelectorAll('.week .wk-d').length, today: document.querySelectorAll('.wk-d.today').length,
+      tiles: [...document.querySelectorAll('.tiles2 .tile2')].map((x) => x.dataset.act), chips: [...document.querySelectorAll('.chips .chip')].map((x) => x.textContent.trim()),
+      write: (document.querySelector('.choices .choice.main b, .choices .choice b') || {}).textContent }));
+    ok('홈: 이번 주 7칸(오늘 1) · 타일 4(현황·어제·영수증·달력) · 자주 찾는 곳 6 · 「하나씩 물어보며 적기」 유지', hm.wk === 7 && hm.today === 1 && hm.tiles.length === 4 && hm.tiles.includes('go:calendar') && hm.chips.length === 6 && hm.chips.some((t) => /스티커 샵/.test(t)) && hm.write === '하나씩 물어보며 적기', hm);
+    await p.click('.wk-d.today'); await sleep(400);
+    const ds = await p.evaluate(() => !!document.querySelector('.sheet .day-stk, .day-stk'));
+    await p.evaluate(() => GC.ui.closeSheet()); await sleep(300);
+    await p.click('.week-h [data-act="go:calendar"]'); await sleep(400);
+    ok('이번 주 날짜 → 그날 창(스티커 자리 포함) · 「달력 크게」 → 달력', ds && (await p.evaluate(() => GC.ui.current().name)) === 'calendar');
+    for (const [m, f] of [['light', 'm'], ['dark', 'xl']]) { await look(p, m, f); await p.evaluate(() => GC.ui.home()); await sleep(300); await shot(p, 'v64-6-home-' + m + f); }
+    await look(p, 'light', 'm');
+    // ── 7) 달력 스티커(견본: 붙이고·바꾸고·떼기, 저장 안 됨) ──
+    const lsBefore = await p.evaluate(() => Object.keys(localStorage).filter((k) => /soloGagebuStickers/.test(k)).map((k) => k + '=' + localStorage.getItem(k)).join('|'));
+    await p.evaluate(() => GC.ui.go('calendar')); await sleep(300);
+    const d0 = await p.evaluate(() => { const b = document.querySelector('.cal .d.today') || document.querySelector('.cal .d[data-date]'); return b.dataset.date; });
+    await p.click('.cal .d[data-date="' + d0 + '"]'); await sleep(400);
+    await p.click('[data-ds="pick"]'); await p.waitForSelector('#stkPick:not([hidden])', { timeout: 3000 });
+    await p.click('#stkPick .stk-grid button:not(.locked)'); await sleep(500);
+    const st1 = await p.evaluate((d) => ({ v: GC.bridge.dayGet(d), sheet: !!document.querySelector('.day-stk-t [data-ds="del"]'), cell: !!document.querySelector('.cal .d[data-date="' + d + '"] .stk') }), d0);
+    await p.click('[data-ds="pick"]'); await p.waitForSelector('#stkPick:not([hidden])', { timeout: 3000 });
+    await p.click('#stkPick .stk-grid button:not(.locked):not([aria-pressed="true"])'); await sleep(500);
+    const st2 = await p.evaluate((d) => GC.bridge.dayGet(d), d0);
+    await p.click('[data-ds="del"]'); await sleep(400);
+    const st3 = await p.evaluate((d) => GC.bridge.dayGet(d), d0);
+    const lsAfter = await p.evaluate(() => Object.keys(localStorage).filter((k) => /soloGagebuStickers/.test(k)).map((k) => k + '=' + localStorage.getItem(k)).join('|'));
+    ok('달력 날짜 창: 스티커 붙이기 → 바꾸기 → 떼기 (견본은 기기에 저장 안 함)', st1.v && st1.sheet && st1.cell && st2 && st2 !== st1.v && st3 === '' && lsBefore === lsAfter, { st1, st2, st3, lsBefore, lsAfter });
+    await p.evaluate(() => GC.ui.closeSheet()); await sleep(200);
+    await p.evaluate((d) => GC.bridge.daySet(d, '🍔'), d0);
+    await p.click('[data-act="cal-view"][data-v="sticker"]'); await sleep(300);
+    const cv = await p.evaluate(() => ({ sv: !!document.querySelector('.cal.sv'), mem: localStorage.getItem('gcc.calView'), pressed: document.querySelector('[data-v="sticker"]').getAttribute('aria-pressed') }));
+    ok('달력 「돈 / 스티커」 보기 전환 · 기억(gcc.calView)', cv.sv && cv.mem === 'sticker' && cv.pressed === 'true', cv);
+    for (const [m, f] of [['light', 'm'], ['dark', 'm'], ['light', 'xl']]) { await look(p, m, f); await p.evaluate(() => GC.ui.refresh()); await sleep(250); await shot(p, 'v64-7-cal-sv-' + m + f); }
+    await p.click('[data-act="cal-view"][data-v="money"]'); await sleep(250);
+    for (const [m, f] of [['light', 'm'], ['dark', 'xl']]) { await look(p, m, f); await p.evaluate(() => GC.ui.refresh()); await sleep(250); await shot(p, 'v64-7-cal-money-' + m + f); }
+    await look(p, 'light', 'm');
+    // ── 8) 스티커 샵: 견본에서도 값이 보이는 구매 단추 ──
+    await p.evaluate(() => GC.ui.home()); await sleep(300);
+    await p.click('.chips .chip.shop'); await p.waitForSelector('#stkShop:not([hidden])', { timeout: 3000 });
+    const sh = await p.evaluate(() => [...document.querySelectorAll('#stkShop .stk-btn.pri, #stkShop .stk-btn.apr')].map((b) => b.textContent));
+    await p.click('#stkShop .stk-btn.pri, #stkShop .stk-btn.apr'); await sleep(300);
+    const shToast = await p.evaluate(() => (document.getElementById('toast') || {}).textContent || '');
+    ok('스티커 샵: 견본에서도 「🔒 값 구매」 단추가 보이고, 누르면 안내만(결제 흉내 없음)', sh.length > 0 && sh.every((t) => /구매/.test(t) && /원|₩/.test(t)) && /체험판/.test(shToast), { sh, shToast });
+    await shot(p, 'v64-8-shop');
+    await c.close();
+    // ── 9) 이 기기 모드: 2D 와 같은 칸(soloGagebuStickers:guest)에 같은 모양으로 ──
+    ({ c, p } = await demoPage());
+    await p.evaluate(() => { GC.store.S.demo = false; GC.store.save(); });
+    await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForSelector('h1.hello', { timeout: 6000 }); await sleep(800);
+    const day = await p.evaluate(() => GC.u.today());
+    await p.evaluate((d) => GC.bridge.daySet(d, 'p:cafe/latte'), day);
+    const g1 = await p.evaluate(() => localStorage.getItem('soloGagebuStickers:guest'));
+    ok('이 기기 모드: 날짜 스티커가 soloGagebuStickers:guest 에 {날짜: 값} 으로 저장', JSON.parse(g1 || '{}')[day] === 'p:cafe/latte', g1);
+    const p2 = await c.newPage(); watch(p2, '2d');
+    await p2.goto(BASE + '2d.html?start=1', { waitUntil: 'domcontentloaded' }); await sleep(2500);
+    const two = await p2.evaluate((d) => { try { const k = 'soloGagebuStickers:guest'; const m = v18LoadStickers(k); const seen = m[d]; m['2026-01-02'] = '🌸'; delete m[d]; v18SaveStickers(m, k); return { seen }; } catch (e) { return { err: e.message }; } }, day);
+    await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForSelector('h1.hello', { timeout: 6000 }); await sleep(600);
+    const back = await p.evaluate((d) => ({ gone: GC.bridge.dayGet(d), jan: GC.bridge.dayGet('2026-01-02') }), day);
+    ok('2D 교차: 새 앱이 붙인 스티커를 2D 가 읽고, 2D 가 바꾼(지움·추가) 값이 새 앱에 보임', two.seen === 'p:cafe/latte' && back.gone === '' && back.jan === '🌸', { two, back });
+    await p2.close();
+    // 내역(장부 줄) 스티커
+    const it = await p.evaluate(() => { const t = GC.u.today(); const e = GC.store.S.ledger.filter((x) => x.date <= t).sort((a, b) => (a.date < b.date ? 1 : -1))[0]; GC.store.update(e.id, { sticker: '⭐' }); GC.ui.go('list'); return e.id; });
+    await sleep(400);
+    const its = await p.evaluate(() => document.querySelectorAll('.it-stk').length);
+    ok('내역 줄 스티커: 장부 줄에 붙인 스티커가 목록에 보임', its >= 1, its);
+    await p.evaluate((id) => GC.store.update(id, { sticker: '' }), it);
+    // Play 앱 밖(일반 브라우저) 구매 → Play 안내 + 스토어 링크
+    await p.evaluate(() => soloStickers.attach({ user: () => ({ uid: 'tester' }) }));
+    await p.evaluate(() => soloStickers.openShop()); await p.waitForSelector('#stkShop:not([hidden])', { timeout: 3000 });
+    await p.click('#stkShop .stk-btn.pri, #stkShop .stk-btn.apr'); await sleep(500);
+    const play = await p.evaluate(() => { const s = document.getElementById('stkPlay'); const a = s && s.querySelector('a.stk-btn'); return { open: !!s && !s.hidden, href: a && a.href }; });
+    ok('일반 브라우저에서 구매 → 「Google Play 앱에서 구매」 안내 + [Play 스토어에서 열기]', play.open && /id=com\.craftburgers\.storecockpit/.test(play.href || ''), play);
+    await c.close();
+    // Play 앱인데 상품이 아직 없을 때
+    c = await ctx(); await c.addInitScript(() => { window.getDigitalGoodsService = async () => ({ getDetails: async () => [], listPurchases: async () => [] }); });
+    p = await c.newPage(); watch(p, 'play');
+    await p.goto(BASE + 'app.html?start=1', { waitUntil: 'domcontentloaded' }); await p.waitForSelector('.splash [data-act="demo"]', { timeout: 8000 }); await p.click('[data-act="demo"]'); await sleep(800);
+    await p.evaluate(() => { GC.store.S.demo = false; GC.store.save(); soloStickers.attach({ user: () => ({ uid: 'tester' }) }); soloStickers.openShop(); }); await sleep(400);
+    await p.click('#stkShop .stk-btn.pri, #stkShop .stk-btn.apr'); await sleep(800);
+    const pt = await p.evaluate(() => (document.getElementById('toast') || {}).textContent || '');
+    ok('Play 앱 · 상품 아직 없음 → 「지금은 결제를 준비 중이에요 · 곧 열려요」', /지금은 결제를 준비 중이에요/.test(pt), pt);
+    await c.close();
+    // ── 10) 모든 화면 360px 넘침 0 (밝게/어둡게 × 보통/아주 크게) ──
+    ({ c, p } = await demoPage());
+    const ovr = [];
+    for (const [m, f] of [['light', 'm'], ['dark', 'm'], ['light', 'xl'], ['dark', 'xl']]) {
+      await look(p, m, f);
+      for (const s of ['home', 'calendar', 'list', 'analysis', 'ledger', 'receipts', 'settings', 'rank']) {
+        await p.evaluate((n) => { try { n === 'home' ? GC.ui.home() : GC.ui.go(n); } catch (e) {} }, s); await sleep(250);
+        const o = await over(p); if (o > 0) ovr.push(s + ':' + m + f + ':' + o);
+      }
+    }
+    ok('모든 화면 넘침 0 (8화면 × 밝게/어둡게 × 보통/아주 크게)', ovr.length === 0, ovr);
+    await c.close();
+    // ── 11) 예전 화면(2D) 「← 가게콕핏」: z-index 40 · 아래 여백 · 창이 열리면 숨김 ──
+    c = await ctx(); p = await c.newPage(); watch(p, '2dback');
+    await p.goto(BASE + '2d.html?start=1', { waitUntil: 'load' }); await sleep(2000);
+    // 시험 기기엔 계정이 없어 로그인 창이 떠 있음(이때 숨는 게 맞음) → 닫은 상태로 본다
+    await p.evaluate(() => { const l = document.getElementById('loginModal'); if (l) l.classList.add('hidden'); }); await sleep(700);
+    const bk1 = await p.evaluate(() => { const a = document.getElementById('v63Back'); return a && { z: getComputedStyle(a).zIndex, vis: a.style.visibility, pad: parseInt(getComputedStyle(document.body).paddingBottom, 10) }; });
+    await p.evaluate(() => { try { openDecoModal(); } catch (e) { soloStickers.openShop(); } }); await sleep(900);
+    const bk2 = await p.evaluate(() => document.getElementById('v63Back').style.visibility);
+    ok('2D 「← 가게콕핏」: 평소엔 보이고(z 40 · 아래 여백) 창이 열리면 숨김', bk1 && bk1.z === '40' && bk1.vis === '' && bk1.pad >= 60 && bk2 === 'hidden', { bk1, bk2 });
     await c.close();
 //__MORE__
   } catch (e) { ok('예외 없음', false, e.stack); }

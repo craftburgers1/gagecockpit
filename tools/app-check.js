@@ -67,8 +67,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await shot(p, '3-welcome');
     await p.click('[data-act="demo"]'); await p.waitForSelector('h1.hello', { timeout: 5000 }); await sleep(1500);
     const home = await p.evaluate(() => ({ hello: document.querySelector('h1.hello').textContent, brief: !!document.querySelector('.brief .big'), ask: (document.querySelector('.ask-title') || {}).textContent,
-      choices: [...document.querySelectorAll('.choices .choice b')].map((x) => x.textContent), over: document.documentElement.scrollWidth - innerWidth, n: JSON.parse(localStorage.getItem('gcc.v1') || localStorage.getItem(Object.keys(localStorage).find((k) => /^gcc/.test(k)) || '') || '{}').ledger?.length || 0 }));
-    ok('첫 화면: 인사 → 남은 돈 한 줄 → 「무엇을 도와드릴까요?」 → 큰 버튼', /사장님/.test(home.hello) && home.brief && home.ask === '무엇을 도와드릴까요?' && home.choices.length >= 4 && home.over === 0, home);
+      choices: [...document.querySelectorAll('.choices .choice b')].map((x) => x.textContent), tiles: document.querySelectorAll('.tiles2 .tile2').length, week: document.querySelectorAll('.week .wk-d').length, over: document.documentElement.scrollWidth - innerWidth, n: JSON.parse(localStorage.getItem('gcc.v1') || localStorage.getItem(Object.keys(localStorage).find((k) => /^gcc/.test(k)) || '') || '{}').ledger?.length || 0 }));
+    ok('첫 화면: 인사 → 남은 돈 한 줄 → 「무엇을 도와드릴까요?」 → 큰 버튼 + 타일 4 + 이번 주 7칸', /사장님/.test(home.hello) && home.brief && home.ask === '무엇을 도와드릴까요?' && home.choices[0] === '하나씩 물어보며 적기' && home.tiles === 4 && home.week === 7 && home.over === 0, home);
     await shot(p, '4-home');
     const before = await p.evaluate(() => GC.store.S.ledger.length);
     // 4) 돈 적기 인터뷰
