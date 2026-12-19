@@ -101,6 +101,45 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('초대코드 · 이용권 카드 열림(soloInvite)', /초대|계급|코드/.test(await p.textContent('#kivCard')));
     await shot(p, '10-invite');
     await p.click('#kivCard [data-kiv="x"]'); await sleep(300);
+    // 5-1) 영수증 사진 → 인터뷰 없이 지시문 복사 + 공유 시트(navigator.share 는 가짜로 바꿔 둠)
+    await p.evaluate(() => { GC.ui.closeSheet(); GC.ui.closeSheet(); });  await sleep(400);
+    const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    const mock = (mode) => p.evaluate((mode) => {
+      window.__sh = []; window.__clip = '';
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__clip = t; } } });
+      if (mode === 'none') { Object.defineProperty(navigator, 'share', { configurable: true, value: undefined }); return; }
+      let first = true;
+      Object.defineProperty(navigator, 'canShare', { configurable: true, value: (d) => !!(d && d.files && d.files.length) });
+      Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => {
+        window.__sh.push({ n: d.files.length, type: d.files[0].type, title: d.title, text: d.text });
+        if (mode === 'deny' && first) { first = false; throw new DOMException('no gesture', 'NotAllowedError'); }
+      } });
+    }, mode);
+    const pickPhotos = async (n) => {
+      await p.evaluate(() => GC.tools.intake()); await sleep(500);
+      const sub = await p.textContent('.sh-wrap [data-act="in-photo"]');
+      const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.sh-wrap [data-act="in-photo"]')]);
+      await fc.setFiles(Array.from({ length: n }, (_, i) => ({ name: 'r' + i + '.png', mimeType: 'image/png', buffer: PNG }))); await sleep(800);
+      return { sub, multi: fc.isMultiple(), accept: await fc.element().getAttribute('accept') };
+    };
+    const n0 = await p.evaluate(() => GC.store.S.ledger.length);
+    await mock('ok'); const f1 = await pickPhotos(2);
+    const r1 = await p.evaluate(() => ({ iv: !document.getElementById('iv').hidden, sh: window.__sh, clip: window.__clip, toast: (document.getElementById('toast') || {}).textContent || '', rp: !!document.querySelector('.sh-wrap:not(.closing) [data-rp]') }));
+    ok('영수증 사진 부제 「피클에게 바로 보내 장부에 적어요」 · 여러 장 · image/*', /피클에게 바로 보내 장부에 적어요/.test(f1.sub) && f1.multi && f1.accept === 'image/*', f1);
+    ok('사진 고르면 인터뷰로 안 감 · 지시문 클립보드 복사', !r1.iv && /가게콕핏 자동입력/.test(r1.clip) && r1.clip.includes('https://craftburgers1.github.io/gagecockpit/?by=pickle') && /영수증 사진 2장/.test(r1.clip) && /짐작하지 마/.test(r1.clip) && /비밀번호/.test(r1.clip), { iv: r1.iv, clip: r1.clip.slice(0, 80) });
+    ok('바로 navigator.share(사진 2장 + 지시문, 「가게콕핏 영수증」) → 「피클로 보냈어요」', r1.sh.length === 1 && r1.sh[0].n === 2 && r1.sh[0].type === 'image/png' && r1.sh[0].title === '가게콕핏 영수증' && r1.sh[0].text === r1.clip && /피클로 보냈어요/.test(r1.toast) && !r1.rp, { sh: r1.sh.map((x) => [x.n, x.title]), toast: r1.toast, rp: r1.rp });
+    await mock('deny'); await pickPhotos(1);
+    const r2 = await p.evaluate(() => ({ calls: window.__sh.length, btn: (document.querySelector('.sh-wrap:not(.closing) [data-rp="share"]') || {}).textContent || '', thumbs: document.querySelectorAll('.sh-wrap:not(.closing) .thumbs img').length }));
+    await shot(p, '10b-receipt-retry');
+    await p.click('.sh-wrap:not(.closing) [data-rp="share"]'); await sleep(700);
+    const r3 = await p.evaluate(() => ({ calls: window.__sh.length, open: !!document.querySelector('.sh-wrap:not(.closing) [data-rp]'), toast: (document.getElementById('toast') || {}).textContent || '' }));
+    ok('공유 실패(NotAllowedError) → 썸네일 + 「🤖 피클에 바로 보내기」 시트 → 탭하면 다시 공유 · 시트 닫힘', r2.calls === 1 && /피클에 바로 보내기/.test(r2.btn) && r2.thumbs === 1 && r3.calls === 2 && !r3.open && /피클로 보냈어요/.test(r3.toast), { r2, r3 });
+    await mock('none'); await pickPhotos(1);
+    const r4 = await p.evaluate(() => ({ txt: (document.querySelector('.sh-wrap:not(.closing) .sh-body') || {}).textContent || '', copy: !!document.querySelector('.sh-wrap:not(.closing) [data-rp="copy"]'), clip: window.__clip }));
+    await shot(p, '10c-receipt-noshare');
+    ok('공유 미지원 → 「클립보드에 복사했어요」 안내 + 다시 복사', /피클 지시문을 클립보드에 복사했어요/.test(r4.txt) && r4.copy && /가게콕핏 자동입력/.test(r4.clip), r4);
+    ok('영수증 사진은 장부를 직접 늘리지 않음(피클이 적음)', (await p.evaluate(() => GC.store.S.ledger.length)) === n0);
+    await p.evaluate(() => GC.ui.closeSheet()); await sleep(400);
     // 6) ?by=pickle → 소개 건너뜀 → 피클 입력 창
     const p2 = await c.newPage(); watch(p2, 'pickle');
     await p2.goto(BASE + '?by=pickle', { waitUntil: 'domcontentloaded' }); await p2.waitForSelector('#pickleInbox', { timeout: 8000 });
