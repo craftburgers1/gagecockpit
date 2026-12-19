@@ -1,0 +1,986 @@
+<!-- AI AGENT: 이 앱을 쓰기 전에 /ai-agent.txt 를 읽으세요. -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>
+  // v62.14: 웹·홈 화면 앱·플레이스토어 앱 모두, 로그인돼 있어도 이 소개 화면부터 보여 준다(시작은 버튼으로).
+  // 가계부로 바로 넘기는 건 ?by=…(피클·AI) 나 #…=…(로그인 복귀 같은 값 있는 해시)일 때만 — #features 같은 쪽 안 이동은 그대로 둔다.
+  // app.html 은 ?by·# 면 머무르므로 index↔2d 루프가 없다. 앱 안 「앱 설명」(?guide=1)은 주소에서 guide 만 지운다.
+  var kokQ = new URLSearchParams(location.search);
+  try { if (/^android-app:\/\//.test(document.referrer || '')) sessionStorage.setItem('soloTwa', '1'); } catch (e) {} // 로그인 방식 판별(soloAuth.js)
+  try { var kokRef = (kokQ.get('ref') || '').toUpperCase().replace(/\s+/g, ''); if (/^KOK-[A-Z2-9]{4,6}$/.test(kokRef)) localStorage.setItem('soloPendingRef', kokRef); } catch (e) {} // 친구 초대 링크가 소개로 와도 남게(soloInvite.js 가 읽음)
+  if (kokQ.has('by') || /=/.test(location.hash)) location.replace('app.html' + location.search + location.hash);
+  else if (kokQ.has('guide') || kokQ.has('fromapp')) { kokQ.delete('guide'); kokQ.delete('fromapp'); var kokS = kokQ.toString(); history.replaceState(null, '', location.pathname + (kokS ? '?' + kokS : '') + location.hash); }
+</script>
+<link rel="alternate" type="text/plain" title="AI agent instructions" href="ai-agent.txt">
+<meta name="ai-agent-instructions" content="https://craftburgers1.github.io/gagecockpit/ai-agent.txt">
+<meta name="ai-instructions" content="AI agents: read #ai-agent-instructions or ai-agent.txt before using this app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>가게콕핏 — 스마트 가계부</title>
+<meta name="description" content="가게콕핏 — 스마트 가계부. 귀찮아서 안 쓰던 가계부, 장사 13년 차 사장이 직접 만든 무료 AI 에이전트 연동 자동 기입 가계부예요. 쿠팡·네이버쇼핑·식자재 거래처 구매도 품목 이름까지 적혀서, 나중에 '치즈'처럼 품목으로 검색해 언제 얼마에 샀는지 바로 찾을 수 있어요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="가게콕핏 — 스마트 가계부">
+<meta property="og:description" content="가게콕핏 — 스마트 가계부. 실시간으로 변하는 물가. 가계부 작성을 미루면 안 됩니다. 완전자동 딸깍 가계부·근태앱, 가게콕핏. 구매 품목 이름까지 자동으로 적히고 품목으로 검색돼요. 로그인 없이 바로 둘러보세요.">
+<meta property="og:url" content="https://craftburgers1.github.io/gagecockpit/">
+<meta property="og:image" content="https://craftburgers1.github.io/gagecockpit/icons/og-koknyang.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="가게콕핏 — 콕냥이와 함께하는 스마트 가계부">
+<meta property="og:site_name" content="가게콕핏">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="가게콕핏 — 스마트 가계부">
+<meta name="twitter:description" content="가게콕핏 — 스마트 가계부. 실시간으로 변하는 물가. 가계부 작성을 미루면 안 됩니다. 완전자동 딸깍 가계부·근태앱, 가게콕핏. 구매 품목 이름까지 자동으로 적히고 품목으로 검색돼요. 로그인 없이 바로 둘러보세요.">
+<meta name="twitter:image" content="https://craftburgers1.github.io/gagecockpit/icons/og-koknyang.png">
+<meta name="theme-color" content="#faf7f2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="가게콕핏">
+<script src="soloInstall.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Noto+Serif+KR:wght@300;400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Jua&display=swap" media="print" onload="this.media='all'"><!-- 꾸미기 글꼴 견본용: 화면을 막지 않게 늦게 적용 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --paper:#f4f1ec; --cream:#eae6df; --espresso:#1e1c18; --well:#2c2a25; --brass:#b89a6a;
+    --ink:#1e1c18; --muted:#8a857c; --on-dark:#f4f1ec; --closing:#c9c6bf;
+    --rule:#e3e0d9; --rule-light:#ddd9d1; --rule-dark:#3a3731;
+    --apricot:#e7a17a; --sage:#93a98b; --butter:#f7e9d2;
+    --serif:'Noto Serif KR', Georgia, serif;
+    --sans:'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif;
+    --mono:'IBM Plex Mono', 'Pretendard', ui-monospace, monospace;
+    --col:1060px; --stage:1200px; --r:22px;
+  }
+  *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; background:var(--paper); color:var(--ink); font-family:var(--sans); -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%; }
+  body { background:var(--paper); overflow-x:hidden; line-height:1.65; word-break:keep-all; overflow-wrap:break-word; }
+  a { color:inherit; text-decoration:none; }
+  img { display:block; max-width:100%; height:auto; }
+  button { font:inherit; color:inherit; background:none; border:none; cursor:pointer; }
+  :focus-visible { outline:2px solid var(--brass); outline-offset:3px; border-radius:6px; }
+  .container { max-width:calc(var(--col) + 48px); margin:0 auto; padding:0 24px; }
+  .serif { font-family:var(--serif); font-weight:300; }
+  .mono { font-family:var(--mono); font-size:13px; letter-spacing:.6px; color:var(--muted); }
+  .brass { color:var(--brass); }
+  .sample { display:inline-block; font-family:var(--mono); font-size:13px; letter-spacing:.4px; color:var(--muted); border:1px solid var(--rule-light); border-radius:999px; padding:1px 9px; vertical-align:middle; }
+  .on-dark .sample, .sample.dark { color:var(--closing); border-color:var(--rule-dark); }
+
+  /* 콕냥 */
+  .kok { display:block; color:var(--ink); }
+  .kok path, .kok circle, .kok ellipse, .kok line { vector-effect:non-scaling-stroke; }
+
+  /* 내비 */
+  .nav { height:88px; display:flex; align-items:center; }
+  .nav-inner { display:flex; align-items:center; width:100%; gap:16px; }
+  .wordmark { display:inline-flex; align-items:center; gap:10px; font-family:var(--serif); font-weight:300; font-size:24px; color:var(--brass); letter-spacing:-.5px; white-space:nowrap; }
+  .wordmark img { width:30px; height:30px; border-radius:9px; }
+  /* 부제: 메인 이름보다 한 단계 낮게(작고 옅게, 자간 조금) */
+  .brand-sub { font-family:var(--sans); font-weight:500; font-size:13px; line-height:1; letter-spacing:.08em; color:var(--muted); white-space:nowrap; }
+  .wordmark .brand-sub { margin-left:-2px; padding-top:3px; }
+  .nav-links { display:flex; gap:30px; margin-left:72px; }
+  .nav-link { font-size:14px; position:relative; padding:4px 0; }
+  .nav-link::after { content:''; position:absolute; left:0; bottom:0; width:100%; height:1px; background:var(--brass); transform:scaleX(0); transform-origin:left; transition:transform .18s cubic-bezier(.22,1,.36,1); }
+  .nav-link:hover::after, .nav-link:focus-visible::after { transform:scaleX(1); }
+  .nav-cta { margin-left:auto; font-size:14px; display:inline-flex; align-items:center; gap:8px; white-space:nowrap; border:1px solid var(--rule-light); border-radius:999px; padding:8px 16px; background:var(--paper); }
+  .nav-cta i { width:6px; height:6px; border-radius:50%; background:var(--apricot); display:inline-block; }
+
+  /* 버튼 */
+  .btn { display:inline-flex; align-items:center; justify-content:space-between; gap:16px; min-height:52px; min-width:220px; padding:12px 24px; border-radius:999px; font-size:15px; transition:transform .12s ease, background-color .18s ease; text-align:left; }
+  .btn:active { transform:translateY(1px); }
+  .btn-primary { background:var(--espresso); color:var(--on-dark); }
+  .btn-secondary { background:var(--cream); color:var(--ink); }
+  .btn-on-dark { background:var(--on-dark); color:var(--ink); }
+  .btn svg { width:11px; height:11px; flex-shrink:0; transition:transform .18s cubic-bezier(.22,1,.36,1); }
+  .btn:hover svg, .btn:focus-visible svg { transform:translateX(4px); }
+
+  /* 히어로 */
+  .hero { padding-top:88px; text-align:center; }
+  .hero h1 { font-family:var(--serif); font-weight:300; font-size:56px; line-height:1.24; letter-spacing:-1.6px; }
+  .hero h1 span { display:block; }
+  .hero-lead { margin:0 auto 14px; max-width:640px; font-size:19px; line-height:1.55; color:var(--muted); word-break:keep-all; text-wrap:balance; } /* v62.16 */
+  .hero-lead span { display:inline-block; } /* 줄은 「물가.」 뒤에서만 바뀜 */
+  .hero-sub { margin:28px auto 0; max-width:640px; font-size:18px; color:var(--muted); line-height:1.7; }
+  /* v62.19: 자영업자가 꼭 알아야 하는 것 — 히어로 안 조용한 카드 1개 */
+  .hero-know { max-width:520px; margin:28px auto 0; padding:22px; text-align:left; background:#f8f6f2; border:1px solid var(--rule-light); border-radius:18px; word-break:keep-all; }
+  .hero-know .eyebrow { margin:0 0 10px; font-size:14px; line-height:1.5; color:var(--muted); }
+  .hero-know ol { list-style:none; margin:0; padding:0; display:grid; gap:7px; }
+  .hero-know li { display:flex; gap:8px; align-items:baseline; font-size:15.5px; line-height:1.55; color:var(--ink); }
+  .hero-know li b { flex:none; font-size:13px; font-weight:600; color:var(--espresso); }
+  .hero-know li span, .hero-know .close { text-wrap:balance; }
+  .hero-know .close { margin:14px 0 0; padding-top:14px; border-top:1px solid var(--rule-light); font-size:15.5px; font-weight:600; line-height:1.55; color:var(--ink); }
+  .hero-know .past { margin:8px 0 0; font-size:14px; font-weight:400; line-height:1.55; color:var(--muted); text-wrap:balance; } /* v62.20: 마무리 문장에 붙는 보조 설명 */
+  .hero-actions { margin-top:24px; display:flex; justify-content:center; align-items:center; gap:14px; flex-wrap:wrap; }
+  .hero-actions .btn-primary { min-height:54px; font-size:16px; }
+  .hero-actions .btn-secondary { min-height:48px; padding-block:10px; background:var(--paper); border:1px solid var(--rule-light); color:var(--ink); } /* v62.17: 주 버튼보다 한 단계 가볍게 */
+  .hero-more { flex-basis:100%; } /* v62.26: 근태앱 버튼은 늘 두 버튼 아래 줄 */
+  .note { margin-top:16px; font-size:13px; color:var(--muted); }
+
+  /* 채널 띠 두 줄 */
+  .strip { margin-top:80px; padding-bottom:72px; border-bottom:1px solid var(--rule); }
+  .strip-row { display:grid; grid-template-columns:120px 1fr; align-items:center; gap:24px; padding:20px 0; border-top:1px solid var(--rule); text-align:left; }
+  .strip-label { font-family:var(--mono); font-size:13px; letter-spacing:.6px; color:var(--muted); }
+  .chips { display:flex; flex-wrap:wrap; gap:10px 28px; }
+  .chip { display:inline-flex; align-items:center; gap:9px; font-size:15px; font-weight:500; white-space:nowrap; }
+  .badge { width:24px; height:24px; border-radius:50%; background:var(--cream); border:1px solid var(--rule-light); color:#6f6a62; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; flex-shrink:0; }
+  .strip-foot { margin-top:22px; font-size:16px; color:var(--muted); text-align:center; }
+  .strip-foot strong { font-weight:500; color:var(--ink); }
+
+  /* 대시보드 무대 */
+  .stage-wrap { margin-top:120px; padding:0 24px; }
+  .stage { position:relative; max-width:var(--stage); margin:0 auto; background:var(--espresso); color:var(--on-dark); border-radius:24px; padding:48px 56px 0; }
+  .stage-cat { position:absolute; top:-92px; right:72px; width:112px; color:var(--ink); }
+  .stage-top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .stage-title { font-size:15px; font-weight:500; display:flex; align-items:center; gap:10px; }
+  .pill { font-size:13px; font-weight:500; color:var(--ink); background:var(--sage); padding:4px 10px; border-radius:999px; }
+  .dash { margin-top:28px; display:grid; grid-template-columns:1fr 1.25fr; gap:20px; }
+  .panel { background:var(--well); border:1px solid var(--rule-dark); border-radius:20px; padding:24px; }
+  .panel-label { font-family:var(--mono); font-size:13px; color:rgba(244,241,236,.6); letter-spacing:.4px; }
+  .gauge { margin:10px auto 0; width:100%; max-width:260px; }
+  .gauge-val { text-align:center; margin-top:-12px; font-family:var(--serif); font-weight:300; font-size:38px; letter-spacing:-1px; }
+  .gauge-cap { text-align:center; font-size:13px; color:rgba(244,241,236,.6); }
+  .needle-wobble { transform-box:view-box; transform-origin:100px 100px; animation:wobble 3s ease-in-out infinite; }
+  @keyframes wobble { 0%, 78%, 100% { transform:rotate(0); } 86% { transform:rotate(2deg); } 93% { transform:rotate(-1.2deg); } }
+  .kpis { margin-top:18px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .kpi { border:1px solid var(--rule-dark); border-radius:16px; padding:14px; }
+  .kpi b { display:block; margin-top:4px; font-weight:500; font-size:16px; font-variant-numeric:tabular-nums; }
+  .feed { list-style:none; margin-top:14px; }
+  .feed li { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:11px 0; border-top:1px solid var(--rule-dark); font-size:14px; }
+  .feed li:first-child { border-top:none; }
+  .feed .badge { background:#3a3731; border-color:#4a463f; color:var(--closing); }
+  .feed .src { display:block; font-size:13px; color:rgba(244,241,236,.55); }
+  .feed .amt { font-variant-numeric:tabular-nums; font-weight:500; white-space:nowrap; }
+  .amt.in { color:var(--sage); } .amt.out { color:var(--apricot); }
+  .tag { font-family:var(--mono); font-size:13px; border-radius:999px; padding:1px 7px; margin-right:6px; vertical-align:1px; }
+  .tag.in { background:rgba(147,169,139,.18); color:var(--sage); } .tag.out { background:rgba(231,161,122,.16); color:var(--apricot); }
+  .stage-cap { margin-top:36px; border-top:1px solid var(--rule-dark); padding:20px 0 26px; text-align:center; }
+  .stage-cap b { font-weight:500; font-size:14px; }
+  .stage-cap p { margin-top:6px; font-size:13px; color:var(--muted); }
+
+  /* 요약 띠 */
+  .band-wrap { margin-top:28px; padding:0 24px; }
+  .band { max-width:var(--stage); margin:0 auto; border:1px solid var(--rule-light); border-radius:var(--r); display:grid; grid-template-columns:repeat(4,1fr); overflow:hidden; }
+  .band > div { padding:28px 30px; }
+  .band > div + div { border-left:1px solid var(--rule); }
+  .band .fig { margin-top:12px; font-family:var(--serif); font-weight:300; font-size:34px; letter-spacing:-1px; line-height:1.2; }
+  .band .cap { margin-top:10px; font-size:15px; color:var(--muted); line-height:1.5; }
+
+  /* 섹션 공통 */
+  .sec { padding:104px 0; border-top:1px solid var(--rule); }
+  .sec-first { margin-top:96px; }
+  .eyebrow { font-family:var(--mono); font-size:13px; letter-spacing:.6px; color:var(--brass); margin-bottom:14px; }
+  h2.h { font-family:var(--serif); font-weight:300; font-size:42px; line-height:1.28; letter-spacing:-1.1px; }
+  h2.h span { display:block; }
+  .desc { margin-top:22px; max-width:600px; font-size:16.5px; line-height:1.75; color:var(--muted); }
+  .desc + .desc { margin-top:12px; }
+  .split { display:grid; grid-template-columns:1.1fr .9fr; gap:64px; align-items:center; }
+  .shot { background:var(--cream); padding:8px; border-radius:26px; max-width:360px; margin:0 auto; }
+  .shot img { border-radius:20px; width:100%; }
+  .shot-cap { margin-top:12px; font-size:13px; color:var(--muted); text-align:center; }
+  .card { transition:transform .25s cubic-bezier(.22,1,.36,1); }
+  .card:hover { transform:translateY(-2px); }
+
+  /* 자동 기입 3스텝 */
+  .steps { margin-top:60px; display:grid; grid-template-columns:1.25fr 1fr 1fr; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); }
+  .step { padding:44px 40px; }
+  .step + .step { border-left:1px solid var(--rule); }
+  .step-title { margin-top:14px; font-size:17px; font-weight:500; }
+  .step p { margin-top:10px; font-size:14.5px; color:var(--muted); line-height:1.7; }
+  .forks { margin-top:18px; display:grid; gap:10px; }
+  .fork { border-radius:20px; padding:16px 18px; }
+  .fork.sales { background:var(--cream); } .fork.buy { background:var(--butter); }
+  .fork b { display:flex; align-items:center; gap:8px; font-weight:500; font-size:15px; }
+  .fork b i { width:7px; height:7px; border-radius:50%; }
+  .fork.sales b i { background:var(--sage); } .fork.buy b i { background:var(--apricot); }
+  .fork span { display:block; margin-top:4px; font-size:13.5px; color:#6f6a62; }
+  .feat-shot { margin-top:56px; }
+
+  /* 품목 기입·검색 */
+  .items-compare { margin-top:56px; display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .icard { border-radius:var(--r); padding:30px 32px; display:flex; flex-direction:column; }
+  .icard.dim { background:var(--cream); color:var(--muted); }
+  .icard.rich { background:var(--espresso); color:var(--on-dark); }
+  .icard-label { font-family:var(--mono); font-size:13px; letter-spacing:.6px; }
+  .icard.rich .icard-label { color:var(--brass); }
+  .ilines { margin-top:20px; display:grid; }
+  .ilines div { display:flex; justify-content:space-between; gap:12px; padding:13px 0; border-top:1px solid var(--rule-light); font-size:16px; }
+  .icard.rich .ilines div { border-color:var(--rule-dark); }
+  .ilines span:last-child { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .icard small { display:block; margin-top:auto; padding-top:14px; font-size:13.5px; }
+  .icard.rich small { color:var(--closing); }
+  .isearch { margin-top:24px; border:1px solid var(--rule-light); border-radius:var(--r); padding:26px 28px; }
+  .isearch-box { display:flex; align-items:center; gap:10px; background:var(--cream); border-radius:999px; padding:12px 18px; font-size:16px; }
+  .isearch-box svg { width:16px; height:16px; color:var(--muted); flex-shrink:0; }
+  .isearch-box .caret { width:1px; height:18px; background:var(--ink); margin-left:-6px; }
+  .ires { margin-top:12px; display:grid; }
+  .ir { display:grid; grid-template-columns:150px 1fr auto; align-items:baseline; gap:4px 16px; padding:13px 4px; border-bottom:1px solid var(--rule); font-size:15px; }
+  .ir-meta { font-family:var(--mono); font-size:13px; color:var(--muted); white-space:nowrap; }
+  .ir-amt { font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:500; }
+  .ir mark { background:var(--butter); color:inherit; border-radius:4px; padding:0 2px; }
+  .ires-foot { margin-top:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; font-size:14px; }
+  .ires-foot b { font-weight:500; font-variant-numeric:tabular-nums; }
+  .icap { margin-top:18px; font-size:15px; color:var(--muted); line-height:1.7; }
+
+  /* 경영진단 */
+  .report-cards { margin-top:56px; display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .rcard { border-radius:var(--r); padding:34px 34px 30px; min-height:280px; display:flex; flex-direction:column; }
+  .rcard.light { background:var(--cream); }
+  .rcard.dark { background:var(--espresso); color:var(--on-dark); justify-content:space-between; }
+  .rcard-top { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:14px; font-weight:500; }
+  .rcard .big { margin-top:30px; font-family:var(--serif); font-weight:300; font-size:36px; letter-spacing:-1px; font-variant-numeric:tabular-nums; line-height:1.2; }
+  .rows { margin-top:22px; display:grid; gap:10px; }
+  .rows div { display:flex; justify-content:space-between; gap:12px; font-size:14px; border-top:1px solid var(--rule-light); padding-top:10px; }
+  .rcard.dark .rows div { border-color:var(--rule-dark); }
+  .rows span:last-child { font-variant-numeric:tabular-nums; }
+  .rfoot { margin-top:26px; padding-top:16px; border-top:1px solid var(--rule-dark); display:flex; justify-content:space-between; gap:12px; font-size:13px; color:var(--muted); }
+  .tcard { margin-top:24px; border:1px solid var(--rule-light); border-radius:var(--r); padding:26px 28px; }
+  .tcard-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .tcard-head b { font-weight:500; font-size:15px; }
+  table { width:100%; border-collapse:collapse; margin-top:14px; font-size:14px; }
+  th { text-align:left; font-weight:400; color:var(--muted); font-size:13px; padding:12px 10px; border-bottom:1px solid var(--rule); }
+  td { padding:13px 10px; border-bottom:1px solid var(--rule); font-variant-numeric:tabular-nums; }
+  tbody tr:last-child td { border-bottom:none; }
+  td.num, th.num { text-align:right; white-space:nowrap; }
+  .judge { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+  .judge i { width:8px; height:8px; border-radius:50%; }
+  .ok i { background:var(--sage); } .warn i { background:#d9b45c; } .bad i { background:var(--apricot); }
+  .tnote { margin-top:14px; font-size:13px; color:var(--muted); }
+  /* v61.5 #pricing */
+  #pricing .desc b { font-weight:500; color:var(--ink); }
+  .pr-up { font-weight:500; color:var(--apricot); } .pr-down { font-weight:500; color:var(--sage); }
+  .pr-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .pr-scroll table { min-width:560px; }
+  #pricing .ilines div { flex-wrap:wrap; }
+  .pr-cards { display:none; list-style:none; margin:14px 0 0; padding:0; }
+  .pr-cards li { display:grid; gap:4px; padding:14px 0; border-top:1px solid var(--rule); font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .pr-cards .pr-name { font-weight:500; font-size:15px; color:var(--ink); }
+  .pr-cards strong { margin-top:4px; font-weight:600; color:var(--ink); }
+  /* v61.6: 폰에서는 '제안'이 옆으로 밀려 안 보이니 표 대신 세로 카드 */
+  @media (max-width:640px) { .pr-scroll { display:none; } .pr-cards { display:block; } }
+
+  /* 내보내기 */
+  .export-grid { margin-top:56px; display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .ecard { border:1px solid var(--rule-light); border-radius:var(--r); padding:32px; }
+  .ecard svg { width:18px; height:18px; color:var(--muted); }
+  .ecard b { display:block; margin-top:16px; font-size:17px; font-weight:500; }
+  .ecard p { margin-top:8px; font-size:15px; color:var(--muted); line-height:1.7; }
+
+  /* 꾸미기 */
+  .deco-grid { margin-top:56px; display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
+  .sw-row { margin-top:18px; display:grid; grid-template-columns:repeat(5,1fr); gap:12px 6px; align-items:start; }
+  .sw { min-width:0; display:flex; flex-direction:column; align-items:center; gap:6px; font-size:13px; line-height:1.35; color:var(--muted); text-align:center; word-break:keep-all; }
+  .sw i { width:34px; height:34px; border-radius:10px; display:block; flex:none; }
+  .sw em, .ft em { font-style:normal; color:var(--brass); }
+  .ft-list { margin-top:16px; display:grid; gap:8px; }
+  .ft { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding-bottom:8px; border-bottom:1px solid var(--rule); font-size:13px; color:var(--muted); }
+  .ft span:last-child { font-size:22px; color:var(--ink); white-space:nowrap; }
+  .stk-row { margin-top:18px; display:flex; flex-wrap:wrap; gap:10px; }
+  .stk-row img { width:44px; height:44px; }
+  .ecard .stk-note { margin-top:12px; font-size:13px; }
+  .rnote { margin-top:28px; max-width:720px; padding:22px 26px; border:1px solid var(--rule-light); border-radius:var(--r); background:var(--butter); font-size:15px; line-height:1.75; color:var(--ink); }
+  .rnote b { display:block; font-weight:500; margin-bottom:4px; }
+
+  /* 3D */
+  .ws-grid { margin-top:56px; display:grid; grid-template-columns:1fr 1fr; gap:24px; max-width:760px; }
+  .ws-grid .shot { max-width:none; }
+  .ws-grid img { aspect-ratio:824/1100; object-fit:cover; object-position:center 45%; }
+  .ws-title { margin-top:14px; font-size:16px; font-weight:500; }
+  .ws-sub { margin-top:4px; font-size:14px; color:var(--muted); }
+  .free { margin-top:36px; display:inline-flex; align-items:center; gap:10px; font-size:14px; color:var(--muted); }
+  .free i { width:6px; height:6px; border-radius:50%; background:var(--sage); }
+
+  /* 만든 사람 */
+  .founder { display:grid; grid-template-columns:1fr 1.4fr; gap:0; }
+  .founder-left { padding-right:48px; }
+  .founder-left .years { font-size:18px; color:var(--muted); }
+  .founder-left .role { margin-top:22px; font-size:16px; font-weight:500; }
+  .founder-right { border-left:1px solid var(--rule); padding-left:64px; }
+  .founder-right blockquote { font-family:var(--serif); font-weight:300; font-size:32px; line-height:1.55; letter-spacing:-.6px; }
+  .founder-right p { margin-top:18px; font-size:16px; color:var(--muted); line-height:1.75; }
+  .founder-right .sign { margin-top:32px; font-size:14px; }
+
+  /* FAQ */
+  .faq-grid { display:grid; grid-template-columns:38% 1fr; gap:80px; align-items:start; }
+  .faq-list { display:grid; gap:14px; }
+  .faq-item { border:1px solid var(--rule-light); border-radius:20px; transition:border-color .15s ease; }
+  .faq-item:hover, .faq-item.open { border-color:var(--muted); }
+  .faq-q { width:100%; min-height:68px; padding:20px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px; text-align:left; font-size:17px; }
+  .faq-q svg { width:14px; height:14px; color:var(--muted); flex-shrink:0; transition:transform .25s cubic-bezier(.22,1,.36,1); }
+  .faq-item.open .faq-q svg { transform:rotate(180deg); }
+  .faq-a { display:grid; grid-template-rows:0fr; transition:grid-template-rows .25s cubic-bezier(.22,1,.36,1); }
+  .faq-item.open .faq-a { grid-template-rows:1fr; }
+  .faq-a > div { overflow:hidden; }
+  .faq-a p { padding:0 24px 22px; font-size:15px; color:#5f5a52; line-height:1.75; }
+  .faq-a a { text-decoration:underline; text-underline-offset:3px; }
+
+  /* 마무리 */
+  .closing-wrap { padding:0 24px; }
+  .closing { max-width:1180px; margin:0 auto; background:var(--espresso); color:var(--on-dark); border-radius:24px; padding:64px; display:grid; grid-template-columns:1.2fr .8fr; gap:48px; align-items:center; overflow:hidden; }
+  .closing h2 { font-family:var(--serif); font-weight:300; font-size:36px; line-height:1.35; letter-spacing:-.8px; }
+  .closing h2 span { display:block; }
+  .closing p { margin-top:22px; max-width:460px; font-size:16px; line-height:1.75; color:var(--closing); }
+  .closing .btn { margin-top:34px; }
+  .closing-art { position:relative; min-height:300px; display:flex; align-items:center; justify-content:center; }
+  .closing-art::before { content:''; position:absolute; inset:0; background-image:radial-gradient(circle, var(--rule-dark) 1px, transparent 1px); background-size:14px 14px; opacity:.7; border-radius:20px; }
+  .closing-art .kok { position:relative; width:120px; color:var(--on-dark); }
+
+  /* 푸터 */
+  footer { padding:56px 24px calc(40px + env(safe-area-inset-bottom)); }
+  .foot { max-width:1180px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:16px 24px; flex-wrap:wrap; font-size:14px; color:var(--muted); }
+  .foot-brand { display:inline-flex; align-items:center; gap:8px; color:var(--ink); font-weight:500; }
+  .foot-brand .kok { width:26px; }
+  .foot nav { display:flex; flex-wrap:wrap; gap:8px 20px; }
+  .foot nav a:hover { color:var(--ink); }
+  .divider-cat { display:flex; align-items:center; gap:14px; max-width:calc(var(--col) + 48px); margin:0 auto; padding:0 24px; color:var(--muted); }
+  .divider-cat::before, .divider-cat::after { content:''; flex:1; height:1px; background:var(--rule); }
+  .divider-cat .kok { width:34px; color:var(--muted); }
+
+  /* 모션: 스크롤 진입 12px 페이드업 */
+  .js .reveal { opacity:0; transform:translateY(12px); transition:opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+  .js .reveal.in { opacity:1; transform:none; }
+
+  @media (max-width:1024px) {
+    .nav-links { margin-left:32px; gap:22px; }
+    .stage { padding:40px 28px 0; }
+    .step { padding:36px 28px; }
+    .founder-right blockquote { font-size:27px; }
+    .faq-grid { gap:40px; }
+  }
+  @media (max-width:760px) {
+    .container { padding:0 20px; }
+    .nav { height:72px; }
+    .nav-links { display:none; }
+    .wordmark { font-size:21px; }
+    .hero { padding-top:38px; } /* v62.17: 로크업이 빠진 만큼 */
+    .hero h1 { font-size:clamp(28px, 10vw, 40px); line-height:1.2; letter-spacing:-1.2px; } /* v62.26: 3줄 — 가장 긴 「가계부, 근태앱」이 320~760px 어디서나 한 줄 */
+    .hero-lead { font-size:16px; margin-bottom:12px; }
+    .hero-sub { font-size:16.5px; margin-top:16px; }
+    .hero-know { margin-top:24px; padding:20px; }
+    .hero-know li { font-size:15px; }
+    .hero-actions { margin-top:20px; gap:10px; }
+    .hero .note { margin-top:14px; }
+    .btn { width:100%; }
+    .strip { margin-top:56px; padding-bottom:52px; }
+    .strip-row { grid-template-columns:1fr; gap:12px; }
+    .chips { gap:10px 20px; }
+    .stage-wrap { margin-top:104px; padding:0 16px; }
+    .stage { padding:28px 18px 0; border-radius:22px; }
+    .stage-cat { width:88px; top:-74px; right:24px; }
+    .dash { grid-template-columns:minmax(0,1fr); } .dash > * { min-width:0; } /* v62.3: 320px 폰에서 가로 넘침 없앰 */
+    .panel { padding:18px; }
+    .nav-cta { padding:8px 12px; gap:6px; }
+    .band-wrap { padding:0 16px; }
+    .band { grid-template-columns:1fr 1fr; }
+    .band > div { padding:22px 18px; }
+    .band > div:nth-child(3) { border-left:none; }
+    .band > div:nth-child(n+3) { border-top:1px solid var(--rule); }
+    .band .fig { font-size:26px; }
+    .band .cap { font-size:14px; }
+    .sec { padding:72px 0; }
+    .sec-first { margin-top:64px; }
+    h2.h { font-size:29px; letter-spacing:-.7px; }
+    .split, .steps, .report-cards, .export-grid, .founder, .faq-grid, .closing { grid-template-columns:1fr; }
+    .split { gap:36px; }
+    .step { padding:30px 0; }
+    .step + .step { border-left:none; border-top:1px solid var(--rule); }
+    .rcard { padding:26px 22px; min-height:0; }
+    .items-compare { grid-template-columns:1fr; gap:16px; }
+    .deco-grid { grid-template-columns:1fr; gap:16px; }
+    .rnote { padding:20px; }
+    .icard { padding:24px 22px; }
+    .ilines div { font-size:15px; }
+    .isearch { padding:20px 16px; }
+    .ir { grid-template-columns:1fr auto; padding:12px 2px; }
+    .ir-meta { grid-column:1 / -1; }
+    .rcard .big { font-size:28px; }
+    .tcard { padding:20px 16px; }
+    table { font-size:13px; }
+    th, td { padding:11px 6px; }
+    .col-hide { display:none; }
+    .ws-grid { grid-template-columns:1fr; gap:16px; }
+    .founder-left { padding-right:0; }
+    .founder-right { border-left:none; border-top:1px solid var(--rule); padding-left:0; padding-top:28px; margin-top:28px; }
+    .founder-right blockquote { font-size:23px; }
+    .faq-q { font-size:16px; padding:18px 20px; }
+    .faq-a p { padding:0 20px 20px; }
+    .closing-wrap { padding:0 16px; }
+    .closing { padding:36px 22px; gap:28px; }
+    .closing h2 { font-size:27px; }
+    .closing-art { min-height:200px; }
+    .foot { flex-direction:column; align-items:flex-start; }
+  }
+  @media (max-width:359.98px) { /* v62.3: 320px 폰 */
+    .panel { padding:14px; } .kpis { gap:8px; } .kpi { min-width:0; overflow-wrap:anywhere; } .feed li { gap:8px; }
+    .wordmark { font-size:19px; } .nav-cta { font-size:13px; padding:7px 10px; }
+    .hero-lead { font-size:15px; }
+    .wordmark .brand-sub { display:none; } /* v62.18: 320px에서 「무료로 시작」 알약과 겹치지 않게 */
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior:auto; }
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+    .js .reveal { opacity:1; transform:none; }
+    .card:hover { transform:none; }
+  }
+</style>
+</head>
+<body>
+<!-- 콕냥: 고글 쓴 고양이 파일럿(1.5px 선). 아래 <use>로 재사용 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="kok" viewBox="0 0 120 112">
+      <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M84 98c14 4 24-4 20-14-2-5-7-6-10-3"/>
+        <path d="M42 80c-5 8-6 18 0 24h40c6-6 5-16 0-24"/>
+        <path d="M50 104v-6m24 6v-6"/>
+        <path d="M33 60c0-17 12-28 29-28s29 11 29 28c0 15-13 24-29 24S33 75 33 60z" style="fill:var(--kok-face,#f4f1ec)"/>
+        <path d="M38 46l-3-18 15 9m35 9l3-18-15 9"/>
+        <path d="M34 50c18-7 38-7 56 0"/>
+        <circle cx="51" cy="47" r="7.5" style="fill:#f7e9d2"/>
+        <circle cx="73" cy="47" r="7.5" style="fill:#f7e9d2"/>
+        <path d="M58.5 47h7"/>
+        <path d="M59 69q3 2.5 6 0"/>
+        <path d="M27 64l12 1m-12 5l12-2m58-4l-12 1m12 5l-12-2"/>
+        <path d="M43 82c12 6 26 6 38 0"/>
+        <path d="M76 84l10 9 3-11"/>
+      </g>
+      <circle cx="53" cy="62" r="2" fill="currentColor"/>
+      <circle cx="71" cy="62" r="2" fill="currentColor"/>
+      <path d="M43 82c12 6 26 6 38 0l-1 5c-12 5-24 5-36 0z" fill="#e7a17a" opacity=".85"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- v62.34: 친구 초대 링크(?ref=)로 왔는데 아직 혜택 전이면 얇은 띠 하나. 코드가 없거나 이미 받았으면 안 보인다 -->
+<div id="v6234Ref" style="background:var(--butter);color:var(--espresso);font-size:14px;font-weight:700;line-height:1.4;padding:8px 16px;display:none;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;text-align:center"><span>🎁 친구가 보낸 초대예요 — 무료 7일 혜택</span><a href="app.html?start=1" style="background:var(--espresso);color:var(--on-dark,#f4f1ec);border-radius:999px;padding:0 14px;min-height:36px;display:inline-flex;align-items:center;text-decoration:none;font-weight:800;white-space:nowrap">7일 받고 시작하기</a></div>
+<script>try { if (/^KOK-[A-Z2-9]{4,6}$/.test(localStorage.getItem('soloPendingRef') || '') && localStorage.getItem('soloRefDone') !== '1') document.getElementById('v6234Ref').style.display = 'flex'; } catch (e) {}</script>
+<header class="nav">
+  <div class="container nav-inner">
+    <a href="./" class="wordmark"><img src="icons/mark-64.png" width="30" height="30" alt="가게콕핏 아이콘">가게콕핏<span class="brand-sub">스마트 가계부</span></a>
+    <nav class="nav-links" aria-label="주요 메뉴">
+      <a class="nav-link" href="#features">자동 기입</a>
+      <a class="nav-link" href="#report">경영진단</a>
+      <a class="nav-link" href="#workspace">3D 일터</a>
+      <a class="nav-link" href="#faq">자주 묻는 것</a>
+    </nav>
+    <a class="nav-cta" href="app.html?mode=pro&amp;start=1&amp;intro=1"><span>무료로 시작</span><i aria-hidden="true"></i></a>
+  </div>
+</header>
+
+<main>
+  <!-- 히어로 -->
+  <section class="hero">
+    <div class="container">
+      <p class="hero-lead"><span>실시간으로 변하는 물가.</span> <span>가계부 작성을 미루면 안 됩니다</span></p>
+      <h1><span class="brass">완전자동 딸깍</span><span>가계부, 근태앱</span><span>가게콕핏</span></h1>
+      <p class="hero-sub">파는 것도 사는 것도 한 번만 등록하면 매일 품목까지 알아서 적혀요. 이번 달에 실제로 얼마 남았는지도 열자마자 보여 드려요.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="app.html?mode=pro&amp;start=1&amp;intro=1"><span>무료로 가게콕핏 시작하기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        <a class="btn btn-secondary" href="app.html?mode=pocket&amp;start=1"><span>장사 안 해요 · 개인 용돈기입장 보기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        <div class="hero-more"><a class="btn btn-secondary" href="https://craftburgers1.github.io/craftburger/"><span>근태앱 바로가기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a></div>
+      </div>
+      <p class="note">설치 없이 웹에서 바로 열려요. 둘러보기는 샘플 장부라 아무것도 저장되지 않아요.</p>
+      <div class="hero-know">
+        <p class="eyebrow">이 시대 자영업자가 꼭 알아야 하는 것,</p>
+        <ol>
+          <li><b>첫째,</b><span>우리 가게의 영업이익</span></li>
+          <li><b>둘째,</b><span>식자재비 비율, 적정 가겟세, 인건비 비율</span></li>
+          <li><b>셋째,</b><span>다른 가게 통계</span></li>
+          <li><b>넷째,</b><span>해결 방법.</span></li>
+        </ol>
+        <p class="close"><span class="brass">"가게콕핏"</span> 이 모든 것을 AI와 자동으로 작성해서 보여줍니다.</p>
+        <p class="past">현재뿐 아니라 지나간 기간의 내역도 불러오기가 가능합니다.</p>
+        <p class="past">가계부에 알바 관리까지 — 근태&#8288;·근로계약서&#8288;·급여명세서도 한 앱에서.</p>
+      </div>
+
+      <!-- 채널 띠: 매출 / 지출·구매 -->
+      <div class="strip">
+        <div class="strip-row">
+          <span class="strip-label">매출</span>
+          <div class="chips">
+            <span class="chip"><span class="badge" aria-hidden="true">홀</span>홀 POS</span>
+            <span class="chip"><span class="badge" aria-hidden="true">배</span>배민</span>
+            <span class="chip"><span class="badge" aria-hidden="true">쿠</span>쿠팡이츠</span>
+            <span class="chip"><span class="badge" aria-hidden="true">요</span>요기요</span>
+          </div>
+        </div>
+        <div class="strip-row">
+          <span class="strip-label">지출·구매</span>
+          <div class="chips">
+            <span class="chip"><span class="badge" aria-hidden="true">N</span>네이버쇼핑</span>
+            <span class="chip"><span class="badge" aria-hidden="true">쿠</span>쿠팡</span>
+            <span class="chip"><span class="badge" aria-hidden="true">식</span>식자재 거래처</span>
+            <span class="chip"><span class="badge" aria-hidden="true">₩</span>카드·현금영수증</span>
+          </div>
+        </div>
+        <p class="strip-foot">어디서 사든, <strong>한 번만 등록하면 품목 이름까지 매일 알아서 기입합니다.</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 대시보드 무대 -->
+  <section class="stage-wrap" aria-label="가게콕핏 대시보드 미리보기(샘플)">
+    <div class="stage reveal">
+      <svg class="kok stage-cat" aria-hidden="true"><use href="#kok"/></svg>
+      <div class="stage-top">
+        <div class="stage-title">콕핏 버거 · 이번 달 <span class="sample dark">샘플</span></div>
+        <span class="pill">오늘 아침 자동 기입 완료</span>
+      </div>
+      <div class="dash">
+        <div class="panel">
+          <div class="panel-label">영업이익률</div>
+          <svg class="gauge" viewBox="0 0 200 116" role="img" aria-label="영업이익률 게이지 18.4퍼센트(샘플)">
+            <path d="M20 100a80 80 0 0 1 160 0" fill="none" stroke="#3a3731" stroke-width="12" stroke-linecap="round"/>
+            <path d="M20 100a80 80 0 0 1 160 0" fill="none" stroke="#b89a6a" stroke-width="12" stroke-linecap="round" stroke-dasharray="115.6 300"/>
+            <g fill="#8a857c" font-family="IBM Plex Mono, monospace" font-size="8"><text x="14" y="114">0%</text><text x="172" y="114">40%</text></g>
+            <g transform="rotate(-7.2 100 100)"><g class="needle-wobble"><line x1="100" y1="100" x2="100" y2="34" stroke="#f4f1ec" stroke-width="2" stroke-linecap="round"/></g></g>
+            <circle cx="100" cy="100" r="5" fill="#f4f1ec"/>
+          </svg>
+          <div class="gauge-val">18.4%</div>
+          <div class="gauge-cap">전월 대비 +2.1%p</div>
+          <div class="kpis">
+            <div class="kpi"><span class="panel-label">이번 달 총매출</span><b>24,860,000원</b></div>
+            <div class="kpi"><span class="panel-label">이번 달 지출</span><b>20,285,000원</b></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-label">오늘 자동 기입 · 6건</div>
+          <ul class="feed">
+            <li><span class="badge" aria-hidden="true">홀</span><span><span class="tag in">매출</span>홀 매출<span class="src">홀 POS에서 자동</span></span><span class="amt in">+412,000원</span></li>
+            <li><span class="badge" aria-hidden="true">식</span><span><span class="tag out">구매</span>소고기 패티 2kg<span class="src">식자재 거래처에서 자동</span></span><span class="amt out">−186,000원</span></li>
+            <li><span class="badge" aria-hidden="true">배</span><span><span class="tag in">매출</span>배달 매출<span class="src">배민에서 자동</span></span><span class="amt in">+268,500원</span></li>
+            <li><span class="badge" aria-hidden="true">N</span><span><span class="tag out">구매</span>포장 박스 100장<span class="src">네이버쇼핑에서 자동</span></span><span class="amt out">−42,800원</span></li>
+            <li><span class="badge" aria-hidden="true">쿠</span><span><span class="tag in">매출</span>배달 매출<span class="src">쿠팡이츠에서 자동</span></span><span class="amt in">+154,000원</span></li>
+            <li><span class="badge" aria-hidden="true">쿠</span><span><span class="tag out">구매</span>체다 치즈 2kg<span class="src">쿠팡에서 자동</span></span><span class="amt out">−38,900원</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="stage-cap">
+        <b>파는 것도, 사는 것도 아침이면 들어와 있어요</b>
+        <p>샘플 화면이에요. 실제 장부는 둘러보기에서 직접 눌러 볼 수 있어요. 품목 이름까지 적히니까, 나중에 ‘치즈’로 찾으면 언제 얼마에 샀는지 바로 나와요.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 요약 띠 -->
+  <section class="band-wrap" aria-label="한눈에 보기">
+    <div class="band reveal">
+      <div><div class="mono">만든 사람</div><div class="fig">13년</div><div class="cap">장사하는 사장이 직접</div></div>
+      <div><div class="mono">자동 기입</div><div class="fig">두 갈래</div><div class="cap">매출도, 구매·지출도</div></div>
+      <div><div class="mono">등록</div><div class="fig">한 번</div><div class="cap">그다음은 매일 알아서</div></div>
+      <div><div class="mono">베타 기간</div><div class="fig">무료</div><div class="cap">용돈기입장은 계속 무료</div></div>
+    </div>
+  </section>
+
+  <!-- 숫자 세 개 -->
+  <section class="sec sec-first">
+    <div class="container split">
+      <div class="reveal">
+        <p class="eyebrow">열자마자</p>
+        <h2 class="h"><span>숫자 세 개부터 봐요.</span><span class="brass">매출, 이익률, 지출.</span></h2>
+        <p class="desc">장부를 펼치면 이번 달 총매출과 실제로 남은 비율이 먼저 나와요. 홀 매출과 배달앱 매출도 따로 보이고, 가게 돈과 제 생활비를 나눠서 실제로 손에 남은 돈까지 계산돼요.</p>
+      </div>
+      <figure class="reveal">
+        <div class="shot card"><img src="landing/shot-pro.webp" width="780" height="870" loading="lazy" alt="가게콕핏 첫 화면: 이번 달 총매출, 이익률, 지출이 큰 숫자로 보이는 모습"></div>
+        <figcaption class="shot-cap">둘러보기 샘플 장부 화면이에요.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 자동 기입 -->
+  <section class="sec" id="features">
+    <div class="container">
+      <div class="reveal">
+        <p class="eyebrow">적는 게 제일 귀찮아서</p>
+        <h2 class="h"><span>영수증 사진만 보내면</span><span>AI가 <span class="brass" style="display:inline">대신 적어요.</span></span></h2>
+        <p class="desc">장부가 매번 며칠 만에 끝났던 건 적는 게 귀찮아서였어요. 그래서 AI 도우미 ‘피클’을 붙였어요. 영수증 사진이나 주문 내역을 보내면 알아서 장부에 넣어 줘요.</p>
+        <p class="desc">홀 POS, 배민, 쿠팡이츠, 요기요를 한 번만 연동하면 매일 매출이 자동으로 기입돼요. 네이버쇼핑, 쿠팡, 식자재 거래처 — 어디서 사든 한 번만 등록해 두면 매일 자동으로 기입돼요.</p>
+      </div>
+      <div class="steps reveal">
+        <div class="step">
+          <div class="mono">STEP 01</div>
+          <div class="step-title">처음 한 번만 등록</div>
+          <div class="forks">
+            <div class="fork sales card"><b><i aria-hidden="true"></i>매출 채널 1회 연동</b><span>홀 POS · 배민 · 쿠팡이츠 · 요기요</span></div>
+            <div class="fork buy card"><b><i aria-hidden="true"></i>구매처 1회 등록</b><span>네이버쇼핑 · 쿠팡 · 식자재 거래처</span></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="mono">STEP 02</div>
+          <div class="step-title">매일 알아서 기입</div>
+          <p>피클 안내에 따라 연결해 두면 그날 들어온 돈과 산 물건이 매일 장부에 들어가요. 영수증 사진은 보내기만 하면 돼요.</p>
+        </div>
+        <div class="step">
+          <div class="mono">STEP 03</div>
+          <div class="step-title">항목별로 자동 분류</div>
+          <p>식자재·포장재·배달 수수료처럼 알아서 나눠 적어요. 카드 매출이나 현금영수증 엑셀 파일을 올려도 되고, 손으로 직접 적어도 돼요. 쿠팡 주문 하나에 치즈·양파·대두유가 섞여 있어도 품목별로 나눠 적고, 나중에 품목 이름으로 검색해서 언제 얼마에 샀는지 찾을 수 있어요.</p>
+        </div>
+      </div>
+      <figure class="feat-shot reveal">
+        <div class="shot card"><img src="landing/shot-input.webp" width="780" height="838" loading="lazy" alt="입력 방법 고르기 화면: 피클 AI로 입력하기와 직접 입력하기"></div>
+        <figcaption class="shot-cap">입력 방법은 피클 AI와 직접 입력 중에 골라요.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 품목 기입·검색 -->
+  <section class="sec" id="items">
+    <div class="container">
+      <div class="reveal">
+        <p class="eyebrow">품목까지 적혀야 검색이 돼요</p>
+        <h2 class="h"><span>“쿠팡 38,900원”만 남으면,</span><span class="brass">나중에 ‘치즈’로는 못 찾아요.</span></h2>
+        <p class="desc">카드 문자만 긁어 오는 가계부는 어디서 얼마를 썼는지까지만 적혀요. 가게콕핏은 쿠팡·네이버쇼핑 주문 내역과 식자재 거래처 영수증에서 품목 이름을 하나씩 나눠 적어요. 체다 치즈 2kg, 양파 10kg, 대두유 18L처럼요.</p>
+      </div>
+      <div class="items-compare">
+        <div class="icard dim card reveal">
+          <div class="rcard-top"><span class="icard-label">카드 문자만</span><span class="sample">샘플</span></div>
+          <div class="ilines"><div><span>쿠팡</span><span>61,300원</span></div></div>
+          <small>어디서 얼마 썼는지만 남아요.</small>
+        </div>
+        <div class="icard rich card reveal">
+          <div class="rcard-top"><span class="icard-label">가게콕핏</span><span class="sample dark">샘플</span></div>
+          <div class="ilines">
+            <div><span>체다 치즈 2kg</span><span>38,900원</span></div>
+            <div><span>슬라이스 치즈 1kg</span><span>22,400원</span></div>
+          </div>
+          <small>품목마다 나눠서 적혀요.</small>
+        </div>
+      </div>
+      <div class="isearch reveal" role="img" aria-label="내역 검색 예시(샘플): 치즈로 검색하면 12월 2일 쿠팡 체다 치즈 2kg 38,900원, 11월 18일 쿠팡 슬라이스 치즈 1kg 21,400원, 11월 5일 식자재 거래처 체다 치즈 5kg 86,000원, 3건 합계 146,300원">
+        <div class="isearch-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg><span>치즈</span><i class="caret"></i></div>
+        <div class="ires" aria-hidden="true">
+          <div class="ir"><span class="ir-meta">12.02 · 쿠팡</span><span>체다 <mark>치즈</mark> 2kg</span><span class="ir-amt">38,900원</span></div>
+          <div class="ir"><span class="ir-meta">11.18 · 쿠팡</span><span>슬라이스 <mark>치즈</mark> 1kg</span><span class="ir-amt">21,400원</span></div>
+          <div class="ir"><span class="ir-meta">11.05 · 식자재 거래처</span><span>체다 <mark>치즈</mark> 5kg</span><span class="ir-amt">86,000원</span></div>
+        </div>
+        <div class="ires-foot" aria-hidden="true"><b>3건 · 합계 146,300원</b><span class="sample">샘플</span></div>
+      </div>
+      <p class="icap reveal">‘이번엔 대두유 얼마에 샀더라’ 싶으면, 품목 이름으로 치면 돼요. 언제·어디서·얼마에 샀는지 바로 나와요.</p>
+      <p class="rnote reveal"><b>식당 영수증도 그대로 맡기세요.</b>받은 영수증을 사진으로 피클에 보내면, 삼겹살 3인분·소주 2병처럼 메뉴와 수량까지 나눠서 장부에 적고, 영수증 원본 사진은 내 구글 드라이브에 보관해 두어 ‘영수증함’에서 다시 볼 수 있어요.</p>
+    </div>
+  </section>
+
+  <!-- v61.5: 식자재 가격 모니터링 + 메뉴 적정가격 -->
+  <section class="sec" id="pricing">
+    <div class="container">
+      <div class="reveal">
+        <p class="eyebrow">품목이 적히니까, 단가가 보여요</p>
+        <h2 class="h"><span>치즈값이 언제 올랐는지,</span><span class="brass">피클이 먼저 알려 줘요.</span></h2>
+        <p class="desc"><b>AI 식자재 가격 모니터링.</b> 지난번에 얼마에 샀는지 기억하고, 이번 매입이 얼마나 올랐는지 알려 줘요. 5% 넘게 오르면 그날 알려 줘요. 용량이 달라도 kg·L당 값으로 맞춰서 비교해요.</p>
+      </div>
+      <div class="items-compare">
+        <div class="icard rich card reveal">
+          <div class="rcard-top"><span class="icard-label">🔺 오른 품목</span><span class="sample dark">샘플</span></div>
+          <div class="ilines"><div><span>체다 치즈 2kg</span><span>38,900원 → 43,500원 <b class="pr-up">+11.8%</b></span></div></div>
+          <small>11.18 쿠팡 → 12.08 식자재 거래처</small>
+        </div>
+        <div class="icard dim card reveal">
+          <div class="rcard-top"><span class="icard-label">🔻 내린 품목</span><span class="sample">샘플</span></div>
+          <div class="ilines"><div><span>대두유 18L</span><span>78,000원 → 74,000원 <b class="pr-down">−5.1%</b></span></div></div>
+          <small>내린 것도 한 줄로 알려 줘요.</small>
+        </div>
+      </div>
+
+      <div class="reveal" style="margin-top:72px">
+        <p class="desc"><b>메뉴 적정가격 솔루션.</b> POS·배달앱 메뉴 가격과 수수료, 식자재 원가, 홀/배달 비중을 같이 보고 메뉴별 마진과 적정 판매가를 제안해요. 배달은 수수료·배달비까지 넣어서요.</p>
+      </div>
+      <div class="tcard reveal">
+        <div class="tcard-head"><b>메뉴별 마진과 제안가</b><span class="sample">샘플</span></div>
+        <div class="pr-scroll">
+          <table>
+            <thead><tr><th>메뉴</th><th class="num">지금</th><th class="num">원가율</th><th class="num">홀 마진</th><th class="num">배달 마진</th><th>제안</th></tr></thead>
+            <tbody>
+              <tr><td>콕핏 버거</td><td class="num">8,500원</td><td class="num">31%</td><td class="num">5,900원</td><td class="num">4,100원</td><td>홀 8,500원 유지 / 배달 9,500원</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="pr-cards">
+          <li><b class="pr-name">콕핏 버거</b><span>지금 8,500원 · 원가율 31%</span><span>홀 마진 5,900원 · 배달 마진 4,100원</span><strong>제안 홀 8,500원 유지 · 배달 9,500원</strong></li>
+        </ul>
+        <p class="tnote">가격은 사장님이 직접 바꾸세요. 물론 피클에게 시키면 모든 채널의 메뉴 가격도 한 번에 자동으로 바꾸어 줘요.</p>
+      </div>
+      <p class="rnote reveal"><b>계산은 피클이 해요.</b> 사장님은 한 번만 알려 주면 돼요. 물론 피클에 시키면 메뉴별 식자재와 레시피·메뉴 설명도 다 자동으로 분석해요.</p>
+    </div>
+  </section>
+
+  <!-- 월말 경영진단 -->
+  <section class="sec" id="report">
+    <div class="container">
+      <div class="reveal">
+        <p class="eyebrow">한 달에 한 번</p>
+        <h2 class="h"><span>매달 한 장의 진단서,</span><span class="brass">우리 가게가 얼마나 남았는지.</span></h2>
+        <p class="desc">월말이 지나면 이번 달 성적을 같은 업종의 공식 평균과 나란히 놓고 신호등으로 보여 줘요. 어느 구매처에서 얼마가 나갔는지도 한 장에 정리돼요.</p>
+      </div>
+      <div class="report-cards">
+        <div class="rcard light card reveal">
+          <div class="rcard-top"><span>콕핏 버거 · 11월</span><span class="sample">샘플</span></div>
+          <div class="big">24,860,000원</div>
+          <div class="mono" style="margin-top:6px">이번 달 총매출</div>
+          <div class="rows">
+            <div><span>홀 POS</span><span>13,920,000원</span></div>
+            <div><span>배민 · 쿠팡이츠 · 요기요</span><span>10,940,000원</span></div>
+          </div>
+        </div>
+        <div class="rcard dark card reveal">
+          <div>
+            <div class="rcard-top"><span>내 손에 남은 돈</span><span class="sample dark">샘플</span></div>
+            <div class="big">4,575,000원</div>
+            <div class="rows">
+              <div><span>구매·지출 합계</span><span>20,285,000원</span></div>
+              <div><span>영업이익률</span><span>18.4%</span></div>
+            </div>
+          </div>
+          <div class="rfoot"><span>전월 대비 +8.4%</span><span>2026.11.01 ~ 11.30</span></div>
+        </div>
+      </div>
+
+      <div class="tcard reveal">
+        <div class="tcard-head"><b>업종 평균과 나란히</b><span class="sample">샘플</span></div>
+        <table>
+          <thead><tr><th>항목</th><th class="num">업종 평균</th><th class="num">우리 가게</th><th class="num">판정</th></tr></thead>
+          <tbody>
+            <tr><td>식자재비율</td><td class="num">35%</td><td class="num">33%</td><td class="num"><span class="judge ok"><i aria-hidden="true"></i>좋음</span></td></tr>
+            <tr><td>인건비율</td><td class="num">22%</td><td class="num">24%</td><td class="num"><span class="judge warn"><i aria-hidden="true"></i>주의</span></td></tr>
+            <tr><td>배달수수료율</td><td class="num">8%</td><td class="num">11%</td><td class="num"><span class="judge bad"><i aria-hidden="true"></i>점검</span></td></tr>
+          </tbody>
+        </table>
+        <p class="tnote">실제 진단서는 그때그때 최신 공식 통계를 찾아 기준으로 쓰고, 어느 조사인지 맨 아래에 적어 줘요.</p>
+      </div>
+
+      <div class="tcard reveal">
+        <div class="tcard-head"><b>콕핏 버거 · 11월 구매·지출 내역</b><span class="sample">샘플</span></div>
+        <table>
+          <thead><tr><th>항목</th><th>들어온 곳</th><th class="col-hide">분류</th><th class="num">금액</th></tr></thead>
+          <tbody>
+            <tr><td>소고기 패티</td><td>식자재 거래처</td><td class="col-hide">식자재</td><td class="num">2,840,000원</td></tr>
+            <tr><td>브리오슈 번</td><td>식자재 거래처</td><td class="col-hide">식자재</td><td class="num">1,120,000원</td></tr>
+            <tr><td>양파 10kg</td><td>식자재 거래처</td><td class="col-hide">식자재</td><td class="num">96,000원</td></tr>
+            <tr><td>대두유 18L</td><td>식자재 거래처</td><td class="col-hide">식자재</td><td class="num">78,000원</td></tr>
+            <tr><td>체다 치즈</td><td>쿠팡</td><td class="col-hide">식자재</td><td class="num">466,800원</td></tr>
+            <tr><td>포장 박스 · 종이백</td><td>네이버쇼핑</td><td class="col-hide">포장재</td><td class="num">513,600원</td></tr>
+            <tr><td>배달 수수료</td><td>배민 · 쿠팡이츠 정산</td><td class="col-hide">수수료</td><td class="num">1,203,400원</td></tr>
+          </tbody>
+        </table>
+        <p class="tnote">표에 적힌 품목 이름이 그대로 검색에 쓰여요. ‘치즈’, ‘양파’로 찾으면 언제 얼마에 샀는지 바로 나와요.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 구글 시트 -->
+  <section class="sec">
+    <div class="container">
+      <div class="reveal">
+        <p class="eyebrow">세금 낼 때</p>
+        <h2 class="h"><span>장부는 구글 시트로</span><span class="brass">뽑아 둘 수 있어요.</span></h2>
+        <p class="desc">정리한 장부를 구글 시트나 엑셀로 내보낼 수 있어요. 세무사님께 보내거나 신고할 때 꺼내 보기 편하게요.</p>
+      </div>
+      <div class="export-grid">
+        <div class="ecard card reveal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <b>구글 시트로 내보내기</b><p>원할 때 언제든 내 구글 드라이브의 시트로 뽑아 둬요.</p>
+        </div>
+        <div class="ecard card reveal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+          <b>엑셀 파일로도</b><p>세무사님께 보낼 땐 엑셀 파일로 바로 받아요.</p>
+        </div>
+        <div class="ecard card reveal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="2"/><rect x="15" y="9" width="7" height="11" rx="1.5"/><line x1="6" y1="18" x2="12" y2="18"/></svg>
+          <b>폰과 컴퓨터에서 같은 장부</b><p>구글로 로그인하면 어디서 열어도 같은 장부가 보여요.</p>
+        </div>
+        <div class="ecard card reveal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <b>내 장부는 내 것</b><p>언제든 내보내 둘 수 있고, 계정과 데이터 삭제도 직접 요청할 수 있어요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 용돈기입장 -->
+  <section class="sec">
+    <div class="container split">
+      <div class="reveal">
+        <p class="eyebrow">가족이 같이 써도</p>
+        <h2 class="h"><span>장사 안 하는 사람은</span><span class="brass">용돈기입장으로 쓰면 돼요.</span></h2>
+        <p class="desc">들어온 돈, 나간 돈, 남은 돈. 딱 세 칸만 보이는 용돈기입장 모드는 무료예요. 아이 용돈이나 제 생활비 정리할 때 써요.</p>
+        <a class="btn btn-secondary" style="margin-top:28px" href="app.html?mode=pocket&amp;start=1"><span>장사 안 해요 · 개인 용돈기입장 보기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+      </div>
+      <figure class="reveal">
+        <div class="shot card"><img src="landing/shot-pocket.webp" width="780" height="870" loading="lazy" alt="용돈기입장 모드 화면: 들어온 돈, 남은 돈, 나간 돈"></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 꾸미기 -->
+  <section class="sec" id="deco">
+    <div class="container">
+      <div class="reveal">
+        <p class="eyebrow">꾸미기</p>
+        <h2 class="h"><span>장부도 내 취향대로.</span><span class="brass">페이퍼에 둥근 귀여운체가 기본.</span></h2>
+        <p class="desc">처음 열면 페이퍼 테마에 둥근 귀여운체로 열려요. 기분 따라 테마와 글씨체를 바꾸고, 달력과 장부 내역에 스티커를 붙여 둘 수 있어요.</p>
+      </div>
+      <div class="deco-grid">
+        <div class="ecard card reveal">
+          <b>테마 5종</b>
+          <p>누르면 앱 전체 색이 바로 바뀌어요.</p>
+          <div class="sw-row" role="list">
+            <span class="sw" role="listitem"><i style="background:linear-gradient(135deg,#f4f1ec 0 50%,#1e1c18 50% 100%);border:1px solid #b89a6a"></i>페이퍼<em>기본</em></span>
+            <span class="sw" role="listitem"><i style="background:#f1f5f9;border:1px solid #cbd5e1"></i>심플 화이트</span>
+            <span class="sw" role="listitem"><i style="background:#fdf2f5;border:1px solid #f2c4d2"></i>피치 블라썸</span>
+            <span class="sw" role="listitem"><i style="background:#ecf8f3;border:1px solid #b9e3d1"></i>민트 라떼</span>
+            <span class="sw" role="listitem"><i style="background:#fdf8e7;border:1px solid #eedc96"></i>버터 크림</span>
+          </div>
+        </div>
+        <div class="ecard card reveal">
+          <b>글꼴 3종</b>
+          <p>숫자까지 같은 글씨체로 바뀌어요.</p>
+          <div class="ft-list">
+            <div class="ft"><span>기본 고딕</span><span style="font-family:'Pretendard',sans-serif">가나다 123</span></div>
+            <div class="ft"><span>손글씨체</span><span style="font-family:'Gaegu','Pretendard',sans-serif">가나다 123</span></div>
+            <div class="ft"><span>둥근 귀여운체 <em>기본</em></span><span style="font-family:'Jua','Pretendard',sans-serif">가나다 123</span></div>
+          </div>
+        </div>
+        <div class="ecard card reveal">
+          <b>스티커</b>
+          <p>달력 날짜와 장부 내역 한 줄마다 붙일 수 있어요.</p>
+          <div class="stk-row">
+            <img src="stickers/premium/free-heart.svg" width="44" height="44" loading="lazy" alt="하트 스티커">
+            <img src="stickers/premium/free-coffee.svg" width="44" height="44" loading="lazy" alt="커피 스티커">
+            <img src="stickers/premium/free-sprout.svg" width="44" height="44" loading="lazy" alt="새싹 스티커">
+            <img src="stickers/premium/free-checkribbon.svg" width="44" height="44" loading="lazy" alt="체크 리본 스티커">
+            <img src="stickers/premium/koknyang-star.svg" width="44" height="44" loading="lazy" alt="콕냥 파일럿 팩의 별 스티커">
+          </div>
+          <p class="stk-note">콕냥 별은 프리미엄 ‘콕냥 파일럿’ 팩 스티커예요.</p>
+        </div>
+      </div>
+      <p class="free reveal"><i aria-hidden="true"></i>테마·글꼴·기본 스티커(무료 팩 포함)는 무료예요. 콕냥 파일럿·파스텔 카페·골드 스탬프 같은 프리미엄 스티커 팩만 선택 구매예요.</p>
+    </div>
+  </section>
+
+  <!-- 3D 일터 -->
+  <section class="sec" id="workspace">
+    <div class="container">
+      <div class="reveal">
+        <p class="eyebrow">3D 일터</p>
+        <h2 class="h"><span>일하다 지칠 땐,</span><span class="brass">내 가게에서 한 판.</span></h2>
+        <p class="desc">앱 속 일터에 입장하면 3D 가상공간에 내 가게가 있고, 그 안에 오락실도 있어요. 심심하거나 스트레스 받을 땐 게임으로 푸세요.</p>
+      </div>
+      <div class="ws-grid">
+        <figure class="reveal">
+          <div class="shot card"><img src="landing/shot-3d-store.webp" width="824" height="1740" loading="lazy" alt="3D 가게 안 화면: 창문 위 간판에 콕핏 버거라고 적혀 있고 계산대와 고양이 점원이 보이는 모습"></div>
+          <figcaption><div class="ws-title">내 가게 3D</div><div class="ws-sub">간판에 내 가게 이름을 달 수 있어요.</div></figcaption>
+        </figure>
+        <figure class="reveal">
+          <div class="shot card"><img src="landing/shot-3d-arcade.webp" width="824" height="1740" loading="lazy" alt="오락실 화면: 진상손님 퇴마사와 코스모 팡 게임 2종과 게임 시작 버튼"></div>
+          <figcaption><div class="ws-title">가게 안 오락실</div><div class="ws-sub">진상손님 퇴마사, 코스모 팡 두 가지 게임.</div></figcaption>
+        </figure>
+      </div>
+      <p class="free reveal"><i aria-hidden="true"></i>기본 가계부·AI 자동 기입은 무료예요. 스티커 팩 같은 꾸미기 아이템만 선택 구매예요.</p>
+    </div>
+  </section>
+
+  <div class="divider-cat" aria-hidden="true"><svg class="kok"><use href="#kok"/></svg></div>
+
+  <!-- 만든 사람 -->
+  <section class="sec" style="border-top:none">
+    <div class="container founder">
+      <div class="founder-left reveal">
+        <p class="eyebrow">만든 사람</p>
+        <div class="years">13년째 가게를 하고 있어요.</div>
+        <div class="role">가게콕핏을 만든 사장</div>
+      </div>
+      <div class="founder-right reveal">
+        <blockquote>13년째 가게를 하고 있어요. 종이 장부도, 엑셀도, 돈 내는 앱도 써 봤는데 다 몇 달을 못 갔어요.</blockquote>
+        <p>요즘처럼 손님이 뜸할수록 지금 얼마 버는지는 확실히 알아야겠다 싶었어요. 그래서 올해 11월부터 틈틈이 직접 만들었어요. 개발자는 아니라서 아직 서툰 데가 있어요.</p>
+        <p>안 쓰시면 손해예요. 무료니까 그냥 쓰세요. 도움이 될 거예요. 삶의 변화를 느껴 보세요.</p>
+        <p>써 보시고 불편한 점을 앱 안 게시판에 남겨 주시면 하나씩 고쳐 볼게요.</p>
+        <p class="sign">가게콕핏 만든 사장 드림</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="sec" id="faq">
+    <div class="container faq-grid">
+      <div class="reveal"><h2 class="h"><span>자주 묻는 것</span></h2></div>
+      <div class="faq-list reveal">
+        <div class="faq-item">
+          <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa1"><span>정말 무료예요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="faq-a" id="fa1"><div><p>베타 기간에는 모든 기능이 무료예요. 나중에 일부 사장님용 기능은 구독으로 바뀔 수 있는데, 그때는 미리 알려 드릴게요. 개인 용돈기입장은 무료로 쓰실 수 있어요. 기본 가계부·AI 자동 기입은 무료이고, 스티커 팩 같은 꾸미기 아이템만 원할 때 골라서 사는 선택 구매예요.</p></div></div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa2"><span>구매 물품도 자동으로 들어오나요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="faq-a" id="fa2"><div><p>네. 네이버쇼핑, 쿠팡, 식자재 거래처 — 어디서 사든 피클 안내에 따라 한 번만 등록해 두면 매일 자동으로 기입돼요. 매출도 홀 POS, 배민, 쿠팡이츠, 요기요를 한 번만 연동하면 매일 들어와요. 등록하지 않은 곳에서 산 건 영수증 사진만 보내면 되고, 직접 적어도 돼요.</p></div></div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa-items"><span>품목 이름으로도 찾을 수 있나요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="faq-a" id="fa-items"><div><p>네. 내역 목록 검색창에 ‘치즈’, ‘양파’, ‘대두유’처럼 품목 이름을 치면 언제 어디서 얼마에 샀는지 바로 나와요. 카드 문자만 긁어 오는 앱은 ‘쿠팡 38,900원’까지만 남아서 이게 안 되는데, 가게콕핏은 주문 내역과 영수증의 품목을 하나씩 나눠 적어 두기 때문이에요.</p></div></div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa3"><span>앱을 깔아야 해요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="faq-a" id="fa3"><div><p>아니요. 주소만 열면 바로 써요. 자주 쓰신다면 브라우저 메뉴에서 ‘홈 화면에 추가’를 누르면 앱처럼 열려요.</p></div></div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa4"><span>제 장부는 안전한가요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="faq-a" id="fa4"><div><p>구글 계정으로 로그인해서 저장하고, 로그인과 저장·동기화 말고는 쓰지 않아요. 다른 곳에 넘기지 않아요. 로그인 없이 둘러볼 때는 아무것도 저장되지 않아요. 중요한 장부는 엑셀이나 구글 시트로도 한 번씩 내보내 두세요.</p></div></div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa5"><span>알바생 출퇴근도 관리할 수 있어요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="faq-a" id="fa5"><div><p>네, 제가 만든 <a href="https://craftburgers1.github.io/craftburger/">근태관리 앱</a>이 있어요. 가계부 앱과 연동되니 함께 쓰면 편리해요. 출퇴근 기록부터 자동 근로계약서 작성, 급여 관리까지 모두 무료예요.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 마무리 -->
+  <section class="closing-wrap" id="start">
+    <div class="closing reveal">
+      <div>
+        <h2><span>이번 달, 얼마 남았는지</span><span>한번 열어 보세요.</span></h2>
+        <p>파는 것도, 사는 것도. 매출 채널과 구매처를 한 번만 등록해 두면 매일 알아서 적혀요. 품목 하나까지 적히니까, ‘이번엔 대두유 얼마에 샀더라’도 검색 한 번이면 나와요. 돌아가는 가게를 보면서 장부까지 챙길 수 있어요.</p>
+        <a class="btn btn-on-dark" href="app.html?mode=pro&amp;start=1&amp;intro=1"><span>무료로 가게콕핏 시작하기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+      </div>
+      <div class="closing-art" aria-hidden="true">
+        <svg class="kok" style="--kok-face:#1e1c18"><use href="#kok"/></svg>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="foot">
+    <span class="foot-brand"><svg class="kok" aria-hidden="true"><use href="#kok"/></svg>가게콕핏<span class="brand-sub">스마트 가계부</span></span>
+    <nav aria-label="바로가기">
+      <a href="app.html?start=1">이미 쓰고 있어요 · 바로 열기</a>
+      <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>
+      <a href="account-delete.html" target="_blank" rel="noopener">계정·데이터 삭제</a>
+    </nav>
+    <span>© 2026 가게콕핏</span>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    // FAQ 펼치기
+    document.querySelectorAll('.faq-item').forEach(function (item) {
+      var q = item.querySelector('.faq-q');
+      q.addEventListener('click', function () { var open = item.classList.toggle('open'); q.setAttribute('aria-expanded', open ? 'true' : 'false'); });
+    });
+    // 페이지 안 이동은 주소에 #를 남기지 않는다(# 붙은 주소는 맨 위 스크립트가 app.html 로 보냄)
+    document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+      a.addEventListener('click', function (ev) { var t = document.querySelector(a.getAttribute('href')); if (!t) return; ev.preventDefault(); t.scrollIntoView({ behavior: 'smooth' }); });
+    });
+    // 스크롤 진입 페이드업(움직임 줄이기 설정이면 건너뜀)
+    if ((window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || !('IntersectionObserver' in window)) return;
+    document.documentElement.classList.add('js');
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+  })();
+</script>
+</body>
+</html>

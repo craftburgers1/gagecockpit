@@ -1,2 +1,18 @@
 # gagecockpit
 가게콕핏 — 오리지널 인트로·콕냥 + 새 컨시어지 화면 통합
+
+주소: https://craftburgers1.github.io/gagecockpit/
+
+| 파일 | 하는 일 |
+|---|---|
+| `index.html` | 첫 화면(콕냥 인트로, PRO / 무료 용돈기입장 고르기). `?by=`·`#key=val` 이 있으면 바로 `app.html` 로 넘김, `?ref=KOK-…` 는 저장 |
+| `app.html` + `js/` + `css/` | 로그인 뒤 컨시어지 화면(인사 → 이번 달 남은 돈 → 먼저 챙길 일 → 큰 버튼 → 한 질문씩 묻기). 인트로를 거치지 않고 들어오면 `index.html` 로 돌려보냄 |
+| `js/bridge.js` | 컨시어지 ↔ 기존 기능 연결(초대·플랜 배지, 게시판, 3D 가게, 예전 화면 딥링크, 홈 화면 추가, 약관) |
+| `2d.html` | 예전 가계부 화면. 꾸미기·스티커 상점·구글 시트·설정은 여기서 열림(`2d.html?start=1&open=deco|shop|sheet|set`). `?by=pickle` 피클 입력도 그대로 |
+| `3d.html` + `models/` | 3D 가게 |
+| `solo*.js` | 기존 모듈(로그인, 초대·멤버십, 게시판, 다국어, 피클 등) |
+| `sw.js` | 오프라인 캐시(`gcpit-` 접두사) |
+
+데이터 경로는 예전과 같음: `users/{uid}/ledger`, `ledger_deleted`, `settings/config`, `pocket_ledger`. 컨시어지 전용 설정은 `settings/concierge`(용돈기입장은 `settings/concierge_pocket`).
+
+점검: `node tools/entry-check.js`, `node tools/invite-check.js`, `node tools/channel-check.js`, `node tools/app-check.js` (Playwright 필요).

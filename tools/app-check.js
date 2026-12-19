@@ -1,0 +1,133 @@
+// v63 통합판 화면 흐름 확인(Playwright · 360px). 실행: 저장소 폴더에서 node tools/app-check.js [스크린샷 폴더] — 실패가 하나라도 있으면 exit 1
+// 소개(index.html) → 「무료로 가게콕핏 시작하기」 → 피클 설치 확인 → 바로 입장 → 컨시어지 시작 화면 → 견본 가게 → 첫 화면
+// → 돈 적기 인터뷰(한 화면에 질문 하나) 끝까지 → 장부 한 줄 늘어남 → 더보기의 「더 많은 기능」(초대·이용권 카드 열림)
+// → /?by=pickle 은 소개를 건너뛰고 피클 입력 창 → 붙여 넣은 줄이 by:'pickle' 로 들어감 → ?mode=pocket 기억 · ?testgate=1 미리보기
+// 콘솔 오류(console.error · pageerror)는 0이어야 한다. 바깥 CDN 은 끊고(가짜 성공 없음), Firebase SDK 는 FIREBASE_DIR(npm firebase@10.7.1)이
+// 있으면 그 파일로 대신 준다 — 없으면 SDK 를 못 불러 로그인 버튼에 안내 문구가 뜨는 것까지만 본다.
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.resolve(__dirname, '..'), PORT = 8768, BASE = `http://localhost:${PORT}/gagecockpit/`, SHOTS = process.argv[2];
+const FB = process.env.FIREBASE_DIR || '';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.css': 'text/css' };
+const server = http.createServer((q, r) => {
+  const u = decodeURIComponent(new URL(q.url, BASE).pathname);
+  if (!u.startsWith('/gagecockpit/')) { r.writeHead(404); return r.end(); }
+  const f = path.join(ROOT, u.slice('/gagecockpit/'.length) || 'index.html');
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+const results = [];
+const ok = (name, pass, info) => { results.push(!!pass); console.log((pass ? 'PASS ' : 'FAIL ') + name + (info !== undefined && !pass ? '  — ' + (typeof info === 'string' ? info : JSON.stringify(info)) : '')); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+(async () => {
+  await new Promise((r) => server.listen(PORT, r));
+  const b = await chromium.launch();
+  const errors = [];
+  async function ctx(opts = {}) {
+    const c = await b.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: SHOTS ? 2 : 1, locale: 'ko-KR', reducedMotion: opts.reduce ? 'reduce' : 'no-preference' });
+    await c.route(/^https?:\/\/(?!localhost)/, (route) => {
+      const m = /^https:\/\/www\.gstatic\.com\/firebasejs\/10\.7\.1\/(firebase-(?:app|auth|firestore)\.js)$/.exec(route.request().url());
+      if (m && FB) return route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(FB, m[1])) });
+      // Firebase 로그인 확인 요청 등은 끊는다(시험 기기에는 계정이 없음)
+      return route.abort();
+    });
+    await c.addInitScript(() => { try { localStorage.setItem('soloInstallTipSeen', '1'); localStorage.setItem('soloTourDoneV1', '1'); } catch (e) {} });
+    return c;
+  }
+  const watch = (p, tag) => {
+    p.on('pageerror', (e) => errors.push(tag + ' pageerror ' + e.message));
+    p.on('console', (m) => { if (m.type() !== 'error') return; const t = m.text();
+      // 시험 환경이 일부러 끊은 바깥 요청(글꼴·CDN·Firebase 서버)은 앱 오류가 아니다
+      if (/Failed to load resource|net::ERR_FAILED|ERR_BLOCKED|firestore\.googleapis|identitytoolkit|securetoken|googleapis\.com/.test(t)) return;
+      errors.push(tag + ' console ' + t); });
+  };
+  const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, n + '.png') }); };
+  try {
+    const c = await ctx(); const p = await c.newPage(); watch(p, 'flow');
+    // 1) 소개
+    await p.goto(BASE, { waitUntil: 'domcontentloaded' }); await sleep(800);
+    const intro = await p.evaluate(() => ({ h1: [...document.querySelectorAll('.hero h1 > span')].map((s) => s.textContent).join('|'), kok: !!document.querySelector('svg.kok, .kok'),
+      paper: getComputedStyle(document.body).backgroundColor, over: document.documentElement.scrollWidth - innerWidth,
+      pro: [...document.querySelectorAll('a')].filter((a) => /무료로 가게콕핏 시작하기/.test(a.textContent)).map((a) => a.getAttribute('href')),
+      pocket: [...document.querySelectorAll('a')].filter((a) => /용돈기입장/.test(a.textContent)).map((a) => a.getAttribute('href')) }));
+    ok('소개 = 원래 인트로(3줄 제목 · 콕냥 · 종이색 · 가로 넘침 0)', intro.h1 === '완전자동 딸깍|가계부, 근태앱|가게콕핏' && intro.kok && intro.paper === 'rgb(244, 241, 236)' && intro.over === 0, intro);
+    ok('소개 버튼: PRO → app.html?mode=pro&start=1&intro=1 · 용돈기입장 → app.html?mode=pocket&start=1', intro.pro.length === 2 && intro.pro.every((h) => h === 'app.html?mode=pro&start=1&intro=1') && intro.pocket.every((h) => h === 'app.html?mode=pocket&start=1'), intro);
+    await shot(p, '1-intro');
+    // 2) 시작 → 피클 설치 확인 → 바로 입장
+    await p.click('a.btn-primary'); await p.waitForSelector('#v6214Ask:not([hidden])', { timeout: 5000 }); await sleep(1600);
+    ok('시작 → app.html · 「피클 AI 설치하셨나요?」 · 주소에서 intro 지움', /\/app\.html\?mode=pro&start=1$/.test(p.url()) && await p.$eval('#v6214T1', (h) => h.getAttribute('aria-label')) === '피클 AI 설치하셨나요?', p.url());
+    await shot(p, '2-pickle-ask');
+    await p.click('#v6214Ask .p1 [data-a="go"]'); await sleep(900);
+    ok('바로 입장 → 확인 화면 닫힘', !(await p.$('#v6214Ask')));
+    // 3) 컨시어지 시작 화면
+    await p.waitForSelector('.splash [data-act="demo"]', { timeout: 8000 });
+    const wel = await p.evaluate(() => ({ login: !!document.querySelector('[data-act="login"]'), err: (document.querySelector('.splash .err') || {}).textContent || '' }));
+    ok('시작 화면: 구글 로그인 + 견본 둘러보기' + (FB ? ' (Firebase SDK 불러옴 · 안내 문구 없음)' : ''), wel.login && (!FB || !wel.err), wel);
+    await shot(p, '3-welcome');
+    await p.click('[data-act="demo"]'); await p.waitForSelector('h1.hello', { timeout: 5000 }); await sleep(1500);
+    const home = await p.evaluate(() => ({ hello: document.querySelector('h1.hello').textContent, brief: !!document.querySelector('.brief .big'), ask: (document.querySelector('.ask-title') || {}).textContent,
+      choices: [...document.querySelectorAll('.choices .choice b')].map((x) => x.textContent), over: document.documentElement.scrollWidth - innerWidth, n: JSON.parse(localStorage.getItem('gcc.v1') || localStorage.getItem(Object.keys(localStorage).find((k) => /^gcc/.test(k)) || '') || '{}').ledger?.length || 0 }));
+    ok('첫 화면: 인사 → 남은 돈 한 줄 → 「무엇을 도와드릴까요?」 → 큰 버튼', /사장님/.test(home.hello) && home.brief && home.ask === '무엇을 도와드릴까요?' && home.choices.length >= 4 && home.over === 0, home);
+    await shot(p, '4-home');
+    const before = await p.evaluate(() => GC.store.S.ledger.length);
+    // 4) 돈 적기 인터뷰
+    await p.click('[data-act="write"]'); await p.waitForSelector('#iv:not([hidden])');
+    await p.click('#ivStep .pill[data-val="out"]'); await sleep(700);
+    ok('인터뷰 2번째 질문 「어디에 쓰신 돈이에요?」', /어디에 쓰신 돈/.test(await p.textContent('#ivStep')));
+    await shot(p, '5-iv-where');
+    await p.click('#ivStep .pill[data-pick="pickcat"]:not([data-val^="new|"])'); await sleep(700);
+    await p.click('#ivStep [data-kp="+10000"]'); await p.click('#ivStep [data-kp="+10000"]'); await sleep(200);
+    ok('금액 판 「2만 원」으로 읽어 줌', /2만/.test(await p.textContent('#kpR')), await p.textContent('#kpR'));
+    await shot(p, '6-iv-amount');
+    await p.click('#ivNext'); await sleep(700);
+    await p.click('#ivStep .pill[data-val="today"]'); await sleep(700);
+    await p.fill('#ivStep input[data-k="memo"]', '통합 확인 메모'); await p.click('#ivNext'); await sleep(700);
+    ok('확인 화면 「이렇게 적을게요.」', /이렇게 적을게요/.test(await p.textContent('#iv')));
+    await shot(p, '7-iv-confirm');
+    await p.click('#ivNext'); await sleep(900);
+    const after = await p.evaluate(() => { const L = GC.store.S.ledger; const e = L[L.length - 1]; return { n: L.length, e: { type: e.type, amount: e.amount, memo: e.memo, date: e.date, scope: e.scope } }; });
+    ok('장부에 한 줄 적힘(지출 20,000원 · 오늘 · 메모)', after.n === before + 1 && after.e.amount === 20000 && after.e.memo === '통합 확인 메모' && after.e.type !== 'sales', after);
+    await shot(p, '8-iv-done');
+    await p.evaluate(() => { GC.ui.closeSheet && GC.ui.closeSheet(); GC.ui.home(); }); await sleep(800);
+    // 5) 더보기 → 더 많은 기능
+    await p.click('[data-act="more"]'); await sleep(900);
+    const more = await p.evaluate(() => ({ labels: [...document.querySelectorAll('.sec-label')].map((x) => x.textContent), rows: [...document.querySelectorAll('.sh-wrap .mrow b')].map((x) => x.textContent) }));
+    const want = ['초대코드 · 이용권 · 내 계급', '사장님 게시판', '3D 가게', '꾸미기', '스티커 샵', '구글 시트 · 드라이브', '언어 · 세부 설정', '홈 화면에 추가', 'AI 비서 지침', '예전 가계부 화면', '알바 관리', '달력', '장부 내역', '지출 분석', '복식장부', '영수증함', '지난 장부 채우기', '자동 입력', '설정'];
+    const miss = want.filter((w) => !more.rows.includes(w));
+    ok('더보기: 컨시어지 기능 + 「더 많은 기능」(원래 앱 기능) 모두 있음', more.labels.includes('더 많은 기능') && !miss.length, { miss, labels: more.labels });
+    await shot(p, '9-more');
+    await p.click('.sh-wrap .mrow[data-m="invite"]'); await p.waitForSelector('#kivCard', { timeout: 4000 }); await sleep(400);
+    ok('초대코드 · 이용권 카드 열림(soloInvite)', /초대|계급|코드/.test(await p.textContent('#kivCard')));
+    await shot(p, '10-invite');
+    await p.click('#kivCard [data-kiv="x"]'); await sleep(300);
+    // 6) ?by=pickle → 소개 건너뜀 → 피클 입력 창
+    const p2 = await c.newPage(); watch(p2, 'pickle');
+    await p2.goto(BASE + '?by=pickle', { waitUntil: 'domcontentloaded' }); await p2.waitForSelector('#pickleInbox', { timeout: 8000 });
+    ok('/?by=pickle → app.html?by=pickle · 피클 입력 창', /\/app\.html\?by=pickle/.test(p2.url()), p2.url());
+    const y = await p2.evaluate(() => GC.u.addDays(GC.u.today(), -1));
+    await p2.fill('#pickleText', '가게콕핏 자동입력\n' + y + ' | 지출 | 식자재 | 43210 | 통합 확인 피클 줄');
+    await p2.click('#pickleGo'); await sleep(600);
+    const pk = await p2.evaluate(() => { const e = GC.store.S.ledger.find((x) => x.memo === '통합 확인 피클 줄'); return { msg: document.getElementById('pickleResult').textContent, by: e && e.by, amount: e && e.amount }; });
+    ok('피클 줄 저장(by:pickle · 43,210원)', pk.by === 'pickle' && pk.amount === 43210 && /1건 넣었어요/.test(pk.msg), pk);
+    await shot(p2, '11-pickle');
+    await p2.close(); await c.close();
+
+    // 7) 바로가기: ?mode=pocket 기억 · ?ref= 저장 · ?testgate=1 미리보기 · 직접 열면 소개로
+    const c2 = await ctx(); const q = await c2.newPage(); watch(q, 'links');
+    await q.goto(BASE + 'app.html', { waitUntil: 'domcontentloaded' }); await sleep(600);
+    ok('app.html 직접(시작 표시 없음) → 소개로', /\/gagecockpit\/(index\.html)?$/.test(q.url()), q.url());
+    await q.goto(BASE + 'app.html?mode=pocket&start=1&ref=kok-abcd', { waitUntil: 'domcontentloaded' }); await sleep(600);
+    const s1 = await q.evaluate(() => ({ mode: sessionStorage.getItem('gcc.mode'), ref: localStorage.getItem('soloPendingRef') }));
+    ok('?mode=pocket 기억 · ?ref=KOK- 저장', s1.mode === 'pocket' && s1.ref === 'KOK-ABCD', s1);
+    await q.goto(BASE + 'app.html?start=1&testgate=1', { waitUntil: 'domcontentloaded' }); await q.waitForSelector('#kivGate', { timeout: 5000 }).catch(() => {});
+    ok('?testgate=1 → 잠금 화면 미리보기(soloInvite)', !!(await q.$('#kivGate')));
+    await shot(q, '12-testgate');
+    await c2.close();
+  } catch (e) { ok('예외 없음', false, e.stack); }
+  ok('콘솔 오류 0', errors.length === 0, errors);
+  await b.close(); server.close();
+  const bad = results.filter((x) => !x).length;
+  console.log(`\n${results.length - bad}/${results.length} 통과`);
+  process.exit(bad ? 1 : 0);
+})();

@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'kr.gagecockpit.helper'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'kr.gagecockpit.helper'
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        // 가게콕핏 웹앱 주소. 바꾸려면 이 줄만 고쳐서 다시 빌드하세요.
+        buildConfigField 'String', 'APP_URL', '"https://craftburgers1.github.io/gagecockpit/"'
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+

@@ -1,0 +1,326 @@
+/* 가게콕핏 컨시어지 — 장부 데이터와 계산
+   장부 한 줄의 모양은 지금 가게콕핏(2d.html)과 같게 둔다:
+   { id, type:'sales'|'fixed'|'variable', date:'YYYY-MM-DD', category, amount, memo,
+     scope:'store'|'personal'(지출만), by:'owner'|'pickle', link, receipts:[{id,name,thumb}], createdAt }
+   로그인하지 않으면 이 기기 안에만, 로그인하면 계정(클라우드)에도 저장한다 (js/cloud.js). */
+(function (GC) {
+  'use strict';
+  const u = GC.u;
+  const KEY = 'gcc.v1';
+
+  // ── 업종 템플릿 (지금 앱의 사용 용도 템플릿을 옮김) ──
+  const DELIVERY = ['배민', '쿠팡이츠', '요기요', '땡겨요'];
+  const POS = ['토스포스', '포스뱅크', '오케이포스', '이지포스', '유니온포스', '페이히어', '배민포스', '단말기만 써요', '기타'];
+  const BASE_FIXED = ['월세', '관리비', '인건비', '통신비', '보험료', '세무 기장료'];
+  const INDUSTRIES = [
+    { k: 'western', n: '양식 · 버거', sub: '버거, 파스타, 브런치', v: ['식자재', '포장재', '소모품', '광고비', '배달앱 수수료'] },
+    { k: 'korean', n: '한식', sub: '백반, 찌개, 국밥', v: ['식자재', '쌀 · 양곡', '포장재', '소모품', '배달앱 수수료'] },
+    { k: 'meat', n: '고깃집', sub: '삼겹살, 갈비', v: ['육류', '채소 · 쌈', '주류 · 음료', '숯 · 가스', '소모품'] },
+    { k: 'cafe', n: '카페 · 디저트', sub: '커피, 베이커리', v: ['원두', '우유 · 시럽', '베이커리 디저트', '테이크아웃 컵 · 빨대', '비품 · 소모품'] },
+    { k: 'bunsik', n: '분식', sub: '떡볶이, 김밥', v: ['떡 · 어묵', '식자재', '포장재', '소모품', '배달앱 수수료'] },
+    { k: 'japanese', n: '일식', sub: '초밥, 돈가스', v: ['수산물', '식자재', '주류', '소모품', '배달앱 수수료'] },
+    { k: 'hof', n: '호프 · 주점', sub: '맥주, 안주', v: ['주류', '안주 식자재', '소모품', '광고비', '배달앱 수수료'] },
+    { k: 'general', n: '미용 · 일반 가게', sub: '미용실, 공방, 소매', sales: ['일일 총매출', '시술 · 서비스 매출', '제품 판매 매출'], v: ['소모품', '마케팅 · 광고비', '카드 수수료', '기타 변동비'] },
+    { k: 'home', n: '우리 집 가계부', sub: '가게 없이 집 살림만', pocketish: true,
+      sales: ['월급', '부수입', '이자 수익'], f: ['아파트 관리비', '월세 · 대출이자', '통신비 · 인터넷', '보험료', '구독료'], v: ['장보기', '외식 · 배달', '교통 · 유류비', '생필품', '문화 · 여가'] },
+    { k: 'pocket', n: '용돈기입장', sub: '아이 · 학생 용돈 관리', pocketish: true,
+      sales: ['용돈', '아르바이트', '기타 수입'], f: ['저축', '통신비', '구독료'], v: ['간식', '식비', '학용품', '교통', '생활용품'] }
+  ];
+  const PERSONAL = ['식비', '외식', '생활용품', '개인 쇼핑', '집 월세', '공과금', '여가비', '자동차 할부금', '전자기기', '병원 · 약'];
+
+  function templateFor(k, apps) {
+    const t = INDUSTRIES.find((x) => x.k === k) || INDUSTRIES[0];
+    const sales = t.sales ? t.sales.slice() : ['홀 매출'].concat((apps || []).map((a) => a + ' 매출'), ['포장 매출', '기타 매출']);
+    return {
+      industryKey: t.k, industryName: t.n,
+      mode: t.k === 'pocket' || t.k === 'home' ? 'pocket' : 'pro',
+      sales, fixed: t.f ? t.f.slice() : BASE_FIXED.slice(), variable: t.v.slice(), personal: PERSONAL.slice()
+    };
+  }
+
+  // ── 상태 ──
+  let S = null;
+  let mem = null; // 저장이 막힌 브라우저용
+  function blank() {
+    return { v: 1, setup: false, demo: false, config: null, ledger: [], diaries: {}, visits: {}, prefs: { font: 'm', theme: 'auto', motion: true }, seen: {} };
+  }
+  function load() {
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { raw = mem; }
+    try { S = raw ? JSON.parse(raw) : blank(); } catch (e) { S = blank(); }
+    S = Object.assign(blank(), S);
+    return S;
+  }
+  function save() {
+    if (GC.cloud && S && S.cloud) GC.cloud.schedule();
+    const raw = JSON.stringify(S);
+    try { localStorage.setItem(KEY, raw); GC.store.full = false; } catch (e) {
+      mem = raw;
+      // 이 기기 저장 공간이 가득 참 (영수증 사진이 많을 때) — 화면에 알리고 파일 보관을 권한다
+      if (!GC.store.full) { GC.store.full = true; try { window.dispatchEvent(new Event('gc-full')); } catch (x) {} }
+    }
+  }
+  function reset() { S = blank(); save(); }
+  function replace(state) { S = Object.assign(blank(), state); save(); }
+
+  // ── 체험 데이터 (지금 앱의 buildDemoLedger 와 같은 결) ──
+  function demoConfig() {
+    const c = templateFor('western', ['배민', '쿠팡이츠']);
+    return Object.assign(c, { name: '견본 버거 하우스', pos: '토스포스', apps: ['배민', '쿠팡이츠'], goal: 45000000,
+      fixed: ['월세', '관리비', '인건비', '통신비', '보험료', '정수기 렌탈'] });
+  }
+  function buildDemo() {
+    const out = [];
+    const t = u.today(); const td = u.parse(t);
+    let seed = 0; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const r1k = (n) => Math.round(n / 1000) * 1000;
+    const add = (o) => out.push(Object.assign({ id: u.uid() + out.length, by: 'owner', createdAt: Date.now() }, o));
+    const months = [];
+    for (let i = 2; i >= 0; i--) { const d = new Date(td.getFullYear(), td.getMonth() - i, 1); months.push([d.getFullYear(), d.getMonth() + 1]); }
+    months.forEach(([y, m], mi) => {
+      seed = y * 100 + m;
+      const cur = mi === 2;
+      const last = cur ? td.getDate() - 1 : u.daysIn(y, m);
+      let deliv = 0, sales = 0, costs = 0;
+      const D = (d) => y + '-' + u.pad(m) + '-' + u.pad(d);
+      for (let d = 1; d <= last; d++) {
+        const dt = D(d); const we = [0, 5, 6].includes(new Date(y, m - 1, d).getDay());
+        const hall = r1k(we ? 560000 + rnd() * 160000 : 380000 + rnd() * 260000);
+        const bm = r1k(we ? 250000 + rnd() * 80000 : 120000 + rnd() * 170000);
+        const cp = r1k(we ? 160000 + rnd() * 50000 : 70000 + rnd() * 110000);
+        add({ type: 'sales', date: dt, category: '홀 매출', amount: hall, memo: we ? '주말 홀 매출' : '홀 매출 (토스포스)' });
+        add({ type: 'sales', date: dt, category: '배민 매출', amount: bm, memo: '배민 주문' });
+        const isYesterday = cur && d === last;
+        if (!isYesterday) add({ type: 'sales', date: dt, category: '쿠팡이츠 매출', amount: cp, memo: '쿠팡이츠 주문' });
+        sales += hall + bm + (isYesterday ? 0 : cp); deliv += bm + (isYesterday ? 0 : cp);
+        if (d % 2 === 0) {
+          const shops = [['코스트코', ['코카콜라 1.5L 12입', '체다 치즈 1.8kg']], ['노브랜드', ['맥케인 감자튀김 2kg', '버거번 12입']], ['베스트코', ['다짐육 5kg', '베이컨 1kg', '양상추 4kg', '토마토 5kg']]];
+          const [shop, items] = shops[d % 3];
+          const amt = r1k(250000 + rnd() * 230000);
+          add({ type: 'variable', scope: 'store', date: dt, category: '식자재', amount: amt, memo: shop + ' · ' + items.join(', ') });
+          costs += amt;
+        }
+        if ([3, 10, 17, 24].includes(d)) { const a = r1k(60000 + rnd() * 50000); add({ type: 'variable', scope: 'store', date: dt, category: '포장재', amount: a, memo: '버거 박스 · 종이봉투' }); costs += a; }
+        if (d === 7) { add({ type: 'variable', scope: 'store', date: dt, category: '소모품', amount: 42000, memo: '주방세제 · 위생장갑' }); costs += 42000; }
+        if (d === 19) { add({ type: 'variable', scope: 'store', date: dt, category: '소모품', amount: 36000, memo: '키친타월 · 물티슈' }); costs += 36000; }
+        if (d === 8) { add({ type: 'variable', scope: 'store', date: dt, category: '광고비', amount: 100000, memo: '배달앱 광고 충전' }); costs += 100000; }
+        if (d === 20) { add({ type: 'variable', scope: 'store', date: dt, category: '광고비', amount: 50000, memo: 'SNS 광고' }); costs += 50000; }
+        if ([7, 14, 21].includes(d) || d === u.daysIn(y, m)) {
+          const fee = r1k(deliv * 0.15 + (deliv / 16000) * 3500);
+          if (fee > 0) add({ type: 'variable', scope: 'store', date: dt, category: '배달앱 수수료', amount: fee, memo: '중개 · 결제 수수료와 배달비' });
+          costs += fee; deliv = 0;
+        }
+        // 개인 소비
+        const P = { 3: ['생활용품', 23000, '다이소'], 6: ['외식', 48000, '가족 외식'], 9: ['식비', 64000, '이마트 장보기'], 12: ['외식', 9000, '스타벅스'], 13: ['여가비', 17000, '넷플릭스 · 유튜브'], 16: ['식비', 21000, '반찬가게'], 18: ['공과금', 186000, '아파트 관리비'], 22: ['개인 쇼핑', 120000, '겨울 옷'], 26: ['자동차 할부금', 420000, '할부 26회차'], 27: ['집 월세', 650000, '집 월세'] };
+        if (P[d]) add({ type: 'variable', scope: 'personal', date: dt, category: P[d][0], amount: P[d][1], memo: P[d][2] });
+      }
+      // 고정비
+      const F = [[1, '월세', 1500000, '상가 월세'], [5, '관리비', 180000, '상가 관리비'], [10, '통신비', 55000, '인터넷 · 전화'], [15, '보험료', 92000, '화재 · 배상 보험'], [25, '정수기 렌탈', 38000, '정수기']];
+      F.forEach(([d, c, a, memo]) => { if (d <= last) add({ type: 'fixed', scope: 'store', date: D(d), category: c, amount: a, memo, copiedFromMonth: cur ? u.prevYm(y + '-' + u.pad(m)) : undefined }); });
+      if (10 <= last) {
+        const pay = Math.min(5500000, Math.max(4500000 * Math.min(1, last / 22), sales * 0.25));
+        add({ type: 'fixed', scope: 'store', date: D(10), category: '인건비', amount: r1k(pay), memo: (m === 1 ? 12 : m - 1) + '월 알바 급여 3명 (주휴 포함)' });
+      }
+    });
+    return out;
+  }
+  function startDemo() {
+    S = blank(); S.setup = true; S.demo = true; S.config = demoConfig(); S.ledger = buildDemo();
+    S.diaries[u.addDays(u.today(), -3)] = '점심에 단체 주문 12개. 번이 모자라서 노브랜드 다녀옴.';
+    save();
+  }
+
+  // ── 장부 다루기 ──
+  // 장부 줄 번호: 지금 가게콕핏과 같이 숫자(만든 시각, 밀리초). 같은 순간에 여러 줄이면 1씩 올림
+  let lastId = 0;
+  function nextId() { const t = Math.max(Date.now(), lastId + 1); lastId = t; return String(t); }
+  function add(e) {
+    const row = Object.assign({ id: nextId(), by: GC.byWho ? GC.byWho() : 'owner', createdAt: Date.now() }, e);
+    if (row.type === 'sales') delete row.scope; else if (!row.scope) row.scope = 'store';
+    row.amount = Math.round(Math.abs(+row.amount || 0));
+    S.ledger.push(row); save(); return row;
+  }
+  function update(id, patch) { const r = S.ledger.find((x) => x.id === id); if (r) { Object.assign(r, patch, { updatedAt: Date.now() }); save(); } return r; }
+  function remove(id) { const i = S.ledger.findIndex((x) => x.id === id); if (i >= 0) { const [r] = S.ledger.splice(i, 1); save(); return r; } }
+  function restore(r) { S.ledger.push(r); save(); }
+  function get(id) { return S.ledger.find((x) => x.id === id); }
+
+  const isExp = (e) => e.type !== 'sales';
+  const isPersonal = (e) => isExp(e) && e.scope === 'personal';
+  const CH_RE = /홀|매장|배민|배달|쿠팡|요기요|땡겨요|포장/;
+  const FIXED_RE = /임대|월세|임차|관리비|공과|수수료|세금|세무|회계|부가세|가맹|로열티|통신|인터넷|보험|인건비|급여|월급|이자|렌탈/;
+  const FEE_RE = /수수료/;
+
+  // 실제 값: 미래 날짜는 빼고(예정), 채널 매출이 있는 날의 '일일 총매출'은 겹치니 뺀다
+  const TOTAL_RE = /총\s*매출/;
+  function actual(list) {
+    const t = u.today();
+    const chDays = new Set(list.filter((e) => e.type === 'sales' && !TOTAL_RE.test(e.category) && CH_RE.test(e.category)).map((e) => e.date));
+    return list.filter((e) => e.date <= t && !(e.type === 'sales' && TOTAL_RE.test(e.category) && chDays.has(e.date)));
+  }
+  function inRange(a, b) { return S.ledger.filter((e) => e.date >= a && e.date <= b); }
+  function monthRange(k) { if (k.length === 4) return [k + '-01-01', k + '-12-31']; const [y, m] = k.split('-').map(Number); return [k + '-01', k + '-' + u.pad(u.daysIn(y, m))]; }
+
+  function summarize(list) {
+    const rows = actual(list);
+    const s = { sales: 0, store: 0, personal: 0, fixed: 0, variable: 0, fees: 0, deliv: 0, byS: {}, byE: {}, byP: {}, count: rows.length, planned: 0, plannedCount: 0 };
+    rows.forEach((e) => {
+      if (e.type === 'sales') { s.sales += e.amount; s.byS[e.category] = (s.byS[e.category] || 0) + e.amount; if (/배민|배달|쿠팡|요기요|땡겨요/.test(e.category)) s.deliv += e.amount; }
+      else if (e.scope === 'personal') { s.personal += e.amount; s.byP[e.category] = (s.byP[e.category] || 0) + e.amount; }
+      else {
+        s.store += e.amount; s.byE[e.category] = (s.byE[e.category] || 0) + e.amount;
+        if (isFixedRow(e)) s.fixed += e.amount; else s.variable += e.amount;
+        if (FEE_RE.test(e.category)) s.fees += e.amount;
+      }
+    });
+    const t = u.today();
+    list.filter((e) => e.date > t && isExp(e) && e.scope !== 'personal').forEach((e) => { s.planned += e.amount; s.plannedCount++; });
+    s.net = s.sales - s.store; s.margin = u.pct(s.net, s.sales); s.left = s.net - s.personal;
+    return s;
+  }
+  function isFixedRow(e) { return e.type === 'fixed' || (S.config && S.config.fixed.includes(e.category)) || FIXED_RE.test(e.category); }
+
+  function month(k) { const [a, b] = monthRange(k); return summarize(inRange(a, b)); }
+  function year(y) { return summarize(inRange(y + '-01-01', y + '-12-31')); }
+
+  // 지난달 같은 기간과 비교 (이번 달을 볼 때는 1일~오늘 날짜까지)
+  function compare(k) {
+    const t = u.today(); const cur = month(k);
+    if (k.length === 4) { // 한 해 전체: 올해면 지난해 같은 날까지와 견줌
+      const py = String(+k - 1);
+      if (k === t.slice(0, 4)) return { cur, prev: summarize(inRange(py + '-01-01', py + t.slice(4))), curToDate: summarize(inRange(k + '-01-01', t)), partial: true };
+      return { cur, prev: year(py), curToDate: cur, partial: false };
+    }
+    const pk = u.prevYm(k); const [py, pm] = pk.split('-').map(Number);
+    let prev;
+    if (k === u.ym(t)) {
+      const d = Math.min(+t.slice(8), u.daysIn(py, pm));
+      prev = summarize(inRange(pk + '-01', pk + '-' + u.pad(d)));
+      const curToDate = summarize(inRange(k + '-01', t));
+      return { cur, prev, curToDate, partial: true };
+    }
+    prev = month(pk);
+    return { cur, prev, curToDate: cur, partial: false };
+  }
+
+  // 월말 예상 (지금 앱의 v625 계산과 같은 방식)
+  function forecast() {
+    const t = u.today(); const k = u.ym(t); const [y, m] = k.split('-').map(Number);
+    const p1 = u.prevYm(k), p2 = u.prevYm(p1);
+    const s1 = month(p1), s2 = month(p2);
+    if (!s1.sales || !s2.sales) return null;
+    const d1 = u.daysIn(...p1.split('-').map(Number)), d2 = u.daysIn(...p2.split('-').map(Number));
+    const avg = (s1.sales + s2.sales) / (d1 + d2);
+    const passed = +t.slice(8) - 1; // 어제까지
+    const remain = u.daysIn(y, m) - passed;
+    const cur = summarize(inRange(k + '-01', u.addDays(t, -1)));
+    const varRatio = (s1.variable + s2.variable) / (s1.sales + s2.sales);
+    const fixedAvg = (s1.fixed + s2.fixed) / 2;
+    const all = month(k);
+    const eS = cur.sales + avg * remain;
+    const eE = cur.store + all.planned + Math.max(0, fixedAvg - all.fixed - all.planned) + avg * remain * varRatio;
+    return { sales: eS, exp: eE, net: eS - eE, remain };
+  }
+
+  function salesChannels() {
+    const c = S.config; if (!c) return [];
+    return c.sales.filter((x) => !TOTAL_RE.test(x) && !/기타|포장/.test(x));
+  }
+  // 어제 매출 확인
+  function yesterday() {
+    const d = u.addDays(u.today(), -1);
+    const rows = S.ledger.filter((e) => e.date === d && e.type === 'sales');
+    const list = salesChannels().map((c) => ({ c, amt: rows.filter((e) => e.category === c).reduce((a, e) => a + e.amount, 0) }));
+    rows.forEach((e) => { if (!list.find((x) => x.c === e.category)) list.push({ c: e.category, amt: e.amount }); });
+    return { date: d, list, total: list.reduce((a, x) => a + x.amt, 0), missing: list.filter((x) => !x.amt).map((x) => x.c) };
+  }
+
+  // 이번 달에 아직 안 적은 고정비 (지난달에 있었던 것)
+  function fixedDue(month) {
+    const k = month || u.ym(u.today()); const pk = u.prevYm(k);
+    const [a, b] = monthRange(pk); const [ca, cb] = monthRange(k);
+    const prev = inRange(a, b).filter((e) => e.type === 'fixed');
+    // 이번 달에 이미 있는 것은 같은 항목 · 같은 구분 수만큼 빼고, 나머지(같은 항목 두 건도)는 모두 보여 준다
+    const left = {};
+    inRange(ca, cb).filter((e) => e.type === 'fixed').forEach((e) => { const key = e.category + '|' + (e.scope || 'store'); left[key] = (left[key] || 0) + 1; });
+    const [y, m] = k.split('-').map(Number);
+    return prev.filter((e) => { const key = e.category + '|' + (e.scope || 'store'); if (left[key]) { left[key]--; return false; } return true; })
+      .map((e) => ({ category: e.category, amount: e.amount, memo: e.memo, scope: e.scope || 'store', date: k + '-' + u.pad(Math.min(+e.date.slice(8), u.daysIn(y, m))), from: e.id }))
+      .sort((x, y2) => x.date.localeCompare(y2.date));
+  }
+
+  // 지난번처럼 적기 (같은 종류에서 항목·금액·메모가 다른 최근 4개)
+  function recent(kind, n) {
+    const seen = new Set(); const out = [];
+    S.ledger.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || b.date.localeCompare(a.date)).forEach((e) => {
+      if (kind === 'in' ? e.type !== 'sales' : e.type === 'sales') return;
+      const key = e.category + '|' + e.amount + '|' + (e.memo || '');
+      if (!seen.has(key) && out.length < (n || 4)) { seen.add(key); out.push(e); }
+    });
+    return out;
+  }
+
+  function search(q, f) {
+    const terms = (q || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return S.ledger.filter((e) => {
+      if (f.kind === 'in' && e.type !== 'sales') return false;
+      if (f.kind === 'out' && e.type === 'sales') return false;
+      if (f.scope && (e.type === 'sales' || (e.scope || 'store') !== f.scope)) return false;
+      if (f.from && e.date < f.from) return false;
+      if (f.to && e.date > f.to) return false;
+      const hay = (e.category + ' ' + (e.memo || '')).toLowerCase();
+      return terms.every((t) => hay.includes(t));
+    }).sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+  }
+
+  // 지출 분석용 세부 묶음
+  const GROUPS = [['감자튀김', /감자|튀김|해쉬/], ['콜라 · 음료', /콜라|사이다|음료|제로/], ['치즈', /치즈/], ['고기 · 패티', /다짐육|패티|베이컨|고기|육/], ['빵 · 번', /번|빵/], ['채소', /양상추|토마토|양파|채소/], ['소스', /소스|마요|케찹/]];
+  function itemGroups(rows) {
+    const g = {};
+    rows.forEach((e) => {
+      const hit = GROUPS.filter(([, re]) => re.test(e.memo || ''));
+      if (!hit.length) { g['그 밖의 것'] = (g['그 밖의 것'] || 0) + e.amount; return; }
+      hit.forEach(([n]) => { g[n] = (g[n] || 0) + e.amount / hit.length; });
+    });
+    return Object.entries(g).sort((a, b) => b[1] - a[1]);
+  }
+
+  // 채널 연결 상태 (매일 쓰는 곳은 2일, 나머지는 35일 안에 기록이 있으면 정상)
+  const CHANNELS = [
+    { k: 'toss', n: '토스포스', re: /홀|매장|포스/, daily: true },
+    { k: 'baemin', n: '배달의민족', re: /배민/, daily: true },
+    { k: 'coupangeats', n: '쿠팡이츠', re: /쿠팡이츠/, daily: true },
+    { k: 'yogiyo', n: '요기요', re: /요기요/ },
+    { k: 'ddangyo', n: '땡겨요', re: /땡겨요/ },
+    { k: 'coupang', n: '쿠팡 (쇼핑)', re: /쿠팡(?!이츠)/ },
+    { k: 'naver', n: '네이버쇼핑 · 페이', re: /네이버/ },
+    { k: 'bestco', n: '베스트코', re: /베스트코/ }
+  ];
+  function channelStatus() {
+    const t = u.today();
+    return CHANNELS.map((c) => {
+      const rows = S.ledger.filter((e) => c.re.test(e.category + ' ' + (e.memo || '')) && e.date <= t);
+      const lastRow = rows.reduce((m, e) => (!m || e.date > m ? e.date : m), '');
+      const v = S.visits[c.k];
+      const last = [lastRow, v || ''].sort().pop();
+      const limit = c.daily ? 2 : 35;
+      let st = 'none';
+      if (last) st = (u.parse(t) - u.parse(last)) / 864e5 <= limit ? 'ok' : 'late';
+      return Object.assign({}, c, { last, st });
+    }).filter((c) => {
+      // 가게에서 쓰는 곳만: 포스는 늘, 배달앱은 준비 때 고른 것, 나머지는 장부에 한 번이라도 나온 곳
+      const apps = (S.config && S.config.apps) || [];
+      if (c.k === 'toss') return true;
+      const app = { baemin: '배민', coupangeats: '쿠팡이츠', yogiyo: '요기요', ddangyo: '땡겨요' }[c.k];
+      if (app) return apps.includes(app) || c.st !== 'none';
+      return c.st !== 'none';
+    }).map((c) => (c.k === 'toss' && S.config && S.config.pos && !/단말기|기타/.test(S.config.pos) ? Object.assign(c, { n: S.config.pos }) : c));
+  }
+
+  GC.store = {
+    load, save, reset, replace, startDemo, full: false, get S() { return S; },
+    INDUSTRIES, DELIVERY, POS, PERSONAL, templateFor,
+    add, nextId, update, remove, restore, get, isExp, isPersonal, isFixedRow, actual, inRange, monthRange, summarize, month, year, compare, forecast,
+    yesterday, fixedDue, recent, search, itemGroups, channelStatus, salesChannels
+  };
+})(window.GC);

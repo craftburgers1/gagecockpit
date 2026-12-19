@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>/* 원래 2d.html 과 같은 진입 규칙: 웹·홈 화면 앱 모두 소개 화면(index.html)부터.
+   그대로 머무는 경우: 소개의 시작 버튼(?start=1, 이 탭 동안 soloStart 로 기억 — 새로고침 OK) · ?by=pickle(피클·AI) · # 주소(문자 도우미 #inbox=, 로그인 복귀)
+   · 로그인 진행 중 · 문자 공유(?text=) · 이 앱의 다른 화면(예전 화면 · 3D 등)에서 넘어옴. 소개는 ?by·#…= 일 때만 여기로 보내므로 index↔app 루프가 없다. */
+(function () { try {
+  var q = new URLSearchParams(location.search), ss = sessionStorage, ls = localStorage, r = document.referrer || '';
+  if (/^android-app:\/\//.test(r)) ss.setItem('soloTwa', '1');
+  if (q.get('start') === '1') ss.setItem('soloStart', '1');
+  var m = q.get('mode'); if (m === 'pocket' || m === 'pro') ss.setItem('gcc.mode', m); // ?mode=pocket = 용돈기입장(pocket_ledger), ?mode=pro = 가게 장부
+  var rf = (q.get('ref') || '').toUpperCase().replace(/\s+/g, ''); if (/^KOK-[A-Z2-9]{4,6}$/.test(rf)) ls.setItem('soloPendingRef', rf); // 친구 초대 링크 — 소개로 넘어가도 남게(soloInvite.js 가 읽음)
+  var base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  if (r.indexOf(base) === 0 && !/^(index\.html)?([?#]|$)/.test(r.slice(base.length))) ss.setItem('soloStart', '1');
+  var pending = false; for (var i = 0; !pending && i < ss.length; i++) pending = /^firebase:pendingRedirect/.test(ss.key(i) || '');
+  for (var j = 0; !pending && j < ls.length; j++) pending = /^soloAuthRedirectAt:/.test(ls.key(j) || ''); // 예전 화면의 로그인 진행 중 표시
+  var share = q.has('text') || q.has('title') || q.has('url') || q.has('share');
+  if (ss.getItem('soloStart') !== '1' && !q.has('by') && !location.hash && !pending && !share) location.replace('index.html');
+} catch (e) {} })();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>가게콕핏 — 스마트 가계부</title>
+<link rel="alternate" type="text/plain" title="AI agent instructions" href="ai-agent.txt">
+<meta name="ai-agent-instructions" content="https://craftburgers1.github.io/gagecockpit/ai-agent.txt">
+<meta name="description" content="물어보는 대로 답만 하면 되는 가게 장부, 가게콕핏">
+<meta property="og:type" content="website">
+<meta property="og:title" content="가게콕핏 — 스마트 가계부">
+<meta property="og:description" content="완전자동 딸깍 가계부, 가게콕핏. 물어보는 대로 답만 하면 장부가 적혀요.">
+<meta property="og:url" content="https://craftburgers1.github.io/gagecockpit/">
+<meta property="og:image" content="https://craftburgers1.github.io/gagecockpit/icons/og-koknyang.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="가게콕핏">
+<meta property="og:locale" content="ko_KR">
+<meta name="theme-color" content="#f6f2ea">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="가게콕핏">
+<style>
+  /* 소개의 「무료로 가게콕핏 시작하기」(?intro=1)로 들어오면 「피클 AI 설치하셨나요?」 — 원래 2d.html v62.14 화면 그대로 */
+  #v6214Ask{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:32px 28px calc(32px + env(safe-area-inset-bottom));background:#f4f1ec;color:#1e1c18;font-family:'Pretendard',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;transition:opacity .4s ease}
+  #v6214Ask[hidden]{display:none}#v6214Ask.out{opacity:0;pointer-events:none}
+  #v6214Ask .pn{width:100%;max-width:360px;display:flex;flex-direction:column;align-items:stretch;text-align:center}#v6214Ask .pn[hidden]{display:none}
+  #v6214Ask .ey{font-size:11px;font-weight:700;letter-spacing:.22em;color:#b89a6a;margin:0 0 18px}
+  #v6214Ask h2{margin:0;font-family:'Noto Serif KR',Georgia,serif;font-size:30px;line-height:1.35;font-weight:600;letter-spacing:-.03em;word-break:keep-all;outline:none}
+  #v6214Ask h2:focus,#v6214Ask h2:focus-visible{outline:none!important;box-shadow:none!important}
+  #v6214Ask h2 .w{display:inline-block;white-space:nowrap}
+  #v6214Ask h2 .c{display:inline-block;opacity:0;transform:translateY(12px);filter:blur(4px);animation:v6214In .46s cubic-bezier(.22,.8,.2,1) forwards}
+  #v6214Ask .rule{width:0;height:1px;margin:22px auto 30px;background:#b89a6a;transition:width .7s cubic-bezier(.22,.8,.2,1)}
+  #v6214Ask.done .rule{width:56px}
+  #v6214Ask .acts{display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(12px);transition:opacity .5s ease .12s,transform .5s cubic-bezier(.22,.8,.2,1) .12s}
+  #v6214Ask.done .acts,#v6214Ask .p2 .acts{opacity:1;transform:none}
+  #v6214Ask .bt{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:14px 18px;border-radius:16px;font-size:16px;font-weight:700;letter-spacing:-.02em;text-decoration:none;cursor:pointer;border:1px solid #1e1c18;background:transparent;color:#1e1c18;font-family:inherit;transition:transform .15s ease}
+  #v6214Ask .bt:active{transform:scale(.98)}#v6214Ask .bt:focus-visible{outline:2px solid #b89a6a;outline-offset:3px}
+  #v6214Ask .bt.pri{background:#1e1c18;color:#f4f1ec}
+  #v6214Ask .bt.st{justify-content:flex-start;text-align:left;background:#fffdf9;border-color:#ddd9d1}
+  #v6214Ask .bt.st i{font-style:normal;font-size:22px;width:28px;text-align:center}#v6214Ask .bt.st span{display:flex;flex-direction:column}#v6214Ask .bt.st small{font-size:12px;font-weight:500;color:#6b665d}
+  #v6214Ask .p2 h2{font-size:26px}#v6214Ask .p2 .rule{width:56px}
+  #v6214Ask .pc{margin:4px 0 0;font-size:13px;color:#6b665d}#v6214Ask .pc a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+  #v6214Ask .row{display:flex;gap:10px;margin-top:18px}#v6214Ask .row .bt{flex:1;font-size:15px;min-height:50px}#v6214Ask .row .bt:not(.pri){border-color:#ddd9d1}
+  @keyframes v6214In{to{opacity:1;transform:none;filter:none}}
+  @media (prefers-reduced-motion:reduce){#v6214Ask,#v6214Ask *{animation:none!important;transition:none!important}#v6214Ask h2 .c{opacity:1;transform:none;filter:none}}
+</style>
+</head>
+<body>
+<div id="app"><main id="view" aria-live="polite"></main></div>
+
+<div id="v6214Ask" role="dialog" aria-modal="true" aria-labelledby="v6214T1" hidden>
+  <div class="pn p1"><p class="ey">PICKLE AI</p><h2 id="v6214T1" tabindex="-1"></h2><div class="rule"></div>
+    <div class="acts"><button type="button" class="bt pri" data-a="go">네, 설치했어요 (바로 입장)</button><button type="button" class="bt" data-a="store">설치하러 갈게요</button></div></div>
+  <div class="pn p2" hidden><p class="ey">PICKLE AI</p><h2 id="v6214T2" tabindex="-1">어디에서 설치할까요?</h2><div class="rule"></div>
+    <div class="acts"><a class="bt st" id="v6214And" href="https://play.google.com/store/apps/details?id=com.pickle.client" target="_blank" rel="noopener noreferrer"><i aria-hidden="true">▶</i><span>Google Play 스토어 <small>안드로이드</small></span></a>
+      <a class="bt st" id="v6214Ios" href="https://apps.apple.com/kr/app/id6795790129" target="_blank" rel="noopener noreferrer"><i aria-hidden="true">◆</i><span>Apple App Store <small>아이폰·아이패드</small></span></a>
+      <p class="pc">PC·기타 <a id="v6214Web" href="https://pickle.com" target="_blank" rel="noopener noreferrer">pickle.com</a></p>
+      <div class="row"><button type="button" class="bt" data-a="back">돌아가기</button><button type="button" class="bt pri" data-a="go">바로 입장</button></div></div></div>
+</div>
+<script>(function () { // 글자를 어절(.w)로 묶고 한 글자씩(.c) 시차를 둬 나타나게 — 새로고침·로그인 복귀엔 다시 안 뜨게 주소에서 intro 를 지운다
+  var ask = document.getElementById('v6214Ask'), q;
+  try { q = new URLSearchParams(location.search); if (q.get('intro') !== '1') return; q.delete('intro'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); if (q.has('by')) return; } catch (e) { return; }
+  var h = document.getElementById('v6214T1'), s = '피클 AI 설치하셨나요?', n = 0, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  h.setAttribute('aria-label', s);
+  s.split(' ').forEach(function (word, wi) { var w = document.createElement('span'); w.className = 'w'; w.setAttribute('aria-hidden', 'true');
+    Array.from(word).forEach(function (ch) { var c = document.createElement('span'); c.className = 'c'; c.textContent = ch; c.style.animationDelay = (320 + n++ * 38) + 'ms'; w.appendChild(c); });
+    if (wi) h.appendChild(document.createTextNode(' ')); h.appendChild(w); });
+  ask.hidden = false; h.focus({ preventScroll: true });
+  setTimeout(function () { ask.classList.add('done'); }, reduce ? 0 : 320 + n * 38 + 460);
+  ask.addEventListener('click', function (e) { var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a'), p1 = ask.querySelector('.p1'), p2 = ask.querySelector('.p2');
+    if (a === 'go') { ask.classList.add('out'); setTimeout(function () { if (ask.parentNode) ask.parentNode.removeChild(ask); }, reduce ? 0 : 420); return; }
+    if (a === 'store') { p1.hidden = true; p2.hidden = false; ask.setAttribute('aria-labelledby', 'v6214T2'); document.getElementById('v6214T2').focus({ preventScroll: true }); }
+    if (a === 'back') { p2.hidden = true; p1.hidden = false; ask.setAttribute('aria-labelledby', 'v6214T1'); h.focus({ preventScroll: true }); } });
+})();</script>
+
+<section id="iv" hidden role="dialog" aria-modal="true" aria-label="질문">
+  <div class="iv-head">
+    <div class="iv-top">
+      <button class="bar-b" id="ivBack" aria-label="이전 질문"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="t"><b id="ivName"></b><span id="ivNo"></span></div>
+      <button class="bar-b" id="ivClose" aria-label="닫기"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="iv-prog"><i id="ivBar"></i></div>
+  </div>
+  <div id="ivScroll"><div id="ivStep" class="iv-step"></div></div>
+  <div class="iv-foot">
+    <div class="iv-err" id="ivErr" role="alert"></div>
+    <div class="iv-btns"><button class="btn ghost" id="ivSkip">나중에</button><button class="btn pri" id="ivNext">다음</button></div>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+
+<!-- 원래 가게콕핏 공용 모듈(같은 파일을 예전 화면 · 3D 와 함께 씀) -->
+<script src="soloAuth.js"></script>
+<script src="soloLegal.js"></script>
+<script src="soloInvite.js"></script>
+<script src="soloBoard.js"></script>
+<script src="soloStretch.js"></script>
+<script src="soloInstall.js" defer></script>
+<!-- 컨시어지 -->
+<script src="js/config.js"></script>
+<script src="js/holidays.js"></script>
+<script src="js/search.js"></script>
+<script src="js/util.js"></script>
+<script src="js/store.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/flows.js"></script>
+<script src="js/quick.js"></script>
+<script src="js/backfill.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/sms.js"></script>
+<script src="js/auto.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/bridge.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
