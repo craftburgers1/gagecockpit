@@ -102,7 +102,7 @@
         (pocket() ? tile2('go:list', 'list', '적은 내역', '찾고 고치기') : tile2('yday', 'sun', '어제 매출', y && y.missing.length ? '빠진 곳 ' + y.missing.length + '군데' : u.man(y.total) + ' 벌었어요')) +
         tile2('intake', 'receipt', '영수증 · 카드', '사진이나 엑셀로') + tile2('go:calendar', 'cal', '달력', '스티커도 붙여요') + '</div>' +
         '<div class="sec-label fade" style="--d:.95s">자주 찾는 곳</div><div class="chips fade" style="--d:.95s">' +
-        [['go:list', '장부 내역'], ['go:analysis', '지출 분석'], pocket() ? ['go:jobs', '내 알바비'] : ['go:ledger', '복식장부'], ['go:receipts', '영수증함'], ['stk-shop', '✦ 스티커 샵'], ['board', '게시판']].map(([a, n]) => '<button class="chip' + (a === 'stk-shop' ? ' shop' : '') + '" data-act="' + a + '">' + esc(n) + '</button>').join('') + '</div>' +
+        (pocket() ? [] : [['alba', '직원관리']]).concat([['go:list', '장부 내역'], ['go:analysis', '지출 분석'], pocket() ? ['go:jobs', '내 알바비'] : ['go:ledger', '복식장부'], ['go:receipts', '영수증함'], ['stk-shop', '✦ 스티커 샵'], ['board', '게시판']]).map(([a, n]) => '<button class="chip' + (a === 'stk-shop' ? ' shop' : '') + '" data-act="' + a + '">' + esc(n) + '</button>').join('') + '</div>' +
         '<div class="choices fade" style="--d:1s;margin-top:14px">' + choice('more', 'grid', '다른 일 보기', '설정, 자동 입력, 더 많은 기능') + '</div>' +
         '<p class="foot">' + (S().demo ? '견본 가게예요 · 적으신 내용은 이 기기 안에만 남아요' : S().cloud ? '장부는 구글 계정에 저장돼요 · 예전 화면 · 3D 가게와 같은 장부예요' : '적으신 내용은 이 기기 안에만 남아요') + '</p>';
     },
@@ -142,9 +142,9 @@
         pocket() ? null : ['go:ledger', 'book', '복식장부', '손익계산서, 시산표, 엑셀로 받기'], ['go:receipts', 'camera', '영수증함', '붙여 둔 영수증 사진']]) +
       grp('정리하기', [['backfill', 'book', '지난 장부 채우기', '포스, 메일 영수증, 고정비, 문자로 한 번에'], ['fixed-copy', 'receipt', pocket() ? '지난달 매달 나가는 돈 불러오기' : '지난달 고정비 불러오기', '보고 계신 달에 지난달처럼 한 번에'], ['go:cats', 'tag', '항목 정리', '항목 이름 바꾸기, 더하기, 빼기'], ['goal', 'goal', pocket() ? '모을 돈 정하기' : '이번 달 목표', '목표를 정하면 얼마나 왔는지 알려 드려요'],
         pocket() ? null : ['go:channels', 'plug', '매출 연결', '포스와 배달앱 매출이 잘 들어오는지']]) +
-      grp('계산해 보기', [pocket() ? ['go:jobs', 'pen', '내 알바비', '일한 시간만 적으면 받을 돈을 셈해 드려요'] : ['go:menus', 'receipt', '메뉴 원가', '한 개 팔면 얼마 남는지, 알맞은 판매가'], pocket() ? null : ['alba', 'people', '알바 관리', '근무표와 급여는 알바 관리 앱에서 (새 창)']]) +
+      grp('계산해 보기', [pocket() ? ['go:jobs', 'pen', '내 알바비', '일한 시간만 적으면 받을 돈을 셈해 드려요'] : ['go:menus', 'receipt', '메뉴 원가', '한 개 팔면 얼마 남는지, 알맞은 판매가'], pocket() ? null : ['alba', 'people', '직원관리', '근태 · 근무표 · 급여는 직원관리 앱에서 (새 창)']]) +
       grp('도움', [['go:inlet', 'spark', '자동 입력', '피클이 매일 아침 매출과 지출을 채워요'], ['go:settings', 'gear', '설정', '글씨 크기, 밝기, 가게 정보'], ['go:help', 'help', '사용 설명서', '처음이시면 여기부터']]) +
-      (GC.bridge ? '<div class="sec-label">더 많은 기능</div><div class="more-list">' + GC.bridge.rowsHtml('data-m') + '</div>' : ''));
+      (GC.bridge ? '<div class="sec-label">더 많은 기능</div><div class="more-list">' + GC.bridge.rowsHtml('data-m') + '</div>' : ''), { close: true });
     if (GC.bridge) GC.bridge.repaint();
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; ui.closeSheet(el);
       const a = b.dataset.m; if (a.startsWith('go:')) ui.go(a.slice(3)); else GC.screensAct(a, b); });
@@ -321,7 +321,7 @@
     const fut = e.date > u.today();
     return '<button class="item' + (fut ? ' fut' : '') + '" data-act="detail" data-id="' + esc(e.id) + '"><div class="it"><b>' + (e.sticker ? '<span class="it-stk">' + GC.bridge.stickerHtml(e.sticker, 20) + '</span>' : '') + esc(e.category) + (fut ? '<span class="tag">예정</span>' : '') + (e.est ? '<span class="tag">어림</span>' : '') + (e.copiedFromMonth ? '<span class="tag">지난달처럼</span>' : '') + (e.link ? '<span class="tag">링크</span>' : '') +
       (e.scope === 'personal' ? '<span class="tag p">개인</span>' : '') + (e.type === 'fixed' ? '<span class="tag">고정</span>' : '') + (e.by === 'pickle' ? '<span class="tag ai">AI</span>' : '') + (e.by === 'auto' ? '<span class="tag au">자동</span>' : '') + (e.by === 'sms' ? '<span class="tag au">문자</span>' : '') + (e.receipts && e.receipts.length ? '<span class="tag">영수증</span>' : '') + (e.src && GC.backfill.TAG(e.src) ? '<span class="tag bf">' + esc(GC.backfill.TAG(e.src)) + '</span>' : '') +
-      '</b><span>' + esc(e.memo || u.dateLabel(e.date)) + '</span></div><span class="ia ' + (inc ? 'in' : '') + '">' + (inc ? '+' : '') + u.won(e.amount) + '</span></button>';
+      '</b><span>' + esc(e.memo || u.dateLabel(e.date)) + '</span></div><span class="ia' + (inc ? ' gain' : '') + '">' + (inc ? '+' : '') + u.won(e.amount) + '</span></button>';
   }
 
   // ───────── 장부 내역 ─────────
@@ -432,7 +432,7 @@
         : '<p style="margin:6px 0 12px">로그인하시면 장부가 계정에 저장돼서, 휴대폰을 바꿔도 그대로예요.</p><button class="btn pri block" data-act="login" style="margin-bottom:14px">구글 계정으로 로그인</button>') + '</div>';
       return acct + '<div class="panel"><h3>보기</h3>' +
         '<div class="switch"><span>글씨 크기</span>' + seg('font', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']], pr.font) + '</div>' +
-        '<div class="switch"><span>화면 밝기</span>' + seg('theme', [['auto', '자동'], ['light', '밝게'], ['dark', '어둡게']], pr.theme) + '</div>' +
+        '<div class="switch"><span>화면 밝기</span>' + seg('theme', [['light', '밝게'], ['dark', '어둡게']], pr.theme === 'dark' ? 'dark' : 'light') + '</div>' +
         '<div class="switch"><span>움직이는 효과</span>' + seg('motion', [[true, '켜기'], [false, '끄기']], pr.motion) + '</div></div>' +
         '<div class="panel"><h3>가게</h3>' +
         '<button class="item" data-act="setup-edit"><div class="it"><b>가게 정보 바꾸기</b><span>' + esc(c.name + ' · ' + c.industryName) + '</span></div>' + ic('chev') + '</button>' +

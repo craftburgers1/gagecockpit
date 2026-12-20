@@ -77,7 +77,7 @@
     const el = document.createElement('div');
     el.className = 'sh-wrap';
     el.innerHTML = '<div class="sh-dim" data-act="sheet-close"></div><section class="sh" role="dialog" aria-modal="true">' +
-      '<div class="sh-grip"></div>' + (opt.title ? '<div class="sh-head"><h2>' + esc(opt.title) + '</h2><button class="bar-b" data-act="sheet-close" aria-label="닫기">' + ic('close') + '</button></div>' : '') +
+      '<div class="sh-grip"></div>' + (opt.title || opt.close ? '<div class="sh-head' + (opt.title ? '' : ' x-only') + '"><h2>' + esc(opt.title || '') + '</h2><button class="bar-b" data-act="sheet-close" aria-label="닫기">' + ic('close') + '</button></div>' : '') +
       '<div class="sh-body">' + html + '</div></section>';
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add('on'));
@@ -91,9 +91,44 @@
       if (e.key !== 'Tab') return; const f = foc(); if (!f.length) return;
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     });
+    dragClose(el, sh);
     if (opt.mount) opt.mount(el.querySelector('.sh-body'), el);
     setTimeout(() => { if (el.isConnected && !sh.contains(document.activeElement)) { const f = foc(); (f[0] || sh).focus({ preventScroll: true }); } }, 30);
     return el;
+  }
+  // v64.5 아래로 끌어 닫기: 손잡이에서, 또는 본문이 맨 위일 때 아래로 당기면 시트가 따라 내려오고
+  // 시트 높이 22% 이상 또는 빠르게 튕기면 closeSheet()로 닫는다. 위로·옆으로 움직이면 평소처럼 스크롤.
+  // 터치는 touch 이벤트(touchmove 를 막아야 브라우저 스크롤·당겨서 새로고침이 끼어들지 않음), 마우스는 pointer 이벤트.
+  function dragClose(el, sh) {
+    const dim = el.querySelector('.sh-dim');
+    let on = false, mode = '', y0 = 0, x0 = 0, t0 = 0, dy = 0;
+    const start = (y, x, t, target) => {
+      on = false;
+      if (!target.closest || target.closest('input,textarea,select,[contenteditable="true"]')) return false;
+      if (!target.closest('.sh-grip')) for (let n = target; n && n !== el; n = n.parentElement) if (n.scrollTop > 0) return false; // 안쪽이 스크롤된 상태면 스크롤 우선
+      on = true; mode = ''; y0 = y; x0 = x; t0 = t; dy = 0; return true;
+    };
+    const move = (y, x) => {
+      if (!on) return false;
+      const d = y - y0, dx = x - x0;
+      if (!mode) { if (!d && !dx) return false; mode = d > 0 && d >= Math.abs(dx) ? 'drag' : 'skip'; if (mode === 'drag') sh.style.transition = 'none'; }
+      if (mode !== 'drag') return false;
+      dy = Math.max(0, d); sh.style.transform = 'translateY(' + dy + 'px)'; if (dim) dim.style.opacity = String(Math.max(0, 1 - dy / (sh.offsetHeight || 1)));
+      return true;
+    };
+    const end = (t) => {
+      if (!on) return; on = false; if (mode !== 'drag') return; mode = '';
+      sh.style.transition = ''; sh.style.transform = ''; if (dim) dim.style.opacity = '';
+      if (dy > 6) { const stop = (e) => { e.stopPropagation(); e.preventDefault(); }; el.addEventListener('click', stop, true); setTimeout(() => el.removeEventListener('click', stop, true), 60); } // 끈 뒤 손 뗀 자리의 버튼이 눌리지 않게
+      if (dy > sh.offsetHeight * 0.22 || (dy > 40 && dy / Math.max(1, t - t0) > 0.6)) closeSheet(el);
+    };
+    sh.addEventListener('touchstart', (e) => { if (e.touches.length === 1) start(e.touches[0].clientY, e.touches[0].clientX, e.timeStamp, e.target); else on = false; }, { passive: true });
+    sh.addEventListener('touchmove', (e) => { if (e.touches.length === 1 && move(e.touches[0].clientY, e.touches[0].clientX) && e.cancelable) e.preventDefault(); }, { passive: false });
+    sh.addEventListener('touchend', (e) => end(e.timeStamp)); sh.addEventListener('touchcancel', (e) => end(e.timeStamp));
+    sh.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0) start(e.clientY, e.clientX, e.timeStamp, e.target); });
+    sh.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && move(e.clientY, e.clientX)) { try { sh.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ } e.preventDefault(); } });
+    sh.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') end(e.timeStamp); });
+    sh.addEventListener('pointercancel', (e) => { if (e.pointerType === 'mouse') end(e.timeStamp); });
   }
   function closeSheet(el) {
     el = el || $$('.sh-wrap:not(.closing)').pop(); if (!el) return false;

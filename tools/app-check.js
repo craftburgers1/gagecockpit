@@ -93,7 +93,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     // 5) 더보기 → 더 많은 기능
     await p.click('[data-act="more"]'); await sleep(900);
     const more = await p.evaluate(() => ({ labels: [...document.querySelectorAll('.sec-label')].map((x) => x.textContent), rows: [...document.querySelectorAll('.sh-wrap .mrow b')].map((x) => x.textContent) }));
-    const want = ['초대코드 · 이용권 · 내 계급', '사장님 게시판', '3D 가게', '꾸미기', '스티커 샵', '구글 시트 · 드라이브', '언어 · 세부 설정', '홈 화면에 추가', 'AI 비서 지침', '예전 가계부 화면', '알바 관리', '달력', '장부 내역', '지출 분석', '복식장부', '영수증함', '지난 장부 채우기', '자동 입력', '설정'];
+    const want = ['초대코드 · 이용권 · 내 계급', '사장님 게시판', '3D 가게', '꾸미기', '스티커 샵', '구글 시트 · 드라이브', '언어 · 세부 설정', '홈 화면에 추가', 'AI 비서 지침', '예전 가계부 화면', '직원관리', '달력', '장부 내역', '지출 분석', '복식장부', '영수증함', '지난 장부 채우기', '자동 입력', '설정'];
     const miss = want.filter((w) => !more.rows.includes(w));
     ok('더보기: 컨시어지 기능 + 「더 많은 기능」(원래 앱 기능) 모두 있음', more.labels.includes('더 많은 기능') && !miss.length, { miss, labels: more.labels });
     await shot(p, '9-more');
