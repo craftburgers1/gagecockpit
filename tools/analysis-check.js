@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), PORT = 8767, BASE = `http://localhost:${PORT}/gagecockpit/`, SHOTS = process.argv[2];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain', '.svg': 'image/svg+xml' };
-const server = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, BASE).pathname); let f = path.join(ROOT, u.replace(/^\/BUSINESS\//, '') || 'index.html');
+const server = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, BASE).pathname); let f = path.join(ROOT, u.replace(/^\/gagecockpit\//, '') || 'index.html');
   if (!u.startsWith('/gagecockpit/') || !f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 let fail = 0, n = 0; const ok = (name, pass, info) => { n++; if (!pass) fail++; console.log((pass ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? '  — ' + (typeof info === 'string' ? info : JSON.stringify(info)) : '')); };
