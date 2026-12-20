@@ -10,6 +10,7 @@
     r.dataset.theme = dark ? 'dark' : 'light';
     r.dataset.font = p.font || 'm';
     r.dataset.motion = p.motion === false ? 'off' : 'on';
+    if (GC.typeface) { const tf = GC.typeface.valid(p.typeface); r.dataset.typeface = tf; GC.typeface.load(tf); } // v64.11 글씨체: 고른 것 하나만 불러옴
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? '#15130f' : '#f6f2ea';
   }
   function wait(msg) {

@@ -143,7 +143,7 @@
       grp('정리하기', [['backfill', 'book', '지난 장부 채우기', '포스, 메일 영수증, 고정비, 문자로 한 번에'], ['fixed-copy', 'receipt', pocket() ? '지난달 매달 나가는 돈 불러오기' : '지난달 고정비 불러오기', '보고 계신 달에 지난달처럼 한 번에'], ['go:cats', 'tag', '항목 정리', '항목 이름 바꾸기, 더하기, 빼기'], ['goal', 'goal', pocket() ? '모을 돈 정하기' : '이번 달 목표', '목표를 정하면 얼마나 왔는지 알려 드려요'],
         pocket() ? null : ['go:channels', 'plug', '매출 연결', '포스와 배달앱 매출이 잘 들어오는지']]) +
       grp('계산해 보기', [pocket() ? ['go:jobs', 'pen', '내 알바비', '일한 시간만 적으면 받을 돈을 셈해 드려요'] : ['go:menus', 'receipt', '메뉴 원가', '한 개 팔면 얼마 남는지, 알맞은 판매가'], pocket() ? null : ['alba', 'people', '직원관리', '근태 · 근무표 · 급여는 직원관리 앱에서 (새 창)']]) +
-      grp('도움', [['go:inlet', 'spark', '자동 입력', '피클이 매일 아침 매출과 지출을 채워요'], ['go:settings', 'gear', '설정', '글씨 크기, 밝기, 가게 정보'], ['go:help', 'help', '사용 설명서', '처음이시면 여기부터']]) +
+      grp('도움', [['go:inlet', 'spark', '자동 입력', '피클이 매일 아침 매출과 지출을 채워요'], ['go:settings', 'gear', '설정', '글씨 크기 · 글씨체, 밝기, 가게 정보'], ['go:help', 'help', '사용 설명서', '처음이시면 여기부터']]) +
       (GC.bridge ? '<div class="sec-label">더 많은 기능</div><div class="more-list">' + GC.bridge.rowsHtml('data-m') + '</div>' : ''));
     if (GC.bridge) GC.bridge.repaint();
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; ui.closeSheet(el);
@@ -430,8 +430,9 @@
           '<p class="muted small" style="margin:8px 0 12px">장부가 계정에 저장돼요. 휴대폰 · 컴퓨터 · 피클이 같은 장부를 봐요.</p>' +
           '<button class="item" data-act="logout"><div class="it"><b>로그아웃</b><span>이 기기의 사본만 지우고, 계정 장부는 그대로 둬요</span></div>' + ic('chev') + '</button>'
         : '<p style="margin:8px 0 12px">로그인하시면 장부가 계정에 저장돼서, 휴대폰을 바꿔도 그대로예요.</p><button class="btn pri block" data-act="login" style="margin-bottom:16px">구글 계정으로 로그인</button>') + '</div>';
-      return acct + '<div class="panel"><h3>보기</h3>' +
+      return acct + '<div class="panel"><h3>화면 · 글씨</h3>' +
         '<div class="switch"><span>글씨 크기</span>' + seg('font', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']], pr.font) + '</div>' +
+        '<button class="switch tf-open" data-act="typeface"><span>글씨체</span><span class="tf-now"><b>' + esc(GC.typeface.name(pr.typeface)) + '</b>' + ic('chev') + '</span></button>' +
         '<div class="switch"><span>화면 밝기</span>' + seg('theme', [['light', '밝게'], ['dark', '어둡게']], pr.theme === 'dark' ? 'dark' : 'light') + '</div>' +
         '<div class="switch"><span>움직이는 효과</span>' + seg('motion', [[true, '켜기'], [false, '끄기']], pr.motion) + '</div></div>' +
         '<div class="panel"><h3>가게</h3>' +
@@ -532,6 +533,7 @@
       case 'an-sc': p.sc = b.dataset.v; return ui.refresh();
       case 'an-cat': return catSheet(p, b.dataset.c);
       case 'go-list-q': ui.closeSheet(); return ui.go('list', { k: b.dataset.k.length === 4 ? u.ym(u.today()) : b.dataset.k, q: b.dataset.q });
+      case 'typeface': return GC.typeface.open();
       case 'pref': { const v = b.dataset.v; S().prefs[b.dataset.k] = v === 'true' ? true : v === 'false' ? false : v; st.save(); GC.app.applyPrefs(); return ui.refresh(); }
       case 'mode': cfg().mode = b.dataset.v; st.save(); ui.toast(b.dataset.v === 'pocket' ? '용돈기입장 모양으로 바꿨어요' : '가게 장부 모양으로 바꿨어요'); return ui.refresh();
       case 'export-xlsx': return GC.tools.exportPick();

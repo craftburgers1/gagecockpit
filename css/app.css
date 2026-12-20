@@ -596,3 +596,50 @@ button.bar-r.tap:active { background: var(--bg2); }
 .pg-ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: .86rem; line-height: 1.55; color: var(--ink); }
 .pk-guide .btn { margin-top: 4px; }
 .splash + .pk-guide { margin: 0 20px 28px; }
+
+/* ── v64.11 글씨체 고르기: html[data-typeface] (글씨 크기 data-font 와 따로) ──
+   기본(base)은 위 :root 그대로(제목 명조 + 본문 프리텐다드). 다른 글씨체는 제목 · 본문 모두 그 글씨체.
+   @font-face 는 그 글씨체를 실제로 쓸 때만 받는다(기본이면 추가 요청 없음). 구글 글꼴은 js/typeface.js 가 그때 붙인다.
+   배율: 손글씨 · 둥근체는 같은 크기에서 작아 보여 html 글씨 크기에 곱한다(360px 넘침 0 확인한 값). */
+@font-face { font-family: 'SUIT'; src: url('https://cdn.jsdelivr.net/gh/sunn-us/SUIT/fonts/variable/woff2/SUIT-Variable.woff2') format('woff2-variations'), url('https://cdn.jsdelivr.net/gh/sunn-us/SUIT/fonts/variable/woff2/SUIT-Variable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'MaruBuri'; src: url('https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'MaruBuri'; src: url('https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'MaruBuri'; src: url('https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Cafe24SsurroundAir'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24SsurroundAir.woff') format('woff'); font-weight: normal; font-display: swap; }
+@font-face { font-family: 'Cafe24Ssurround'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff') format('woff'); font-weight: normal; font-display: swap; }
+html[data-typeface="pretendard"] { --serif: 'Pretendard', 'Noto Serif KR', sans-serif; }
+html[data-typeface="suit"] { --serif: 'SUIT', 'Pretendard', sans-serif; --sans: 'SUIT', 'Pretendard', sans-serif; }
+html[data-typeface="gowun-dodum"] { --serif: 'Gowun Dodum', 'Pretendard', sans-serif; --sans: 'Gowun Dodum', 'Pretendard', sans-serif; font-size: calc(var(--fs) * 1.02); }
+html[data-typeface="gowun-batang"] { --serif: 'Gowun Batang', 'Noto Serif KR', serif; --sans: 'Gowun Batang', 'Pretendard', serif; }
+html[data-typeface="maru-buri"] { --serif: 'MaruBuri', 'Noto Serif KR', serif; --sans: 'MaruBuri', 'Pretendard', serif; }
+html[data-typeface="ssurround-air"] { --serif: 'Cafe24SsurroundAir', 'Pretendard', sans-serif; --sans: 'Cafe24SsurroundAir', 'Pretendard', sans-serif; }
+html[data-typeface="ssurround"] { --serif: 'Cafe24Ssurround', 'Pretendard', sans-serif; --sans: 'Cafe24Ssurround', 'Pretendard', sans-serif; font-size: calc(var(--fs) * .96); }
+html[data-typeface="jua"] { --serif: 'Jua', 'Pretendard', sans-serif; --sans: 'Jua', 'Pretendard', sans-serif; font-size: calc(var(--fs) * 1.02); }
+html[data-typeface="gaegu"] { --serif: 'Gaegu', 'Pretendard', cursive; --sans: 'Gaegu', 'Pretendard', cursive; font-size: calc(var(--fs) * 1.14); }
+html[data-typeface="hi-melody"] { --serif: 'Hi Melody', 'Pretendard', cursive; --sans: 'Hi Melody', 'Pretendard', cursive; font-size: calc(var(--fs) * 1.16); }
+html[data-typeface="nanum-pen"] { --serif: 'Nanum Pen Script', 'Pretendard', cursive; --sans: 'Nanum Pen Script', 'Pretendard', cursive; font-size: calc(var(--fs) * 1.18); }
+html[data-typeface="yeon-sung"] { --serif: 'Yeon Sung', 'Pretendard', cursive; --sans: 'Yeon Sung', 'Pretendard', cursive; font-size: calc(var(--fs) * 1.08); }
+html[data-typeface="poor-story"] { --serif: 'Poor Story', 'Pretendard', cursive; --sans: 'Poor Story', 'Pretendard', cursive; font-size: calc(var(--fs) * 1.1); }
+html[data-typeface="dongle"] { --serif: 'Dongle', 'Pretendard', sans-serif; --sans: 'Dongle', 'Pretendard', sans-serif; font-size: calc(var(--fs) * 1.06); }
+html[data-typeface="hahmlet"] { --serif: 'Hahmlet', 'Noto Serif KR', serif; --sans: 'Hahmlet', 'Pretendard', serif; }
+html[data-typeface="bagel-fat"] { --serif: 'Bagel Fat One', 'Pretendard', sans-serif; --sans: 'Bagel Fat One', 'Pretendard', sans-serif; font-size: calc(var(--fs) * .9); }
+/* 아주 크게: 글자 폭이 넓은 글씨체는 장부 줄 이름 · 금액이 한 줄에 들어가게 조금 줄인다(실제 글꼴로 360px 확인) */
+html[data-font="xl"][data-typeface="maru-buri"] { font-size: calc(var(--fs) * .94); }
+html[data-font="xl"][data-typeface="hahmlet"], html[data-font="xl"][data-typeface="ssurround-air"], html[data-font="xl"][data-typeface="ssurround"] { font-size: calc(var(--fs) * .9); }
+html[data-font="xl"][data-typeface="gaegu"] { font-size: calc(var(--fs) * 1.07); }
+/* 굵기가 하나뿐인 글씨체: 가짜 굵게 · 기울임을 만들지 않는다(뭉개져 보임) */
+html[data-typeface="gowun-dodum"], html[data-typeface="ssurround-air"], html[data-typeface="ssurround"], html[data-typeface="jua"], html[data-typeface="hi-melody"], html[data-typeface="nanum-pen"], html[data-typeface="yeon-sung"], html[data-typeface="poor-story"], html[data-typeface="bagel-fat"] { font-synthesis: none; }
+.tf-open { width: 100%; text-align: left; color: inherit; }
+.tf-open .tf-now { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--sub); }
+.tf-open .tf-now b { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+.tf-open .ic { width: 18px; height: 18px; flex: none; color: var(--mute); }
+.tf-lead { margin: 0 0 12px; }
+.tf-list { display: grid; gap: 8px; padding-bottom: 8px; }
+.tf-row { display: grid; gap: 4px; width: 100%; min-height: 44px; padding: 12px 16px; text-align: left; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--card); color: var(--ink); }
+.tf-row[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.tf-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .86rem; }
+.tf-top b { font-weight: 600; }
+.tf-top .ic { width: 18px; height: 18px; flex: none; color: var(--gold-ink); visibility: hidden; }
+.tf-row[aria-pressed="true"] .tf-top .ic { visibility: visible; }
+.tf-ex { font-size: 1.2rem; line-height: 1.35; overflow-wrap: anywhere; }
+.tf-sub { font-size: .8rem; color: var(--sub); }
