@@ -28,7 +28,7 @@
           live: (el, f) => { el.querySelector('#hApps').innerHTML = f.apps.length ? '매출 칸이 <b>홀 · ' + esc(f.apps.join(' · ')) + ' · 포장</b>으로 나뉘어요.' : '매출은 <b>홀 · 포장</b>으로 나눠서 적어요.'; } },
         { name: '포스', q: '계산은 무엇으로 하세요?', lead: '매출을 어디서 확인하실지 알려 드릴 때 써요.', auto: true, when: (f) => !isPocket(f.industry),
           body: (f) => '<div class="pills">' + st.POS.map((p) => ui.pill('pos', p, p, f.pos)).join('') + '</div>' },
-        { name: '매달 나가는 돈', q: (f) => isPocket(f.industry) ? '매달 꼭 나가는 돈을 골라 주세요.' : '매달 꼭 나가는 돈을 골라 주세요.', lead: '고르신 것은 "고정비"로 따로 모아서 보여 드려요.',
+        { name: '매달 나가는 돈', q: (f) => isPocket(f.industry) ? '매달 꼭 나가는 돈을 골라 주세요.' : '매달 꼭 나가는 돈을 골라 주세요.', lead: (f) => isPocket(f.industry) ? '고르신 것은 "매달 나가는 돈"으로 따로 모아서 보여 드려요.' : '고르신 것은 "고정비"로 따로 모아서 보여 드려요.',
           body: (f) => { const base = baseFixed(f); const all = Array.from(new Set(base.concat(f.fixedPick))); return '<div class="pills">' + all.map((x) => ui.multi('fixedPick', x, x, f.fixedPick)).join('') + '</div><div class="iv-hint">빠진 것은 나중에 <b>항목 정리</b>에서 더할 수 있어요.</div>'; },
         },
         { name: '목표', q: (f) => isPocket(f.industry) ? '한 달에 얼마를 모으고 싶으세요?' : '한 달 매출 목표가 있으세요?', lead: '몰라도 괜찮아요. 나중에 정해도 돼요.', skip: true, skipKeys: ['goal'],
@@ -94,7 +94,7 @@
             f.type = f.newT; f.scope = f.newSc; f.category = name; f.newT = null; return '';
           }
           return f.category ? '' : '하나를 골라 주세요.'; },
-        showNext: false },
+        showNext: (f) => !!(f.newT || f.category) }, // v64.8: 「＋ 직접 적기」로 이름을 적을 때도 다음 버튼이 보이게
       { name: '얼마', q: (f) => esc(f.category) + ', 얼마예요?', lead: '숫자를 누르시면 바로 읽어 드려요.',
         body: (f) => ui.amountPad(f, 'amount'), check: (f) => f.amount > 0 ? '' : '금액을 눌러 주세요.' },
       { name: '언제', q: '언제 일이에요?', auto: (f, k, v) => v !== 'other',
@@ -103,13 +103,13 @@
         onPick: (f, k, v) => { if (v === 'today') f.date = u.today(); if (v === 'yday') f.date = u.addDays(u.today(), -1);
           if (v === 'other') { document.getElementById('otherDate').hidden = false; } },
         check: (f) => (f.when && f.date) ? '' : '날짜를 골라 주세요.' },
-      { name: '메모', q: '짧게 남길 말이 있으세요?', lead: '어디서 샀는지, 무엇을 샀는지 적어 두시면 나중에 찾기 쉬워요.', skip: true, skipKeys: ['memo'], next: (f) => f.memo ? '다음' : '없어요',
-        body: (f) => '<input class="iv-in" data-k="memo" maxlength="60" placeholder="예) 노브랜드 감자튀김 2봉" value="' + esc(f.memo) + '">' + memoChips(f) },
+      { name: '메모', q: '짧게 남길 말이 있으세요?', lead: (f) => memoHint(f, pocket).lead, skip: true, skipKeys: ['memo'], next: (f) => String(f.memo || '').trim() ? '다음' : '없어요',
+        body: (f) => '<input class="iv-in" data-k="memo" maxlength="60" placeholder="' + esc(memoHint(f, pocket).ph) + '" value="' + esc(f.memo) + '">' + memoChips(f) },
       { name: '확인', q: '이렇게 적을게요.', next: () => '장부에 적기',
         body: (f) => '<div class="receipt">' +
           r('종류', f.type === 'sales' ? L.in : L.out + (pocket ? '' : (f.scope === 'personal' ? ' · 개인' : ' · 가게')), 0) +
           r('항목', f.category, 1) + r('날짜', u.dateLabel(f.date) + (u.dateLabel(f.date).includes('월') ? '' : ' · ' + shortDate(f.date)), 3) +
-          (f.memo ? r('메모', f.memo, 4) : '') +
+          (String(f.memo || '').trim() ? r('메모', f.memo.trim(), 4) : '') +
           '<div class="r total"><span>금액</span><b>' + u.won(f.amount) + '<button type="button" data-goto="2">고치기</button></b></div></div>' +
           '<p class="muted small" style="margin-top:14px;text-align:center">' + esc(u.readWon(f.amount)) + '</p>',
         click: (e, f) => { const b = e.target.closest('[data-goto]'); if (!b) return; const want = ['무엇을', '어디서', '얼마', '언제', '메모'][+b.dataset.goto];
@@ -146,13 +146,20 @@
     const cur = f.category ? f.type + '|' + (f.type === 'sales' ? 'store' : f.scope) + '|' + f.category : '';
     const p = (t, sc, cat, sub) => ui.pill('pickcat', t + '|' + sc + '|' + cat, cat, cur, sub);
     const nw = (t, sc) => ui.pill('pickcat', 'new|' + t + '|' + sc, '＋ 직접 적기', '');
-    const box = '<div id="newCatBox" hidden style="margin-top:14px"><input class="iv-in" data-k="newcat" maxlength="20" placeholder="새 항목 이름, 예) 꽃값"></div>';
+    const box = '<div id="newCatBox" hidden style="margin-top:14px"><input class="iv-in" data-k="newcat" maxlength="20" placeholder="새 항목 이름, ' + (f.kind === 'in' ? (pocket ? '예) 세뱃돈' : '예) 단체 도시락') : '예) 꽃값') + '"></div>';
     if (f.kind === 'in') return '<div class="pills grid2">' + c.sales.map((x) => p('sales', 'store', x)).join('') + nw('sales', 'store') + '</div>' + box;
     if (pocket) return '<div class="sec-label">자주 쓰는 곳</div><div class="pills">' + c.variable.map((x) => p('variable', 'store', x)).join('') + nw('variable', 'store') + '</div>' +
       '<div class="sec-label">매달 나가는 돈</div><div class="pills">' + c.fixed.map((x) => p('fixed', 'store', x)).join('') + nw('fixed', 'store') + '</div>' + box;
     return '<div class="sec-label">가게 · 그때그때 쓰는 돈</div><div class="pills">' + c.variable.map((x) => p('variable', 'store', x)).join('') + nw('variable', 'store') + '</div>' +
       '<div class="sec-label">가게 · 매달 나가는 돈</div><div class="pills">' + c.fixed.map((x) => p('fixed', 'store', x)).join('') + nw('fixed', 'store') + '</div>' +
       '<div class="sec-label">개인 · 집 살림</div><div class="pills">' + c.personal.map((x) => p('variable', 'personal', x)).join('') + nw('variable', 'personal') + '</div>' + box;
+  }
+  // v64.8 메모 안내 · 예시는 들어온 돈/나간 돈 · 가게/용돈기입장에 맞게
+  function memoHint(f, pocket) {
+    if (f.kind === 'in') return pocket ? { lead: '어디서 받은 돈인지 적어 두면 나중에 찾기 쉬워요.', ph: '예) 할아버지 용돈, 심부름값' }
+      : { lead: '어디서 들어온 매출인지, 메모할 내용이 있으면 적어 두세요.', ph: '예) 홀 단체 주문, 배달 특이사항' };
+    return pocket ? { lead: '어디에 썼는지 적어 두시면 나중에 찾기 쉬워요.', ph: '예) 편의점 간식, 문구점' }
+      : { lead: '어디서 샀는지, 무엇을 샀는지 적어 두시면 나중에 찾기 쉬워요.', ph: '예) 노브랜드 감자튀김 2봉' };
   }
   function memoChips(f) {
     const ms = Array.from(new Set(st.S.ledger.filter((e) => e.category === f.category && e.memo).sort((a, b) => b.date.localeCompare(a.date)).map((e) => e.memo))).slice(0, 4);
@@ -219,17 +226,18 @@
   function fixedAll(month) {
     const k = month || u.ym(u.today());
     const due = st.fixedDue(k);
-    if (!due.length) { const had = st.S.ledger.some((e) => e.type === 'fixed' && e.date.startsWith(u.prevYm(k))); ui.toast(had ? u.monthLabel(k) + ' 고정비는 다 적혀 있어요' : u.monthLabel(u.prevYm(k)) + '에 적힌 고정비가 없어서 불러올 것이 없어요'); return; }
+    const W = st.S.config.mode === 'pocket' ? '매달 나가는 돈' : '고정비'; // v64.8 용돈기입장에서는 「매달 나가는 돈」
+    if (!due.length) { const had = st.S.ledger.some((e) => e.type === 'fixed' && e.date.startsWith(u.prevYm(k))); ui.toast(had ? u.monthLabel(k) + ' ' + u.josa(W, '은', '는') + ' 다 적혀 있어요' : u.monthLabel(u.prevYm(k)) + '에 적힌 ' + u.josa(W, '이', '가') + ' 없어서 불러올 것이 없어요'); return; }
     const f = { pick: due.map((d) => d.from) };
-    ui.ask({ name: '고정비', form: f, keep: ['pick'], noAsk: true, steps: [
-      { name: '고르기', q: '지난달처럼 적을까요?', lead: u.monthLabel(u.prevYm(k)) + '에 적으신 고정비예요. 적을 것만 남겨 주세요.', next: () => '이대로 적기',
+    ui.ask({ name: W, form: f, keep: ['pick'], noAsk: true, steps: [
+      { name: '고르기', q: '지난달처럼 적을까요?', lead: u.monthLabel(u.prevYm(k)) + '에 적으신 ' + u.josa(W, '이에요', '예요') + '. 적을 것만 남겨 주세요.', next: () => '이대로 적기',
         body: (f) => '<div class="pills col">' + due.map((d) => '<button type="button" class="pill" data-multi="pick" data-val="' + esc(d.from) + '" aria-pressed="' + f.pick.includes(d.from) + '"><span>' + esc(d.category) + ' · ' + u.won(d.amount) + '</span><small>' + esc((d.scope === 'personal' ? '개인 · ' : '') + (d.memo ? d.memo + ' · ' : '') + u.dateLabel(d.date) + (d.date > u.today() ? ' 예정' : '')) + '</small></button>').join('') + '</div>' +
           '<div class="iv-hint">금액이 달라졌으면 적은 뒤 <b>장부 내역</b>에서 고치시면 돼요.</div>',
         check: (f) => f.pick.length ? '' : '하나 이상 남겨 주세요.' }
     ], finish: (f) => {
       const picked = due.filter((d) => f.pick.includes(d.from));
       picked.forEach((d) => st.add({ type: 'fixed', scope: d.scope, date: d.date, category: d.category, amount: d.amount, memo: d.memo || '', copiedFromMonth: u.prevYm(k) }));
-      ui.toast('고정비 ' + picked.length + '건을 적었어요'); ui.refresh();
+      ui.toast(W + ' ' + picked.length + '건을 적었어요'); ui.refresh();
     } });
   }
 

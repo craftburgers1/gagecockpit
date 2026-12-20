@@ -177,10 +177,7 @@
     $('#ivBar').style.width = ((F.i + 1) / list.length * 100) + '%';
     $('#ivBack').style.visibility = F.i > 0 ? 'visible' : 'hidden';
     $('#ivSkip').hidden = !st.skip; $('#ivSkip').textContent = typeof st.skip === 'string' ? st.skip : '나중에';
-    const last = F.i === list.length - 1;
-    const nx = $('#ivNext');
-    nx.textContent = st.next ? st.next(f) : last ? (F.last || '마치기') : '다음';
-    nx.hidden = (st.showNext === false || (st.auto === true && !st.showNext)) && !(st.check && !st.check(f));
+    ivNav(true);
     $('#ivErr').textContent = '';
     const body = $('#ivStep');
     const q = typeof st.q === 'function' ? st.q(f) : st.q;
@@ -193,6 +190,14 @@
     const first = body.querySelector('input.iv-in:not([type=date]),textarea.iv-in');
     if (first && !('ontouchstart' in window)) setTimeout(() => first.focus({ preventScroll: true }), 120);
     $('#ivScroll').scrollTop = 0;
+  }
+  // 다음 버튼 글자 · 보이기 — 그릴 때뿐 아니라 입력 · 고르기마다 다시 계산(인터뷰 공통).
+  // check() 는 새 항목을 저장하는 등 부작용이 있어 그릴 때만 부르고, 입력 중에는 next · showNext(함수)만 다시 본다.
+  function ivNav(render) {
+    if (!F) return; const list = steps(); const st = list[F.i]; if (!st) return; const f = F.form; const nx = $('#ivNext');
+    nx.textContent = st.next ? st.next(f) : F.i === list.length - 1 ? (F.last || '마치기') : '다음';
+    if (typeof st.showNext === 'function') nx.hidden = !st.showNext(f);
+    else if (render) nx.hidden = (st.showNext === false || (st.auto === true && !st.showNext)) && !(st.check && !st.check(f));
   }
   function ivNext(skip) {
     const list = steps(); const st = list[F.i]; const f = F.form;
@@ -222,13 +227,17 @@
     $('#ivClose').onclick = ivClose;
     $('#ivNext').onclick = () => ivNext(false);
     $('#ivSkip').onclick = () => ivNext(true);
-    iv.addEventListener('input', (e) => {
+    const onField = (e) => {
       if (!F) return; const k = e.target.dataset.k; if (!k) return;
       let v = e.target.value;
       if (e.target.dataset.num != null) { const n = +v.replace(/\D/g, '') || 0; e.target.value = n ? n.toLocaleString('ko-KR') : ''; v = n; }
+      if (F.form[k] === v) { ivNav(false); return; }
       F.form[k] = v; $('#ivErr').textContent = '';
       const st = steps()[F.i]; if (st.live) st.live($('#ivStep'), F.form);
-    });
+      ivNav(false);
+    };
+    // 한글 조합 중에도 버튼 글자가 바로 따라오게: input 말고 조합 · change 때도 같은 처리
+    ['input', 'change', 'compositionstart', 'compositionupdate', 'compositionend'].forEach((t) => iv.addEventListener(t, onField));
     iv.addEventListener('click', (e) => {
       if (!F) return;
       const st = steps()[F.i];
@@ -240,6 +249,7 @@
         $('#ivErr').textContent = '';
         if (st.onPick) st.onPick(F.form, p.dataset.pick, val);
         if (st.live) st.live($('#ivStep'), F.form);
+        ivNav(false);
         if (st.auto && (st.auto === true || st.auto(F.form, p.dataset.pick, val))) { const at = F.i; setTimeout(() => { if (F && F.i === at) ivNext(false); }, 260); }
         return;
       }
@@ -249,9 +259,9 @@
         const i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v);
         m.setAttribute('aria-pressed', String(i < 0));
         if (st.live) st.live($('#ivStep'), F.form);
-        return;
+        ivNav(false); return;
       }
-      if (st.click) st.click(e, F.form);
+      if (st.click) { st.click(e, F.form); ivNav(false); }
     });
     iv.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && e.target.matches('input.iv-in')) { e.preventDefault(); ivNext(false); }

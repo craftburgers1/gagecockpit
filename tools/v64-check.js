@@ -577,6 +577,53 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       ok('soloStickers.js 시트 공통(sheet())에 dragClose · 닫을 때 s.close()', /dragClose\(s\);/.test(SK) && /setTimeout\(function \(\) \{ s\.close\(\); reset\(\); \}, 200\)/.test(SK));
       await c.close();
     }
+    // ── 22) v64.8 메모 5/6 안내·예시 분기 · 「다음」/「없어요」 버튼이 입력을 바로 따라옴 ──
+    {
+      const ivState = () => p.evaluate(() => ({ name: document.getElementById('ivName').textContent, lead: (document.querySelector('#ivStep .iv-lead') || {}).textContent || '',
+        ph: (document.querySelector('#ivStep input[data-k="memo"]') || {}).placeholder || '', next: document.getElementById('ivNext').textContent, hidden: document.getElementById('ivNext').hidden }));
+      const toMemo = async (pre) => { await p.evaluate((pr) => { GC.flows.write(pr); GC.ui.ivGoName('메모'); }, pre); await sleep(500); return ivState(); };
+      const closeIv = async () => { await p.click('#ivClose'); await sleep(300); if (await p.$('.sh-wrap:not(.closing) [data-cf="1"]')) { await p.click('.sh-wrap:not(.closing) [data-cf="1"]'); } await sleep(400); };
+      const memo = '#ivStep input[data-k="memo"]';
+      // 용돈기입장
+      c = await ctx(); p = await c.newPage(); watch(p, 'v648-pocket');
+      await p.goto(BASE + 'app.html?mode=pocket&start=1', { waitUntil: 'domcontentloaded' }); await p.waitForSelector('.splash [data-act="demo"]', { timeout: 8000 }); await p.click('[data-act="demo"]');
+      await p.waitForSelector('h1.hello', { timeout: 5000 }); await sleep(800);
+      const pin = await toMemo({ type: 'sales', category: '용돈', amount: 30000, date: await p.evaluate(() => GC.u.today()) });
+      await shot(p, '22-pocket-in-memo');
+      ok('용돈 「들어온 돈」 메모: 「어디서 받은 돈인지…」 · 「예) 할아버지 용돈, 심부름값」 · 빈 칸은 「없어요」', pin.name === '메모' && pin.lead === '어디서 받은 돈인지 적어 두면 나중에 찾기 쉬워요.' && pin.ph === '예) 할아버지 용돈, 심부름값' && pin.next === '없어요', pin);
+      await p.fill(memo, '할아버지용돈'); const t1 = (await ivState()).next;
+      await p.fill(memo, ''); const t2 = (await ivState()).next;
+      await p.fill(memo, '   '); const t3 = (await ivState()).next;
+      await p.fill(memo, ''); await p.focus(memo); const cdp = await c.newCDPSession(p); let ime = 'cdp';
+      try { await cdp.send('Input.imeSetComposition', { text: '할', selectionStart: 1, selectionEnd: 1 }); } catch (e) { ime = 'none'; }
+      await sleep(100); const t4 = (await ivState()).next;
+      try { await cdp.send('Input.insertText', { text: '할' }); } catch (e) { /* 없음 */ } await sleep(100); const t5 = (await ivState()).next;
+      await p.fill(memo, '할아버지 용돈'); await p.click('#ivBack'); await sleep(400); await p.click('#ivNext'); await sleep(500); const back = await ivState();
+      await p.fill(memo, '   '); await p.click('#ivNext'); await sleep(500); const conf = await p.evaluate(() => document.getElementById('ivStep').textContent);
+      ok('입력→「다음」 · 지우면/공백만→「없어요」 · 한글 조합 중·조합 끝→「다음」 · 뒤로 갔다 와도 「다음」 · 공백 메모는 확인 화면에 안 남음', t1 === '다음' && t2 === '없어요' && t3 === '없어요' && t4 === '다음' && t5 === '다음' && back.name === '메모' && back.next === '다음' && !/메모/.test(conf.replace('이렇게 적을게요.', '')), { t1, t2, t3, ime, t4, t5, back, conf: conf.slice(0, 80) });
+      await closeIv();
+      const pout = await toMemo({ type: 'variable', scope: 'store', category: '간식', amount: 3000, date: await p.evaluate(() => GC.u.today()) });
+      ok('용돈 「나간 돈」 메모: 「어디에 썼는지…」 · 「예) 편의점 간식, 문구점」', pout.lead === '어디에 썼는지 적어 두시면 나중에 찾기 쉬워요.' && pout.ph === '예) 편의점 간식, 문구점', pout);
+      await closeIv();
+      await p.evaluate(() => GC.flows.write({ kind: 'in' })); await sleep(500);
+      const nw0 = await ivState(); await p.click('#ivStep [data-val="new|sales|store"]'); await sleep(300); const nw1 = await ivState();
+      const php = await p.evaluate(() => document.querySelector('#newCatBox input').placeholder);
+      await p.fill('#newCatBox input', '세뱃돈'); await p.click('#ivNext'); await sleep(500); const nw2 = await ivState();
+      ok('「＋ 직접 적기」: 고르기 전엔 다음 버튼 없음 → 고르면 「다음」 보임 → 이름 적고 누르면 다음 칸(얼마) · 들어온 돈 예시는 「예) 세뱃돈」', nw0.hidden && !nw1.hidden && nw1.next === '다음' && nw2.name === '얼마' && /세뱃돈/.test(php), { nw0, nw1, nw2, php });
+      await c.close();
+      // 가게(매장)
+      ({ c, p } = await demoPage());
+      const sin = await toMemo({ type: 'sales', category: '홀 매출', amount: 100000, date: await p.evaluate(() => GC.u.today()) });
+      ok('가게 매출 메모: 「어디서 들어온 매출인지…」 · 「예) 홀 단체 주문, 배달 특이사항」', sin.lead === '어디서 들어온 매출인지, 메모할 내용이 있으면 적어 두세요.' && sin.ph === '예) 홀 단체 주문, 배달 특이사항' && sin.next === '없어요', sin);
+      await closeIv();
+      const withMemo = await p.evaluate(() => { const e = GC.store.S.ledger.find((x) => x.type !== 'sales' && x.memo); return e && { type: e.type, scope: e.scope, category: e.category, amount: e.amount, date: GC.u.today() }; });
+      const sout = await toMemo(withMemo);
+      ok('가게 지출 메모: 예전 문구·예시 그대로', sout.lead === '어디서 샀는지, 무엇을 샀는지 적어 두시면 나중에 찾기 쉬워요.' && sout.ph === '예) 노브랜드 감자튀김 2봉', sout);
+      await p.click('#ivStep [data-memo]'); await sleep(200); const chip = await ivState();
+      ok('전에 쓰신 메모 칩을 누르면 바로 「다음」', chip.next === '다음', chip);
+      await closeIv();
+      await c.close();
+    }
 //__MORE__
   } catch (e) { ok('예외 없음', false, e.stack); }
   ok('콘솔 오류 0', errors.length === 0, errors);

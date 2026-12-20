@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://craftburgers1.github.io/gagecockpit/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.8 — 메모 안내 · 예시를 들어온 돈/나간 돈 · 가게/용돈에 맞게 · 인터뷰 「다음」 버튼 글자를 입력마다 다시 계산 · 셸 파일 목록 변화 없음
 // v64.7 — 스티커 고르기 · 스티커 샵 창(soloStickers.js)도 손잡이 · 맨 위에서 아래로 끌어 닫기 · 셸 파일 목록 변화 없음
 // v64.6 — 모든 시트(ui.sheet) 우측 상단 × 기본 · 자동 내역 시트 줄 점검 · 셸 파일 목록 변화 없음
 // v64.5 — 매출 줄 클래스 충돌(.in) 수정 · AI 배지 inline · 홈 「직원관리」 칩 · 시트 아래로 끌어 닫기 · 「다른 일 보기」 × · 기본 테마 밝게 고정 · 셸 파일 목록 변화 없음
@@ -18,7 +19,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.7';
+const VERSION = 'v64.8';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
