@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://craftburgers1.github.io/gagecockpit/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.17 — 지역(6개 권역) 인터뷰 · 설정 → [판단 기준] 지역 참고 · 사장님 인건비 빼기 전/뺀 뒤 기준 · 홈 「📷 영수증 사진으로 넣기」
 // v64.16 — 영수증 사진: 지금 바로 찍기(후면 카메라 capture=environment) / 앨범에서 고르기 두 갈래 · 영수증 붙이기도 같은 선택
 // v64.15 보완 — ?mode=pocket 랜딩 분기: index.html 이 용돈기입장 전용 인트로(#pocketIntro)를 보여 줌(셸 index.html 다시 받게)
 // v64.15 — 랜딩(index.html) 첫 카드 「이 시대 자영업자가 꼭 알아야 하는 것,」 제목을 크게 · 진하게(굵은 명조 19px)
@@ -29,7 +30,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.16';
+const VERSION = 'v64.17';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',

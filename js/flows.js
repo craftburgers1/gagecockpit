@@ -8,12 +8,12 @@
   function setup(opt) {
     opt = opt || {};
     const old = st.S.config || {};
-    const f = { name: old.name || '', industry: old.industryKey || '', apps: (old.apps || []).slice(), pos: old.pos || '', fixedPick: (old.fixed || []).slice(), goal: old.goal || 0 };
+    const f = { name: old.name || '', industry: old.industryKey || '', apps: (old.apps || []).slice(), pos: old.pos || '', fixedPick: (old.fixed || []).slice(), goal: old.goal || 0, region: old.region || '', ownerPay: old.ownerPay || '' };
     // v64.12 고른 고정비마다 금액 한 칸(나중에 가능): 고를 수 있는 모든 이름에 스텝을 미리 만들고 고른 것만 보여 줌
     const FA = Array.from(new Set(st.BASE_FIXED.concat(...st.INDUSTRIES.map((x) => x.f || []), old.fixed || [])));
     FA.forEach((x, i) => { f['fa' + i] = (old.fixedAmt || {})[x] || 0; });
     ui.ask({
-      name: opt.edit ? '가게 정보 바꾸기' : '가게 준비', form: f, last: opt.edit ? '바꾸기' : '준비 끝내기', keep: ['apps', 'fixedPick', 'goal'],
+      name: opt.edit ? '가게 정보 바꾸기' : '가게 준비', form: f, last: opt.edit ? '바꾸기' : '준비 끝내기', keep: ['apps', 'fixedPick', 'goal', 'region', 'ownerPay'],
       steps: [
         { name: '글씨 크기', when: () => !opt.edit, q: '글씨는 이 정도면<br>잘 보이세요?', lead: '고르시는 대로 바로 바뀌어요. 나중에 설정에서 바꿀 수 있어요.',
           body: (f) => '<div class="pills col">' + [['m', '보통', '지금 이 글씨 그대로'], ['l', '크게', '조금 더 크게'], ['xl', '아주 크게', '돋보기 없이도 편하게']].map(([v, n, sub]) => ui.pill('font', v, n, st.S.prefs.font || 'm', sub)).join('') + '</div>',
@@ -31,6 +31,11 @@
           live: (el, f) => { el.querySelector('#hApps').innerHTML = f.apps.length ? '매출 칸이 <b>홀 · ' + esc(f.apps.join(' · ')) + ' · 포장</b>으로 나뉘어요.' : '매출은 <b>홀 · 포장</b>으로 나눠서 적어요.'; } },
         { name: '포스', q: '계산은 무엇으로 하세요?', lead: '매출을 어디서 확인하실지 알려 드릴 때 써요.', auto: true, when: (f) => !isPocket(f.industry),
           body: (f) => '<div class="pills">' + st.POS.map((p) => ui.pill('pos', p, p, f.pos)).join('') + '</div>' },
+        // v64.17 지역 → [판단 기준] 지역 참고(권역별 외식업 전체) · 사장님 급여를 적는지 → 이익률 견줄 기준. 바꾸기에서 「나중에」는 저장된 값을 그대로 둠
+        { name: '지역', q: '가게가 어느 지역에 있나요?', lead: '고르시면 그 지역 평균 기준을 함께 보여 드려요.', auto: true, skip: true, skipKeys: opt.edit ? [] : ['region'], when: (f) => !isPocket(f.industry),
+          body: (f) => '<div class="pills grid2">' + GC.bench.REGIONS.map((r) => ui.pill('region', r.key, r.name, f.region, r.sub)).join('') + '</div>' },
+        { name: '사장님 급여', q: '사장님 급여(내 인건비)를 장부에 적으세요?', lead: '적는지에 따라 이익률을 견줄 기준이 달라져요.', auto: true, skip: true, skipKeys: opt.edit ? [] : ['ownerPay'], when: (f) => !isPocket(f.industry),
+          body: (f) => '<div class="pills col">' + [['exclude', '안 적어요', '남은 돈이 사장님 몫이에요'], ['include', '지출로 적어요', '사장님 급여를 빼고 남는 돈을 봐요']].map(([v, n, sub]) => ui.pill('ownerPay', v, n, f.ownerPay, sub)).join('') + '</div>' },
         { name: '매달 나가는 돈', q: (f) => isPocket(f.industry) ? '매달 꼭 나가는 돈을 골라 주세요.' : '매달 꼭 나가는 돈을 골라 주세요.', lead: (f) => isPocket(f.industry) ? '고르신 것은 "매달 나가는 돈"으로 따로 모아서 보여 드려요.' : '고르신 것은 "고정비"로 따로 모아서 보여 드려요.',
           body: (f) => { const base = baseFixed(f); const all = Array.from(new Set(base.concat(f.fixedPick))); return '<div class="pills">' + all.map((x) => ui.multi('fixedPick', x, x, f.fixedPick)).join('') + '</div><div class="iv-hint">빠진 것은 나중에 <b>항목 정리</b>에서 더할 수 있어요.</div>'; },
         },
@@ -43,7 +48,8 @@
             return '<div class="receipt">' +
               row('가게 이름', f.name, '가게 이름') + row('업종', ind.n || '', '어떤 가게') +
               (!isPocket(f.industry) && f.industry !== 'general' ? row('배달앱', f.apps.join(', ') || '없음', '배달앱') : '') +
-              (!isPocket(f.industry) ? row('포스', f.pos || '정하지 않음', '포스') : '') +
+              (!isPocket(f.industry) ? row('포스', f.pos || '정하지 않음', '포스') + row('지역', (GC.bench.regionOf(f.region) || {}).name || '나중에', '지역') +
+                row('사장님 급여', f.ownerPay === 'include' ? '지출로 적어요' : f.ownerPay === 'exclude' ? '안 적어요' : '나중에', '사장님 급여') : '') +
               row('매달 나가는 돈', (f.fixedPick.length ? f.fixedPick.length + '가지' : '없음'), '매달 나가는 돈') +
               row(isPocket(f.industry) ? '모을 돈' : '매출 목표', f.goal ? u.man(f.goal) : '나중에', '목표') +
               row(isPocket(f.industry) ? '들어온 돈 칸' : '매출 칸', t.sales.join(', '), '') + '</div>'; },
@@ -53,7 +59,7 @@
         const t = st.templateFor(f.industry, f.apps);
         const keepVar = old.variable && old.industryKey === f.industry ? old.variable : t.variable;
         const keepSales = old.sales && old.industryKey === f.industry && sameApps(old.apps, f.apps) ? old.sales : t.sales;
-        const cfg = Object.assign({}, old, t, { name: f.name.trim(), apps: f.apps, pos: f.pos, fixed: f.fixedPick.length ? f.fixedPick : t.fixed, goal: f.goal || 0, variable: keepVar, sales: keepSales, personal: old.personal || t.personal });
+        const cfg = Object.assign({}, old, t, { name: f.name.trim(), apps: f.apps, pos: f.pos, fixed: f.fixedPick.length ? f.fixedPick : t.fixed, goal: f.goal || 0, variable: keepVar, sales: keepSales, personal: old.personal || t.personal, region: f.region || '', ownerPay: f.ownerPay || '' });
         const fa = {}; FA.forEach((x, i) => { if (f.fixedPick.includes(x) && f['fa' + i] > 0) fa[x] = Math.round(f['fa' + i]); });
         if (Object.keys(fa).length) cfg.fixedAmt = fa; else delete cfg.fixedAmt;
         st.S.config = cfg; st.S.setup = true; st.S.setupAt = u.today(); st.S.demo = false; st.save();

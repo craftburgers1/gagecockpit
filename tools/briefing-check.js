@@ -38,7 +38,24 @@ function unit() {
     r.mode === 'ledger' && r.basis === '비율은 11월 장부 기준' && r.lines.length === 6 && by.sales.text === '이번 달은 매출이 잘 나오고 있어요' && by.sales.value === '72%' && /목표 2,500만 원 · 지난달 같은 날보다 13% 많아요/.test(by.sales.note) &&
     by.food.value === '32.5%' && by.food.text === '식자재비 비율은 적정 수준이에요' && by.food.note === '기준 44.6%보다 낮아요' &&
     by.rent.value === '10.4%' && by.rent.text === '월세가 매출에 비해 높아요' && by.rent.note === '적정 7.7% · 월 185만 원 · 관리비·공과 포함 11.8%' &&
-    by.labor.value === '12.5%' && by.delivery && by.delivery.text === '배달 수수료·배달비 비중이 높아요' && by.delivery.value === '5.4%' && by.delivery.note === '배달 매출의 10.8% · 평균 2.2%(배달 비중 41.5% 기준)' && by.profit.value === '37.8%' && by.profit.note === '사장님 급여 포함 평균 23.6%' && !r.hint, r);
+    by.labor.value === '12.5%' && by.delivery && by.delivery.text === '배달 수수료·배달비 비중이 높아요' && by.delivery.value === '5.4%' && by.delivery.note === '배달 매출의 10.8% · 평균 2.2%(배달 비중 41.5% 기준)' && by.profit.value === '37.8%' && by.profit.note === '사장님 인건비 빼기 전 기준 · 평균 23.6%(사장님 몫 포함)' && r.ownerPay === 'exclude' && !r.hint, r);
+  // v64.17 사장님 인건비 기준: 기본(빼기 전) · include(뺀 뒤 순수 영업이익률) · 장부의 '사장님 급여' 자동 감지 · 직원 인건비에서 사장님 급여 제외
+  const ri = B.diagnose(Object.assign({}, cfg, { ownerPay: 'include' }), L, T), pi = ri.lines.find((x) => x.k === 'profit');
+  ok('v64.17 ownerPay include → 「사장님 인건비 뺀 뒤 순수 영업이익률 기준 · 평균 7.3%」 · 37.8% > 7.3% 많아요', ri.ownerPay === 'include' && pi.note === '사장님 인건비 뺀 뒤 순수 영업이익률 기준 · 평균 7.3%' && pi.text === '내 손에 남은 돈은 평균보다 많아요', pi);
+  const L2 = L.concat([{ date: '2026-11-25', type: 'fixed', category: '사장님 급여', amount: 3000000, scope: 'store' }]);
+  const ra = B.diagnose(cfg, L2, T), ba = {}; ra.lines.forEach((x) => { ba[x.k] = x; });
+  const oi = B.ownerPayInfo(cfg, L2), oe = B.ownerPayInfo(Object.assign({}, cfg, { ownerPay: 'exclude' }), L2);
+  ok('v64.17 장부에 「사장님 급여」 → 자동 감지 include · 직원 인건비 12.5% 그대로(사장님 급여 제외) · 남은 돈 25.3% · 평균 7.3% · 명시 exclude 면 detected 로 드러냄',
+    oi.mode === 'include' && oi.how === 'auto' && oi.detected && oi.cats.join() === '사장님 급여' && ra.ownerPay === 'include' && ba.labor.value === '12.5%' && ba.profit.value === '25.3%' && ba.profit.note === '사장님 인건비 뺀 뒤 순수 영업이익률 기준 · 평균 7.3%' &&
+    oe.mode === 'exclude' && oe.how === 'set' && oe.detected && B.ownerPayInfo({}, L).mode === 'exclude' && B.ownerPayInfo({}, L).how === 'auto' && !B.ownerPayInfo({}, L).detected &&
+    ['대표자 급여', '사장 월급', '점주 급여', '오너 급여', '내 월급', '사장님 인건비'].every((x) => B.OWNER_RE.test(x)) && !B.OWNER_RE.test('인건비') && !B.OWNER_RE.test('알바 급여'), { oi, oe, labor: ba.labor, profit: ba.profit });
+  ok('v64.17 홈 이익률 기준 한 줄(업종 · 기준별)', B.ownerLine(cfg, L) === '이익률은 사장님 인건비 빼기 전 기준(사장님 몫 포함)이에요 · 평균 23.6%' && B.ownerLine(Object.assign({}, cfg, { ownerPay: 'include' }), L) === '이익률은 사장님 인건비 뺀 뒤 순수 영업이익률 기준이에요 · 평균 7.3%' &&
+    B.ownerLine({ industryKey: 'general' }, []) === '이익률은 사장님 인건비 빼기 전 기준(사장님 몫 포함)이에요', [B.ownerLine(cfg, L), B.ownerLine({ industryKey: 'general' }, [])]);
+  const RG = B.REGIONS.map((x) => [x.key, x.name, x.sub, x.food, x.emp, x.family, x.owner, x.rent, x.tax, x.etc, x.op, x.n, x.avg].join('/'));
+  ok('v64.17 권역 6개(KOSIS DT_114054_028 지역별) 원표 그대로 · regionLabel', RG.join('|') === ['seoul/서울권/서울/39.3/14.7/3.8/13.7/8.5/6.6/6.5/7/491/31063', 'metro/수도권/인천 · 경기/37.8/13.3/4/13.5/9.3/6.5/7.1/8.4/595/24420',
+    'chungcheong/충청권/대전 · 세종 · 충북 · 충남/36/16.9/1.7/15.2/8.2/7.3/6.7/8/581/23307', 'honam/호남권/광주 · 전북 · 전남 · 제주/45.8/16.1/1.7/9.8/6.9/5.7/2.6/11.3/467/21710',
+    'gyeongnam/경남권/부산 · 울산 · 경남/45.3/13/3/12.7/7.2/4.8/6/8/611/26990', 'gyeongbuk/경북권/대구 · 강원 · 경북/39.2/12/6.3/14.8/5.2/4.4/7.1/11/393/26444'].join('|') &&
+    B.regionLabel('chungcheong') === '충청권(대전 · 세종 · 충북 · 충남)' && B.regionLabel('') === '' && B.regionOf('x') === null, RG);
   ok('엔진: 지난달 원가율 기준 예상 실질 이익률 41.9%(추정)', B.estMargin(cfg, L, T) === 41.9, B.estMargin(cfg, L, T));
   const s1 = B.diagnose({ industryKey: 'cafe', industryName: '카페 · 디저트', goal: 20000000, fixedAmt: { 월세: 1500000, 관리비: 200000 } }, [], T);
   ok('엔진 setup(카페 · 목표 2천만 · 월세 150만): 「월세가 평소 매출에 비해 조금…」 아님 → 7.5% 적정 · 고정비 8.5% · 카페·디저트 평균 식자재비 39.1%(커피 전문점 기준) · 안내 한 줄',
@@ -113,19 +130,61 @@ function unit() {
     const est = await p.evaluate(() => { const v = GC.bench.estMargin(GC.store.S.config, GC.store.actual(GC.store.S.ledger), GC.u.today()); const e = document.querySelector('.brief .mctx-e'); return { v, t: e && e.textContent }; });
     ok('지난달이 있는 견본: 「지난달 원가율 기준 예상 실질 이익률 약 ○○%」 보조 줄(추정치 안내와 함께)', est.v == null ? !est.t : est.t === '지난달 원가율 기준 예상 실질 이익률 약 ' + est.v + '%' && mc.some((x) => /추정치/.test(x)), est);
     for (const f of ['m', 'xl']) { await p.evaluate((f) => { document.documentElement.dataset.font = f; }, f); await sleep(200); ok('견본 홈 360px 넘침 0 (' + f + ')', (await over(p)) <= 0); }
+    // v64.17 홈: 이익률 기준 한 줄 · 적기 바로 아래 「📷 영수증 사진으로 넣기」 → v64.16 소스 선택 시트
+    const hm = await p.evaluate(() => { const o = document.querySelector('.brief .mctx-w > .mctx-o'); const q = document.querySelector('.scr .qform'), nb = q && q.nextElementSibling, w = document.querySelector('.scr .choices [data-act="write"]');
+      return { line: o && o.textContent, first: !!o && o.parentElement.firstElementChild === o, next: nb && nb.className, txt: nb && nb.textContent, act: nb && nb.dataset.act, before: !!(nb && w && (nb.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING)),
+        inChoices: !!(nb && nb.closest('.choices')), h: nb && Math.round(nb.getBoundingClientRect().height), w: nb && Math.round(nb.getBoundingClientRect().width), qw: q && Math.round(q.getBoundingClientRect().width) }; });
+    ok('v64.17 홈 이익률 아래 맨 앞 「이익률은 사장님 인건비 빼기 전 기준(사장님 몫 포함)이에요 · 평균 23.6%」', hm.line === '이익률은 사장님 인건비 빼기 전 기준(사장님 몫 포함)이에요 · 평균 23.6%' && hm.first, hm);
+    ok('v64.17 홈 qform 바로 다음 「📷 영수증 사진으로 넣기」(data-act in-photo · .choices 밖 · 「하나씩 물어보며 적기」 앞 · 높이 ≥ 44 · 가로 꽉)', /\bqr-photo\b/.test(hm.next) && hm.txt === '📷 영수증 사진으로 넣기' && hm.act === 'in-photo' && !hm.inChoices && hm.before && hm.h >= 44 && hm.w === hm.qw, hm);
+    await p.click('.scr .qr-photo'); await sleep(500);
+    const ps = await p.$$eval('.sh-wrap:not(.closing) [data-ps] .ct b', (bs) => bs.map((b) => b.textContent));
+    ok('v64.17 「📷 영수증 사진으로 넣기」 탭 → 「📷 지금 바로 찍기」·「🖼️ 앨범에서 고르기」 소스 시트', ps.join('|') === '📷 지금 바로 찍기|🖼️ 앨범에서 고르기', ps);
+    await p.evaluate(() => GC.ui.closeSheet()); await sleep(400);
+    for (const th of ['dark', 'light']) for (const f of ['m', 'xl']) { await p.evaluate(([th, f]) => { GC.store.S.prefs.theme = th; GC.app.applyPrefs(); document.documentElement.dataset.font = f; }, [th, f]); await sleep(250); ok('v64.17 홈 360px 넘침 0 (' + th + ' · ' + f + ')', (await over(p)) <= 0); }
     await p.evaluate(() => { document.documentElement.dataset.font = 'm'; }); await shot(p, 'brief-home-demo');
     // ── 2) [판단 기준] 창 ──
     await p.click('.brief .diag [data-act="bench"]'); await sleep(500);
     const sh = await p.evaluate(() => { const el = document.querySelector('.sh-wrap:not(.closing)'); if (!el) return null; const t = el.textContent;
       return { title: el.querySelector('.sh-head h2').textContent, rows: el.querySelectorAll('.bn-tr:not(.bn-th)').length, me: Array.from(el.querySelectorAll('.bn-tr.me')).map((x) => x.firstElementChild.textContent), meCard: (el.querySelector('.bn-me .eyebrow') || {}).textContent,
         kosis: !!el.querySelector('a[href="https://kosis.kr/statHtml/statHtml.do?orgId=114&tblId=DT_114054_028"]'), mafra: !!el.querySelector('a[href^="https://www.mafra.go.kr/"]'), krei: !!el.querySelector('a[href="https://www.krei.re.kr/foodInfo/page/352"]'),
-        src: ['국가승인통계 제114054호', '2024년 실적', '공정거래위원회', '서비스업조사', '소상공인 실태조사', '참고값', '3~4월', '±2%p', '충청권', '음식점이 아닌 업종'].filter((x) => !t.includes(x)) }; });
+        src: ['국가승인통계 제114054호', '2024년 실적', '공정거래위원회', '서비스업조사', '소상공인 실태조사', '참고값', '3~4월', '±2%p', '음식점이 아닌 업종', 'DT_114054_028 지역별'].filter((x) => !t.includes(x)) }; });
     ok('[판단 기준] 창: 제목 · 내 업종(양식 · 버거 → 피자·햄버거·샌드위치) 강조 카드 · 표 17줄(전체 + 16개 업종) 중 내 업종 강조 · 판단 방법 · 비외식업 · 출처 3곳 링크 · 다른 기관에 항목별 기준이 없는 이유',
       sh && sh.title === '판단 기준' && sh.rows === 17 && sh.me.join() === '피자·햄버거·샌드위치' && /양식 · 버거 → 피자·햄버거·샌드위치 기준/.test(sh.meCard) && sh.kosis && sh.mafra && sh.krei && !sh.src.length, sh);
     for (const f of ['m', 'xl']) { await p.evaluate((f) => { document.documentElement.dataset.font = f; }, f); await sleep(200); ok('[판단 기준] 창 360px 넘침 0 (' + f + ')', (await over(p)) <= 0); }
+    // v64.17 지역 참고: 지역 없음 = 전국 평균 → 충청권 → 호남권 · 지금 우리 가게 기준(사장님 인건비) 카드
+    const rgv = () => p.evaluate(() => { const el = document.querySelector('.sh-wrap:not(.closing) .bn-rg'); const o = document.querySelector('.sh-wrap:not(.closing) .bn-own'); return el && { h: el.querySelector('h3').textContent, v: Array.from(el.querySelectorAll('.bn-rk div')).map((d) => d.textContent).join('|'), t: el.textContent, btn: (el.querySelector('[data-act="region-pick"]') || {}).textContent, own: o && o.textContent, ownBtn: o && !!o.querySelector('[data-act="owner-pay"]') }; });
+    const g0 = await rgv();
+    ok('v64.17 [판단 기준] 지역 없음 → 「지역 참고 — 전국 평균(외식업 전체)」 40.7/14.3/7.7/8.7 · 대표자·가족 16.6% · 3,138곳 · 2억 5,526만 원 · 지역 고르기 안내 · 한계 문구',
+      g0 && g0.h === '지역 참고 — 전국 평균(외식업 전체)' && g0.v === '식재료비40.7%|직원 인건비14.3%|임차료7.7%|영업이익률8.7%' && g0.t.includes('대표자·가족 인건비 16.6%(대표자 13.3 · 가족 3.3) · 세금과공과 5.9% · 기타 6.0% · 3,138곳 · 연평균 매출 2억 5,526만 원') &&
+      g0.t.includes('설정 → 가게 정보에서 지역을 고르면 그 권역 기준을 보여 드려요') && g0.t.includes('업종별 기준은 전국 업종 평균이에요. 지역 참고는 같은 조사의 권역별 외식업 전체 값이에요(권역×업종 수치는 공표되지 않아요).') && g0.btn === '지역 고르기', g0);
+    ok('v64.17 [판단 기준] 「지금 우리 가게 기준」: 빼기 전 기준 · 평균 23.6%(7.3 + 12.7 + 3.6) · [기준 바꾸기] · 두 기준 설명', g0.own.includes('지금은 사장님 인건비 빼기 전 기준(사장님 몫 포함)이에요. 장부에 사장님 급여가 없어 남은 돈에 사장님 몫이 들어 있어요. 평균 23.6%(영업이익률 7.3% + 대표자 12.7% + 가족 3.6%)와 견줘요.') && g0.ownBtn &&
+      await p.evaluate(() => { const t = document.querySelector('.sh-wrap:not(.closing)').textContent; return t.includes('사장님 인건비 빼기 전 기준(사장님 몫 포함): 장부에 사장님 급여를 안 적은 경우') && t.includes('(피자·햄버거·샌드위치면 7.3 + 12.7 + 3.6 = 23.6%)') && t.includes('사장님 인건비 뺀 뒤 순수 영업이익률 기준: 장부에 사장님 급여를 지출로 적은 경우. 공식 영업이익률(피자·햄버거·샌드위치면 7.3%)과 견줘요.') && !t.includes('장부에는 사장님 급여가 없어서'); }), g0.own);
+    const pickRegion = async (k) => { await p.click('.sh-wrap:not(.closing) .bn-rg [data-act="region-pick"]'); await sleep(450); await p.click('.sh-wrap:not(.closing) [data-pick="region"][data-val="' + k + '"]'); await sleep(900); return rgv(); };
+    const g1 = await pickRegion('chungcheong');
+    ok('v64.17 지역 고르기(충청권) → config.region · [판단 기준] 다시 열려 36.0/16.9/8.2/8.0 · 대표자·가족 16.9%(15.2 · 1.7) · 581곳 · 2억 3,307만 원 · [지역 바꾸기]',
+      (await p.evaluate(() => GC.store.S.config.region)) === 'chungcheong' && g1 && g1.h === '지역 참고 — 충청권(대전 · 세종 · 충북 · 충남) 외식업 전체' && g1.v === '식재료비36.0%|직원 인건비16.9%|임차료8.2%|영업이익률8.0%' &&
+      g1.t.includes('대표자·가족 인건비 16.9%(대표자 15.2 · 가족 1.7) · 세금과공과 7.3% · 기타 6.7% · 581곳 · 연평균 매출 2억 3,307만 원') && !g1.t.includes('설정 → 가게 정보에서 지역을 고르면') && g1.btn === '지역 바꾸기', g1);
+    for (const f of ['m', 'xl']) { await p.evaluate((f) => { document.documentElement.dataset.font = f; }, f); await sleep(200); ok('v64.17 [판단 기준] 지역 카드 360px 넘침 0 (' + f + ')', (await over(p)) <= 0); }
+    await p.evaluate(() => { document.documentElement.dataset.font = 'm'; });
+    const g2 = await pickRegion('honam');
+    ok('v64.17 호남권으로 바꾸면 45.8/16.1/6.9/11.3', g2 && g2.h === '지역 참고 — 호남권(광주 · 전북 · 전남 · 제주) 외식업 전체' && g2.v === '식재료비45.8%|직원 인건비16.1%|임차료6.9%|영업이익률11.3%', g2);
+    await p.click('.sh-wrap:not(.closing) .bn-own [data-act="owner-pay"]'); await sleep(450);
+    const opt = await p.$$eval('.sh-wrap:not(.closing) [data-own] .ct', (xs) => xs.map((x) => x.textContent));
+    await p.click('.sh-wrap:not(.closing) [data-own="include"]'); await sleep(900);
+    const g3 = await rgv(); const toast = await p.evaluate(() => (document.getElementById('toast') || {}).textContent || '');
+    ok('v64.17 [기준 바꾸기] → 두 선택(안 적어요 / 지출로 적어요) → include 저장 · 카드 「뺀 뒤 순수 영업이익률 기준 · 평균 7.3%」 · 토스트',
+      opt.length === 2 && opt[0].startsWith('장부에 사장님 급여를 안 적어요') && opt[1].startsWith('장부에 사장님 급여를 지출로 적어요') && (await p.evaluate(() => GC.store.S.config.ownerPay)) === 'include' &&
+      g3.own.includes('지금은 사장님 인건비 뺀 뒤 순수 영업이익률 기준이에요. 장부에 사장님 급여를 지출로 적고 있어요. 평균 7.3%와 견줘요.') && /이익률 기준을 사장님 인건비 뺀 뒤 순수 영업이익률 기준으로 바꿨어요/.test(toast), { opt, own: g3.own, toast });
     await p.evaluate(() => { document.documentElement.dataset.font = 'm'; }); await shot(p, 'brief-bench-sheet');
     await p.click('.sh-wrap:not(.closing) .sh-head [data-act="sheet-close"]'); await sleep(400);
     ok('[판단 기준] 창 × 로 닫힘', await p.evaluate(() => !document.querySelector('.sh-wrap:not(.closing)')));
+    ok('v64.17 include 면 홈 이익률 줄 「뺀 뒤 순수 영업이익률 기준이에요 · 평균 7.3%」', (await p.evaluate(() => (document.querySelector('.brief .mctx-o') || {}).textContent)) === '이익률은 사장님 인건비 뺀 뒤 순수 영업이익률 기준이에요 · 평균 7.3%');
+    await p.evaluate(() => GC.ui.go('settings')); await sleep(400);
+    const st1 = await p.evaluate(() => ['region-pick', 'owner-pay'].map((a) => { const b = document.querySelector('.scr .item[data-act="' + a + '"]'); return b && b.textContent; }));
+    ok('v64.17 설정 → 가게: 「지역 · 호남권(광주 · 전북 · 전남 · 제주)」 · 「사장님 인건비 기준 · 뺀 뒤 순수 영업이익률 기준」', st1[0] === '지역호남권(광주 · 전북 · 전남 · 제주)' && st1[1] === '사장님 인건비 기준사장님 인건비 뺀 뒤 순수 영업이익률 기준', st1);
+    await p.click('.scr .item[data-act="region-pick"]'); await sleep(400); await p.click('.sh-wrap:not(.closing) [data-pick="region"][data-val=""]'); await sleep(500);
+    ok('v64.17 설정에서 「전국 평균으로 보기」 → region 비움 · 「전국 평균(아직 고르지 않았어요)」', (await p.evaluate(() => GC.store.S.config.region)) === '' && (await p.evaluate(() => document.querySelector('.scr .item[data-act="region-pick"]').textContent)) === '지역전국 평균(아직 고르지 않았어요)');
+    await p.evaluate(() => { GC.store.S.config.ownerPay = ''; GC.store.save(); GC.ui.go('home'); }); await sleep(400);
     // ── 3) 피클 진단(settings/briefing) — 견본이 아닌 장부에서만 ──
     await p.evaluate(() => { GC.store.S.demo = false; const t = GC.u.today();
       GC.bench._doc = { forDate: t, forMonth: GC.u.ym(t), basis: 'ledger', lines: [{ k: 'sales', text: '이번 달은 매출이 잘 나오고 있어요', value: '61%', note: '목표 2,500만 원' }, { k: 'food', text: '식자재비 비율은 적정 수준이에요', value: '32.6%', note: '기준 44.6%' }, { k: 'profit', text: '내 손에 남은 돈은 평균보다 많아요', value: '37.5%', note: '지난달 원가율 기준 약 21%(추정)' }], updatedAt: Date.now(), by: 'pickle' };
@@ -163,6 +222,24 @@ function unit() {
     ok('가게 정보 바꾸기: 고정비 금액 스텝 「\'월세\'는 한 달에 얼마예요?」 · 「나중에」 · 안내 문구 · 기존 금액 80만 미리 채움', /'월세'는\s*한 달에 얼마예요\?/.test(names.q) && names.n === '800,000' && names.skip === '나중에' && names.lead === '나중에 알게 되면 적어도 돼요. 지금 넣으면 바로 진단해 드려요.', names);
     await p.evaluate(() => GC.ui.ivGoName('확인')); await sleep(200); await p.click('#ivNext'); await sleep(400);
     ok('바꾸기를 끝내도 config.fixedAmt 유지(월세 80만)', await p.evaluate(() => GC.store.S.config.fixedAmt && GC.store.S.config.fixedAmt['월세'] === 800000));
+    // v64.17 인터뷰: 「지역」 → 「사장님 급여」 스텝(포스 다음 · 매달 나가는 돈 앞) · 고르면 바로 다음 · 확인 화면 · config.region / config.ownerPay 저장
+    await p.evaluate(() => GC.flows.setup({ edit: true })); await sleep(400);
+    const iv1 = await p.evaluate(() => { GC.ui.ivGoName('포스'); const a = document.getElementById('ivNo').textContent; GC.ui.ivGoName('지역'); const b = document.getElementById('ivNo').textContent; GC.ui.ivGoName('매달 나가는 돈'); const c = document.getElementById('ivNo').textContent; GC.ui.ivGoName('지역');
+      return { order: [a, b, c].map((x) => parseInt(x, 10)), name: document.getElementById('ivName').textContent, q: document.querySelector('#ivStep .iv-q').textContent.replace(/\s+/g, ' ').trim(), lead: document.querySelector('#ivStep .iv-lead').textContent, skip: document.getElementById('ivSkip').hidden ? '' : document.getElementById('ivSkip').textContent,
+        pills: Array.from(document.querySelectorAll('#ivStep .pills.grid2 [data-pick="region"]')).map((x) => x.textContent) }; });
+    ok('v64.17 인터뷰 「지역」: 포스 다음 · 매달 나가는 돈 앞 · 「가게가 어느 지역에 있나요?」 · 안내 · 「나중에」 · 6개 권역(지역 부제)', iv1.order[1] === iv1.order[0] + 1 && iv1.order[2] === iv1.order[1] + 2 && iv1.name === '지역' && iv1.q === '가게가 어느 지역에 있나요?' && iv1.lead === '고르시면 그 지역 평균 기준을 함께 보여 드려요.' && iv1.skip === '나중에' &&
+      iv1.pills.join('|') === '서울권서울|수도권인천 · 경기|충청권대전 · 세종 · 충북 · 충남|호남권광주 · 전북 · 전남 · 제주|경남권부산 · 울산 · 경남|경북권대구 · 강원 · 경북', iv1);
+    await p.click('#ivStep [data-pick="region"][data-val="chungcheong"]'); await sleep(700);
+    const iv2 = await p.evaluate(() => ({ name: document.getElementById('ivName').textContent, q: document.querySelector('#ivStep .iv-q').textContent.replace(/\s+/g, ' ').trim(), pills: Array.from(document.querySelectorAll('#ivStep [data-pick="ownerPay"]')).map((x) => x.textContent) }));
+    ok('v64.17 지역 고르면 바로 「사장님 급여」: 「사장님 급여(내 인건비)를 장부에 적으세요?」 · 안 적어요 / 지출로 적어요', iv2.name === '사장님 급여' && iv2.q === '사장님 급여(내 인건비)를 장부에 적으세요?' && iv2.pills.join('|') === '안 적어요남은 돈이 사장님 몫이에요|지출로 적어요사장님 급여를 빼고 남는 돈을 봐요', iv2);
+    await p.click('#ivStep [data-pick="ownerPay"][data-val="include"]'); await sleep(700);
+    const iv3 = await p.evaluate(() => { const a = document.getElementById('ivName').textContent; GC.ui.ivGoName('확인'); return { after: a, rec: Array.from(document.querySelectorAll('#ivStep .receipt .r')).map((r) => r.firstElementChild.textContent + '=' + r.lastElementChild.firstChild.textContent) }; });
+    await p.click('#ivNext'); await sleep(400);
+    const sv = await p.evaluate(() => ({ region: GC.store.S.config.region, ownerPay: GC.store.S.config.ownerPay }));
+    ok('v64.17 「사장님 급여」 고르면 다음 · 확인 화면 「지역=충청권」「사장님 급여=지출로 적어요」 · 바꾸기 → config.region chungcheong · ownerPay include', iv3.after !== '사장님 급여' && iv3.rec.includes('지역=충청권') && iv3.rec.includes('사장님 급여=지출로 적어요') && sv.region === 'chungcheong' && sv.ownerPay === 'include', { iv3, sv });
+    await p.evaluate(() => GC.flows.setup({ edit: true })); await sleep(300);
+    await p.evaluate(() => GC.ui.ivGoName('지역')); await p.click('#ivSkip'); await sleep(300); await p.evaluate(() => GC.ui.ivGoName('확인')); await p.click('#ivNext'); await sleep(400);
+    ok('v64.17 가게 정보 바꾸기에서 「나중에」를 눌러도 저장된 지역 유지', (await p.evaluate(() => GC.store.S.config.region)) === 'chungcheong');
     // ── 6) 음식점이 아닌 업종(미용 · 일반 가게): 항목별 기준 없음 + 참고치 ──
     await p.evaluate(() => { GC.store.S.config.industryKey = 'general'; GC.store.S.config.industryName = '미용 · 일반 가게'; GC.store.save(); GC.bench.openSheet(); }); await sleep(400);
     const nf = await p.evaluate(() => { const el = document.querySelector('.sh-wrap:not(.closing)'); return { me: el.querySelector('.bn-me').textContent, rows: el.querySelectorAll('.bn-tr.me').length, all: el.textContent }; });

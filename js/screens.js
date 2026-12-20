@@ -55,7 +55,7 @@
     return { mf, pro, dm, low };
   }
   function marginCtx(s, k, t) {
-    const x = fixedMath(s, k, t); let h = '';
+    const x = fixedMath(s, k, t); let h = '<p class="mctx-o">' + esc(GC.bench.ownerLine(cfg(), st.actual(S().ledger))) + '</p>'; // v64.17 이익률 기준(사장님 인건비 빼기 전 / 뺀 뒤)
     if (x.mf > 0) h += '<p class="mctx-d">일할 반영 예상 이익률 <b>' + (x.dm == null ? '-' : x.dm + '%') + '</b></p><p class="mctx-s">※ 고정비를 이번 달 일수로 나눠 오늘까지 일할 환산한 추정치예요</p>';
     // v64.12 지난달 원가율(변동비율 · 고정비)을 이번 달에 대 본 보조 추정치 — 월말 거래처 · 고정비가 아직 안 적혀 높게 보이는 이익률 보정
     const est = k === u.ym(t) ? GC.bench.estMargin(cfg(), st.actual(S().ledger), t) : null;
@@ -115,6 +115,7 @@
         '<div class="qrow"><input id="qIn" enterkeyhint="done" placeholder="' + esc(quickExample()) + '" maxlength="80">' +
         (GC.quick.canListen() ? '<button type="button" class="qmic" data-act="q-mic" aria-label="말로 적기">' + ic('mic') + '</button>' : '') +
         '<button type="submit" class="qgo">적기</button></div><p class="qhint" id="qHint" aria-live="polite"></p></form>' +
+        '<button type="button" class="btn block qr-photo fade" data-act="in-photo" style="--d:.8s">📷 영수증 사진으로 넣기</button>' +
         '<div class="choices fade" style="--d:.85s">' +
         choice('write', 'pen', '하나씩 물어보며 적기', pocket() ? '들어온 돈, 나간 돈을 차근차근' : '매출이나 지출을 차근차근', 'main') + '</div>' +
         '<div class="tiles2 fade" style="--d:.9s">' + tile2('brief', 'chart', '이번 달 현황', '한 장씩 알려 드려요') +
@@ -450,7 +451,9 @@
         '<div class="switch"><span>화면 밝기</span>' + seg('theme', [['light', '밝게'], ['dark', '어둡게']], pr.theme === 'dark' ? 'dark' : 'light') + '</div>' +
         '<div class="switch"><span>움직이는 효과</span>' + seg('motion', [[true, '켜기'], [false, '끄기']], pr.motion) + '</div></div>' +
         (pocket() ? pocketPanel(c) : '<div class="panel"><h3>가게</h3>' +
-        '<button class="item" data-act="setup-edit"><div class="it"><b>가게 정보 바꾸기</b><span>' + esc(c.name + ' · ' + c.industryName) + '</span></div>' + ic('chev') + '</button>') +
+        '<button class="item" data-act="setup-edit"><div class="it"><b>가게 정보 바꾸기</b><span>' + esc(c.name + ' · ' + c.industryName) + '</span></div>' + ic('chev') + '</button>' +
+        '<button class="item" data-act="region-pick"><div class="it"><b>지역</b><span>' + esc(GC.bench.regionLabel(c.region) || '전국 평균(아직 고르지 않았어요)') + '</span></div>' + ic('chev') + '</button>' +
+        '<button class="item" data-act="owner-pay"><div class="it"><b>사장님 인건비 기준</b><span>' + esc(ownerSum()) + '</span></div>' + ic('chev') + '</button>') +
         '<button class="item" data-act="goal"><div class="it"><b>' + (pocket() ? '모을 돈 정하기' : '매출 목표 정하기') + '</b><span>' + (c.goal ? u.man(c.goal) : '아직 정하지 않았어요') + '</span></div>' + ic('chev') + '</button>' +
         '<button class="item" data-act="go" data-to="cats"><div class="it"><b>항목 정리</b><span>' + (pocket() ? '들어온 돈 ' + c.sales.length + ' · 매달 나가는 돈 ' + GC.pocket.fixedList(c).length + ' · 자주 쓰는 곳 ' + c.variable.length : '매출 ' + c.sales.length + ' · 고정비 ' + c.fixed.length + ' · 변동비 ' + c.variable.length) + '가지</span></div>' + ic('chev') + '</button>' +
         '<div class="switch"><span>장부 방식</span><div class="seg"><button data-act="mode" data-v="pro" aria-pressed="' + (c.mode !== 'pocket') + '">가게 장부</button><button data-act="mode" data-v="pocket" aria-pressed="' + (c.mode === 'pocket') + '">용돈기입장</button></div></div></div>' +
@@ -564,6 +567,8 @@
       case 'go-list-q': ui.closeSheet(); return ui.go('list', { k: b.dataset.k.length === 4 ? u.ym(u.today()) : b.dataset.k, q: b.dataset.q });
       case 'typeface': return GC.typeface.open();
       case 'bench': return GC.bench.openSheet();
+      case 'region-pick': return regionPick(b);
+      case 'owner-pay': return ownerPick(b);
       case 'fixed-amt': return GC.flows.fixedAmounts();
       case 'pref': { const v = b.dataset.v; S().prefs[b.dataset.k] = v === 'true' ? true : v === 'false' ? false : v; st.save(); GC.app.applyPrefs(); return ui.refresh(); }
       case 'mode': cfg().mode = b.dataset.v; st.save(); ui.toast(b.dataset.v === 'pocket' ? '용돈기입장 모양으로 바꿨어요' : '가게 장부 모양으로 바꿨어요'); ui.refresh();
@@ -577,6 +582,35 @@
     if (GC.extras && GC.extras.act(a, b, p)) return;
     if (GC.auto && GC.auto.act(a, b, p)) return;
     if (GC.bridge && GC.bridge.act(a, b, p)) return;
+  }
+
+  // v64.17 지역 고르기 — 설정 · [판단 기준] 창에서. 권역별 외식업 전체 값을 「지역 참고」로 보여 줌
+  function regionPick(b) {
+    const back = !!(b && b.closest('.sh-wrap')); // [판단 기준] 창에서 열었으면 고른 뒤 다시 열어 바뀐 값이 바로 보이게
+    const cur = cfg().region || '';
+    const el = ui.sheet('<p class="muted small" style="margin:0 0 12px">고르시면 [판단 기준]에 그 지역 평균을 함께 보여 드려요.</p><div class="pills grid2">' +
+      GC.bench.REGIONS.map((r) => ui.pill('region', r.key, r.name, cur, r.sub)).join('') + '</div>' +
+      '<div class="pills col" style="margin-top:8px">' + ui.pill('region', '', '전국 평균으로 보기', cur, '지역 없음') + '</div>', { title: '가게 지역' });
+    el.addEventListener('click', (e) => {
+      const p = e.target.closest('[data-pick="region"]'); if (!p) return;
+      cfg().region = p.dataset.val; st.save(); ui.closeSheet(el); if (back) ui.closeSheet();
+      ui.toast(p.dataset.val ? GC.bench.regionOf(p.dataset.val).name + ' 기준을 함께 보여 드릴게요' : '전국 평균으로 보여 드릴게요'); ui.refresh();
+      if (back) setTimeout(() => GC.bench.openSheet(), 300);
+    });
+  }
+  // v64.17 사장님 인건비 기준 — 장부에 사장님 급여를 안 적음(빼기 전) / 지출로 적음(뺀 뒤)
+  function ownerSum() { const o = GC.bench.ownerPayInfo(cfg(), st.actual(S().ledger)); return (o.mode === 'include' ? '사장님 인건비 뺀 뒤 순수 영업이익률 기준' : '사장님 인건비 빼기 전 기준(사장님 몫 포함)') + (o.how === 'auto' ? ' · 자동' : ''); }
+  function ownerPick(b) {
+    const back = !!(b && b.closest('.sh-wrap'));
+    const el = ui.sheet('<p class="small" style="margin:0 0 12px">지금: <b>' + esc(ownerSum()) + '</b></p><div class="choices">' +
+      (choice('exclude', 'pen', '장부에 사장님 급여를 안 적어요', '남은 돈이 사장님 몫이에요 · 사장님 인건비 빼기 전 기준(사장님 몫 포함)') +
+       choice('include', 'pen', '장부에 사장님 급여를 지출로 적어요', '사장님 급여를 빼고 남는 돈을 봐요 · 사장님 인건비 뺀 뒤 순수 영업이익률 기준')).replace(/data-act="/g, 'data-own="') + '</div>', { title: '사장님 인건비 기준' });
+    el.addEventListener('click', (e) => {
+      const p = e.target.closest('[data-own]'); if (!p) return;
+      cfg().ownerPay = p.dataset.own; st.save(); ui.closeSheet(el); if (back) ui.closeSheet();
+      ui.toast('이익률 기준을 ' + (p.dataset.own === 'include' ? '사장님 인건비 뺀 뒤 순수 영업이익률 기준' : '사장님 인건비 빼기 전 기준') + '으로 바꿨어요'); ui.refresh();
+      if (back) setTimeout(() => GC.bench.openSheet(), 300);
+    });
   }
 
   GC.screens = screens;
