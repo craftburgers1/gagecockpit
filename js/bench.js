@@ -19,12 +19,26 @@
     ['chicken', '치킨 전문점', 42.3, 10.8, 3.8, 13.9, 8.1, 5.5, 6.3, 9.2, 172, 25473],
     ['gimbap', '김밥·기타 간이음식', 41.5, 11.9, 3.7, 13.9, 8.0, 5.5, 6.2, 9.3, 203, 19017],
     ['takeout', '간이음식 포장판매', 37.0, 11.5, 4.0, 15.0, 9.4, 4.7, 5.6, 12.8, 72, 22183],
-    ['pub', '일반 유흥주점', 37.2, 16.7, 0.4, 15.1, 11.6, 6.4, 8.9, 3.7, 41, 19990]
+    ['pub', '일반 유흥주점', 37.2, 16.7, 0.4, 15.1, 11.6, 6.4, 8.9, 3.7, 41, 19990],
+    ['dance', '무도 유흥주점', 37.5, 17.7, 0.6, 17.3, 11.5, 4.9, 4.9, 5.8, 35, 19674],
+    ['beer', '생맥주 전문점', 40.1, 16.4, 2.1, 12.4, 9.0, 6.4, 5.3, 8.3, 76, 24484],
+    ['bar', '기타 주점', 39.3, 13.8, 2.2, 14.3, 9.5, 5.7, 6.2, 9.0, 166, 19596],
+    ['coffee', '커피 전문점', 39.1, 16.4, 2.6, 12.9, 8.4, 6.0, 5.8, 8.9, 261, 19694],
+    ['drink', '기타 비알코올(음료)', 37.8, 11.1, 2.0, 17.2, 9.8, 5.5, 6.1, 10.5, 91, 14971]
   ];
-  const ROWS = RAW.map((r) => ({ key: r[0], name: r[1], food: r[2], emp: r[3], family: r[4], owner: r[5], rent: r[6], tax: r[7], etc: r[8], op: r[9], n: r[10], avg: r[11] }));
+  // 배달앱 사용료(연매출 대비 %) · 배달 매출 비중(%) — 같은 조사 KOSIS DT_114054_016. 원표에 없는 값은 비워 둔다(지어내지 않음)
+  const DELIV = { all: [1.47], korean: [1.20], chinese: [2.06], japanese: [1.02], western: [1.24], foreign: [1.81], bakery: [1.04], pizza: [2.20, 41.5], chicken: [2.51, 40.4], gimbap: [1.25, 16.8],
+    takeout: [1.72], pub: [0.82], beer: [1.02], bar: [1.89], coffee: [0.84, 8.8], drink: [1.30] };
+  const ROWS = RAW.map((r) => ({ key: r[0], name: r[1], food: r[2], emp: r[3], family: r[4], owner: r[5], rent: r[6], tax: r[7], etc: r[8], op: r[9], n: r[10], avg: r[11],
+    dc: DELIV[r[0]] ? DELIV[r[0]][0] : null, ds: DELIV[r[0]] && DELIV[r[0]][1] != null ? DELIV[r[0]][1] : null }));
   const BY = {}; ROWS.forEach((r) => { BY[r.key] = r; });
-  // 앱 업종 → 조사 업종. 카페는 커피전문점 항목이 따로 없어 제과점, 호프 · 주점은 맞는 항목이 없어 외식업 전체. 미용 · 일반 가게 · 가계부는 기준 없음
-  const MAP = { western: 'pizza', korean: 'korean', meat: 'korean', cafe: 'bakery', bunsik: 'gimbap', japanese: 'japanese', hof: 'all' };
+  // 앱 업종 → 조사 업종(가까운 업종은 [판단 기준] 창 안내). 미용 · 일반 가게 · 가계부는 항목별 기준 없음
+  const MAP = { western: 'pizza', korean: 'korean', meat: 'korean', cafe: 'coffee', bunsik: 'gimbap', japanese: 'japanese', hof: 'beer' };
+  const NEAR = { cafe: '카페 · 디저트는 커피 전문점 기준을 써요. 디저트 · 빵 위주라면 가까운 업종인 제과(베이커리)도 함께 보세요.', hof: '호프 · 주점은 생맥주 전문점 기준을 써요. 가까운 업종은 기타 주점이에요.', meat: '고깃집은 조사에서 한식에 들어가요.' };
+  // 음식점이 아닌 업종 참고치(항목별 공식 기준은 없음)
+  const NONFOOD = ['중소벤처기업부 「소상공인 실태조사」 2023년 기준 영업이익률(대표자 인건비 빼기 전): 소매업 9.8% · 기타 개인서비스업 32.7% · 소상공인 전체 12.6%',
+    '한국은행 「기업경영분석」 2025년 결산(법인) 영업이익률: 도매 · 소매 2.9% · 비제조업 4.3%',
+    '2024년 기준 조사부터 소상공인 실태조사에서 재무 항목이 빠졌어요.'];
   const rowFor = (k) => BY[MAP[k]] || null;
   const SRC = {
     title: '2025년 외식업체 경영실태조사',
@@ -123,7 +137,11 @@
       }
       if (bs > 0) {
         const dv = sumBy(B.byE, (c) => DELIV_E.test(c));
-        if (dv > 0) lines.push({ k: 'delivery', text: '배달 수수료·배달비는 매출의 ' + p1(dv / bs * 100) + '예요', value: '', note: (B.deliv > 0 ? '배달 매출의 ' + p1(dv / B.deliv * 100) + ' · ' : '') + '배달 매출 비중 ' + p1(B.deliv / bs * 100), tone: '' });
+        if (dv > 0) { const cr = dv / bs * 100, sh = B.deliv / bs * 100;
+          const hi = ind && ((ind.ds != null && sh > ind.ds) || (ind.dc != null && cr > ind.dc));
+          const avg = ind && ind.dc != null ? '평균 ' + p1(ind.dc) + (ind.ds != null ? '(배달 비중 ' + p1(ind.ds) + ' 기준)' : '') : '배달 매출 비중 ' + p1(sh);
+          lines.push({ k: 'delivery', text: hi ? '배달 수수료·배달비 비중이 높아요' : '배달 수수료·배달비는 매출의 ' + p1(cr) + '예요', value: hi ? p1(cr) : '',
+            note: (B.deliv > 0 ? '배달 매출의 ' + p1(dv / B.deliv * 100) + ' · ' : '') + avg, tone: hi ? 'warn' : '' }); }
         if (ind) { const mg = (bs - B.store) / bs * 100, adj = r1(ind.op + ind.owner + ind.family);
           const t = hint ? ['지금 장부로는 남은 돈이 많아 보여요', ''] : mg - adj > 2 ? ['내 손에 남은 돈은 평균보다 많아요', 'good'] : mg - adj >= -2 ? ['내 손에 남은 돈은 평균과 비슷해요', ''] : ['내 손에 남은 돈은 평균보다 적어요', 'warn'];
           lines.push({ k: 'profit', text: t[0], value: p1(mg), note: '사장님 급여 포함 평균 ' + p1(adj), tone: t[1] }); }
@@ -191,19 +209,22 @@
     const mine = ind ? '<section class="bn-me"><div class="eyebrow">' + esc(c.industryName || '') + ' → ' + esc(ind.name) + ' 기준</div>' +
       kv('식재료비', f1(ind.food) + '%', '식자재 · 재료 사는 데 쓰는 돈') + kv('직원(고용인) 인건비', f1(ind.emp) + '%', '사장님 · 가족을 뺀 직원 급여') + kv('임차료', f1(ind.rent) + '%', '가게 월세(관리비 · 공과 제외)') +
       kv('세금과공과', f1(ind.tax) + '%', '세금 · 각종 공과금') + kv('대표자 + 가족 인건비', f1(r1(ind.owner + ind.family)) + '%', '사장님 · 가족 몫으로 친 돈') + kv('영업이익률', f1(ind.op) + '%', '모든 비용 뒤 남는 돈') +
+      (ind.dc != null ? kv('배달앱 사용료' + (ind.ds != null ? '(배달 비중)' : ''), ind.dc.toFixed(2) + '%' + (ind.ds != null ? ' (' + f1(ind.ds) + '%)' : ''), '연 매출 대비 배달앱에 내는 돈' + (ind.ds != null ? ' · 괄호는 배달 매출 비중' : '')) : '') +
       kv('연평균 매출 · 표본', u.man(ind.avg * 10000) + ' · ' + ind.n.toLocaleString('ko-KR') + '곳', '조사에 참여한 가게 평균') +
-      (c.industryKey === 'cafe' ? '<p class="muted small">커피전문점은 조사에 따로 없어 가장 가까운 제과(베이커리) 기준을 써요.</p>' : c.industryKey === 'hof' ? '<p class="muted small">호프 · 주점에 맞는 항목이 따로 없어 외식업 전체 기준을 써요.</p>' : c.industryKey === 'meat' ? '<p class="muted small">고깃집은 조사에서 한식에 들어가요.</p>' : '') + '</section>'
-      : '<section class="bn-me"><div class="eyebrow">' + esc(c.industryName || '이 업종') + '</div><p>미용 · 일반 가게처럼 음식점이 아닌 업종은 공식적인 비용 항목별 기준이 없어요. 아래 외식업 전체 값(임차료 7.7% 등)은 참고로만 봐 주세요.</p></section>';
+      (NEAR[c.industryKey] ? '<p class="muted small">' + esc(NEAR[c.industryKey]) + '</p>' : '') + '</section>'
+      : '<section class="bn-me"><div class="eyebrow">' + esc(c.industryName || '이 업종') + '</div><p>미용 · 일반 가게처럼 음식점이 아닌 업종은 공식적인 비용 항목별 기준이 없어요. 아래 참고치는 방향만 보는 데 써 주세요.</p>' +
+        '<ul class="bn-ul small">' + NONFOOD.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></section>';
     return mine +
       '<section class="bn-s"><h3>어떻게 판단하나요</h3><ul class="bn-ul">' +
       '<li>기준과 견줘 <b>±2%p 안</b>이면 적정, <b>2~5%p 높으면</b> 조금 높음, <b>5%p 넘게 높으면</b> 높음이에요.</li>' +
       '<li>비용은 낮을수록 좋고, 남는 돈(이익률)은 높을수록 좋아요.</li>' +
       '<li>장부에는 사장님 급여가 없어서, 남는 돈은 영업이익률에 대표자 · 가족 인건비를 더한 값과 견줘요.</li>' +
       '<li>식자재 · 소모품에는 포장재 · 소모품이 섞여 있어 조금 높게 나올 수 있어요. 월세에 관리비 · 공과가 섞이면 괄호로 따로 적어요.</li>' +
+      '<li>배달은 우리 가게 배달 매출 비중이 업종 평균보다 높거나, 배달 수수료 · 배달비가 업종 배달앱 사용료 평균보다 높으면 「비중이 높아요」라고 해요.</li>' +
       '<li>비율은 지난달 장부로 셈하고, 지난달 장부가 없으면 이번 달 오늘까지, 장부가 아예 없으면 목표 매출로 셈해요.</li></ul></section>' +
       '<section class="bn-s"><h3>업종별 기준 (매출 대비 %)</h3><div class="bn-t"><div class="bn-tr bn-th"><span>업종</span><b>식재료</b><b>직원</b><b>임차료</b><b>이익률</b></div>' + ROWS.map(tr).join('') + '</div>' +
       '<p class="muted small">지역 참고 — ' + esc(REGION) + '</p></section>' +
-      '<section class="bn-s"><h3>음식점이 아닌 업종</h3><p class="muted small">미용실 · 공방 · 소매 같은 업종은 나라에서 낸 비용 항목별 기준이 없어요. 매출 흐름과 남는 돈만 보시고, 월세는 외식업 전체 임차료 7.7%를 참고로만 견줘 보세요.</p></section>' +
+      '<section class="bn-s"><h3>음식점이 아닌 업종</h3><p class="muted small">미용실 · 공방 · 소매 같은 업종은 나라에서 낸 비용 항목별 기준이 없어요. 매출 흐름과 남는 돈만 보시고, 아래 참고치와 견줘 보세요.</p><ul class="bn-ul small">' + NONFOOD.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></section>' +
       '<section class="bn-s"><h3>출처와 한계</h3><p class="small">' + esc(SRC.org) + ' 「' + esc(SRC.title) + '」 · ' + esc(SRC.stat) + ' · ' + esc(SRC.year) + '. ' + esc(SRC.pub) + '.</p>' +
       '<p class="bn-links"><a href="' + SRC.kosis + '" target="_blank" rel="noopener">국가통계포털 원표</a><a href="' + SRC.mafra + '" target="_blank" rel="noopener">농림축산식품부 보도자료</a><a href="' + SRC.krei + '" target="_blank" rel="noopener">한국농촌경제연구원 조사</a></p>' +
       '<ul class="bn-ul small"><li>공정거래위원회 가맹사업 현황 통계(정보공개서, 2026년 4월 13일 발표)는 가맹점 평균 매출 · 차액가맹금만 있고 식자재비 · 인건비 · 임차료 같은 항목별 비율은 없어요.</li>' +
@@ -215,6 +236,6 @@
   }
   function openSheet() { return GC.ui.sheet(sheet(), { title: '판단 기준' }); }
 
-  GC.bench = { ROWS, MAP, SRC, rowFor, GROUPS, groupOf, isRent, diagnose, estMargin, CHECK, fromDoc, get, html, sheet, openSheet, load,
+  GC.bench = { ROWS, MAP, NEAR, NONFOOD, SRC, rowFor, GROUPS, groupOf, isRent, diagnose, estMargin, CHECK, fromDoc, get, html, sheet, openSheet, load,
     set _doc(v) { docVal = v; }, get _doc() { return docVal; } };
 })(window.GC = window.GC || {});
