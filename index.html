@@ -8,6 +8,7 @@
   // 가계부로 바로 넘기는 건 ?by=…(피클·AI) 나 #…=…(로그인 복귀 같은 값 있는 해시)일 때만 — #features 같은 쪽 안 이동은 그대로 둔다.
   // app.html 은 ?by·# 면 머무르므로 index↔2d 루프가 없다. 앱 안 「앱 설명」(?guide=1)은 주소에서 guide 만 지운다.
   var kokQ = new URLSearchParams(location.search);
+  if (/^pocket$/i.test(kokQ.get('mode') || '')) document.documentElement.classList.add('pocket-mode'); // v64.15 보완: ?mode=pocket 은 용돈기입장 인트로(#pocketIntro)만 보인다
   try { if (/^android-app:\/\//.test(document.referrer || '')) sessionStorage.setItem('soloTwa', '1'); } catch (e) {} // 로그인 방식 판별(soloAuth.js)
   try { var kokRef = (kokQ.get('ref') || '').toUpperCase().replace(/\s+/g, ''); if (/^KOK-[A-Z2-9]{4,6}$/.test(kokRef)) localStorage.setItem('soloPendingRef', kokRef); } catch (e) {} // 친구 초대 링크가 소개로 와도 남게(soloInvite.js 가 읽음)
   if (kokQ.has('by') || /=/.test(location.hash)) location.replace('app.html' + location.search + location.hash);
@@ -40,6 +41,16 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="가게콕핏">
+<script>
+  // v64.15 보완: 용돈기입장 링크로 왔으면 탭 제목·설명도 용돈기입장용으로
+  if (document.documentElement.classList.contains('pocket-mode')) (function () {
+    var t = '내 용돈기입장 — 말로 찍고, 영수증만 보내면 끝', d = '카페·식비·쇼핑 쓴 만큼 말로 찍거나 영수증 사진만 보내면 AI가 알아서 적어요. 이번 달 얼마 남았는지 열자마자 보여 드려요. 용돈기입장은 무료예요.';
+    var set = function (sel, v) { var m = document.querySelector(sel); if (m) m.setAttribute('content', v); };
+    document.title = t;
+    set('meta[name="description"]', d); set('meta[property="og:title"]', t); set('meta[property="og:description"]', d); set('meta[property="og:site_name"]', '내 용돈기입장');
+    set('meta[name="twitter:title"]', t); set('meta[name="twitter:description"]', d); set('meta[name="apple-mobile-web-app-title"]', '용돈기입장');
+  })();
+</script>
 <script src="soloInstall.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -115,9 +126,9 @@
   .hero-know li span, .hero-know .close { text-wrap:balance; }
   .hero-know .close { margin:14px 0 0; padding-top:14px; border-top:1px solid var(--rule-light); font-size:15.5px; font-weight:600; line-height:1.55; color:var(--ink); }
   .hero-know .past { margin:8px 0 0; font-size:14px; font-weight:400; line-height:1.55; color:var(--muted); text-wrap:balance; } /* v62.20: 마무리 문장에 붙는 보조 설명 */
-  .hero-actions { margin-top:24px; display:flex; justify-content:center; align-items:center; gap:14px; flex-wrap:wrap; }
-  .hero-actions .btn-primary { min-height:54px; font-size:16px; }
-  .hero-actions .btn-secondary { min-height:48px; padding-block:10px; background:var(--paper); border:1px solid var(--rule-light); color:var(--ink); } /* v62.17: 주 버튼보다 한 단계 가볍게 */
+  .hero-actions, .pk-actions { margin-top:24px; display:flex; justify-content:center; align-items:center; gap:14px; flex-wrap:wrap; }
+  .hero-actions .btn-primary, .pk-actions .btn-primary { min-height:54px; font-size:16px; }
+  .hero-actions .btn-secondary, .pk-actions .btn-secondary { min-height:48px; padding-block:10px; background:var(--paper); border:1px solid var(--rule-light); color:var(--ink); } /* v62.17: 주 버튼보다 한 단계 가볍게 */
   .hero-more { flex-basis:100%; } /* v62.26: 근태앱 버튼은 늘 두 버튼 아래 줄 */
   .note { margin-top:16px; font-size:13px; color:var(--muted); }
 
@@ -346,6 +357,22 @@
   .js .reveal { opacity:0; transform:translateY(12px); transition:opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
   .js .reveal.in { opacity:1; transform:none; }
 
+  /* v64.15 보완: ?mode=pocket — 가게 소개(헤더·본문·푸터·설치 안내)는 숨기고 용돈기입장 인트로만 */
+  #pocketIntro { display:none; }
+  html.pocket-mode #pocketIntro { display:block; }
+  html.pocket-mode body > header.nav, html.pocket-mode body > main, html.pocket-mode body > footer, html.pocket-mode #soloInstallTip { display:none !important; }
+  .pk-hero { padding-top:64px; text-align:center; }
+  .pk-hero h1 { font-family:var(--serif); font-weight:300; font-size:clamp(28px, 8.4vw, 52px); line-height:1.24; letter-spacing:-1.2px; }
+  .pk-hero h1 span { display:block; }
+  .pk-hero .note + .note { margin-top:6px; }
+  .pk-biz { margin-top:18px; font-size:13.5px; color:var(--muted); }
+  .pk-biz a { text-decoration:underline; text-underline-offset:3px; }
+  .pk-feats { list-style:none; margin:32px 0 0; padding:0; display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; }
+  .pk-feats li { padding:24px 22px; background:#f8f6f2; border:1px solid var(--rule-light); border-radius:18px; word-break:keep-all; scroll-margin-top:16px; }
+  .pk-feats h3 { font-family:var(--serif); font-size:19px; font-weight:700; letter-spacing:-.02em; color:var(--espresso); }
+  .pk-feats p { margin-top:8px; font-size:15px; line-height:1.65; color:#5f5a52; }
+  @media (max-width:760px) { .pk-hero { padding-top:36px; } .pk-feats { grid-template-columns:1fr; } #pocketIntro .wordmark .brand-sub { display:none; } }
+
   @media (max-width:1024px) {
     .nav-links { margin-left:32px; gap:22px; }
     .stage { padding:40px 28px 0; }
@@ -364,7 +391,7 @@
     .hero-sub { font-size:16.5px; margin-top:16px; }
     .hero-know { margin-top:24px; padding:20px; }
     .hero-know li { font-size:15px; }
-    .hero-actions { margin-top:20px; gap:10px; }
+    .hero-actions, .pk-actions { margin-top:20px; gap:10px; }
     .hero .note { margin-top:14px; }
     .btn { width:100%; }
     .strip { margin-top:56px; padding-bottom:52px; }
@@ -963,6 +990,108 @@
     <span>© 2026 가게콕핏</span>
   </div>
 </footer>
+
+<!-- v64.15 보완: ?mode=pocket 으로 왔을 때만 보이는 용돈기입장 인트로(기본 주소에선 숨김) -->
+<div id="pocketIntro">
+<header class="nav">
+  <div class="container nav-inner">
+    <a href="./?mode=pocket" class="wordmark"><img src="icons/mark-64.png" width="30" height="30" alt="용돈기입장 아이콘">내 용돈기입장<span class="brand-sub">생활비 관리</span></a>
+    <nav class="nav-links" aria-label="주요 메뉴">
+      <a class="nav-link" href="#pk-auto">자동 기록</a>
+      <a class="nav-link" href="#pk-glance">한눈에</a>
+      <a class="nav-link" href="#pk-fixed">고정 지출</a>
+      <a class="nav-link" href="#pk-faq">자주 묻는 것</a>
+    </nav>
+    <a class="nav-cta" href="app.html?mode=pocket&amp;start=1"><span>무료로 시작</span><i aria-hidden="true"></i></a>
+  </div>
+</header>
+<div class="pk-main">
+  <section class="pk-hero">
+    <div class="container">
+      <h1><span class="brass">내 용돈기입장</span><span>말로 찍고,</span><span>영수증만 보내면 끝</span></h1>
+      <p class="hero-sub">카페·식비·쇼핑 쓴 만큼 말로 찍거나 영수증 사진만 보내면 AI가 알아서 적어요. 이번 달 얼마 남았는지 열자마자 보여 드려요.</p>
+      <div class="pk-actions">
+        <a class="btn btn-primary" href="app.html?mode=pocket&amp;start=1"><span>용돈기입장 시작하기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+        <a class="btn btn-secondary" href="app.html?mode=pocket&amp;start=1"><span>샘플 용돈기입장 둘러보기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+      </div>
+      <p class="note">설치 없이 웹에서 바로 열려요. 샘플 용돈기입장은 아무것도 저장되지 않아요.</p>
+      <p class="note">용돈기입장은 무료로 쓰실 수 있어요.</p>
+      <div class="hero-know">
+        <p class="eyebrow">이 시대 용돈 관리, 이것만 보면 돼요</p>
+        <ol>
+          <li><b>첫째,</b><span>이번 달 남은 돈과 목표 예산 페이스</span></li>
+          <li><b>둘째,</b><span>내가 제일 많이 쓰는 곳(카페·식비·쇼핑)</span></li>
+          <li><b>셋째,</b><span>매달 나가는 고정 지출(구독·통신비)</span></li>
+          <li><b>넷째,</b><span>AI 비서 피클의 한 줄 소비 솔루션</span></li>
+        </ol>
+        <p class="close"><span class="brass">"용돈기입장"</span>이 이 모든 것을 AI와 자동으로 작성해서 보여줍니다.</p>
+        <p class="past">현재뿐 아니라 지나간 달 내역도 불러올 수 있어요.</p>
+        <p class="past">구독·통신비 같은 고정 지출은 매달 한 번만 적어 두면 알아서 들어가요.</p>
+      </div>
+      <p class="pk-biz"><a href="./">장사하시는 분은 여기로 →</a></p>
+    </div>
+  </section>
+
+  <section class="sec" aria-label="용돈기입장 특징">
+    <div class="container">
+      <h2 class="h"><span>적는 건 가볍게,</span><span>보는 건 한눈에</span></h2>
+      <ul class="pk-feats">
+        <li id="pk-auto"><h3>말로 찍고, 영수증만 보내면</h3><p>‘커피 4,500원’처럼 말하거나 영수증 사진을 보내면 AI 비서 피클이 날짜·금액·분류까지 알아서 적어요.</p></li>
+        <li id="pk-glance"><h3>열자마자 한눈에</h3><p>이번 달 남은 돈, 목표 예산 페이스, 제일 많이 쓰는 곳(카페·식비·쇼핑)을 첫 화면에서 바로 보여 드려요.</p></li>
+        <li id="pk-fixed"><h3>고정 지출은 한 번만</h3><p>구독·통신비처럼 매달 나가는 돈은 한 번만 적어 두면 매달 알아서 들어가요.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="pk-faq">
+    <div class="container faq-grid">
+      <div><h2 class="h"><span>자주 묻는 것</span></h2></div>
+      <div class="faq-list">
+        <div class="faq-item">
+          <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa-pk1"><span>무료인가요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="faq-a" id="fa-pk1"><div><p>네. 용돈기입장은 무료로 쓰실 수 있어요.</p></div></div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa-pk2"><span>앱을 깔아야 하나요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="faq-a" id="fa-pk2"><div><p>아니요. 주소만 열면 바로 써요. 자주 쓰신다면 브라우저 메뉴에서 ‘홈 화면에 추가’를 누르면 앱처럼 열려요.</p></div></div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa-pk3"><span>샘플 용돈기입장은 저장되나요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="faq-a" id="fa-pk3"><div><p>아니요. 샘플은 둘러보기용이라 아무것도 저장되지 않아요. 마음에 들면 그때 로그인해서 내 기록을 시작하세요.</p></div></div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa-pk4"><span>구글 계정이 꼭 필요한가요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="faq-a" id="fa-pk4"><div><p>둘러보기는 로그인 없이 돼요. 내 기록을 저장하고 휴대폰·컴퓨터에서 이어 쓰려면 구글 계정으로 로그인해요. 로그인과 저장·동기화 말고는 쓰지 않고, 다른 곳에 넘기지 않아요.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing-wrap">
+    <div class="closing">
+      <div>
+        <h2><span>이번 달, 얼마 남았는지</span><span>한번 열어 보세요.</span></h2>
+        <p>쓴 만큼 말로 찍거나 영수증만 보내면 끝. 고정 지출은 한 번만 적어 두면 매달 알아서 들어가고, 남은 돈은 열자마자 보여 드려요.</p>
+        <a class="btn btn-on-dark" href="app.html?mode=pocket&amp;start=1"><span>용돈기입장 시작하기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
+      </div>
+      <div class="closing-art" aria-hidden="true">
+        <svg class="kok" style="--kok-face:#1e1c18"><use href="#kok"/></svg>
+      </div>
+    </div>
+  </section>
+</div>
+<footer>
+  <div class="foot">
+    <span class="foot-brand"><svg class="kok" aria-hidden="true"><use href="#kok"/></svg>내 용돈기입장<span class="brand-sub">생활비 관리</span></span>
+    <nav aria-label="바로가기">
+      <a href="app.html?mode=pocket&amp;start=1">이미 쓰고 있어요 · 바로 열기</a>
+      <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a>
+      <a href="account-delete.html" target="_blank" rel="noopener">계정·데이터 삭제</a>
+    </nav>
+    <span>© 2026 내 용돈기입장</span>
+  </div>
+</footer>
+</div>
 
 <script>
   (function () {
