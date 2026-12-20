@@ -105,10 +105,22 @@
   }
 
   // ───────── 영수증 사진 ─────────
-  function pickFile(accept, multiple) {
+  function pickFile(accept, multiple, camera) {
     return new Promise((ok) => {
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = accept; if (multiple) inp.multiple = true;
-      inp.onchange = () => ok(Array.from(inp.files || [])); inp.click();
+      if (camera) inp.setAttribute('capture', 'environment'); // v64.16 후면 카메라 직행 — multiple 과 같이 두면 크롬이 무시해서 한 장
+      inp.onchange = () => ok(Array.from(inp.files || [])); inp.addEventListener('cancel', () => ok([])); inp.click();
+    });
+  }
+  // v64.16 영수증 사진 고르는 길: 지금 바로 찍기(카메라 한 장) / 앨범에서 고르기(여러 장). 고른 파일로 then(files)
+  // input.click() 은 탭 핸들러 안에서 바로 — await·setTimeout 뒤면 제스처가 끊겨 카메라가 안 열림
+  function photoSource(then) {
+    const el = ui.sheet('<div class="choices">' + (GC.screensUtil.choice('cam', 'camera', '📷 지금 바로 찍기', '카메라가 바로 열려요') +
+      GC.screensUtil.choice('album', 'upload', '🖼️ 앨범에서 고르기', '저장된 사진에서 골라요')).replace(/data-act="/g, 'data-ps="') + '</div>', { title: '영수증 사진' });
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ps]'); if (!b) return;
+      const cam = b.dataset.ps === 'cam', got = pickFile('image/*', !cam, cam);
+      ui.closeSheet(el); got.then((files) => { if (files.length) then(files); });
     });
   }
   function shrink(file, max, q) {
@@ -121,17 +133,21 @@
       fr.onerror = no; fr.readAsDataURL(file);
     });
   }
-  async function attachPhoto(id) {
+  function attachPhoto(id) {
     const e = st.get(id); if (!e) return;
     const have = (e.receipts || []).length; if (have >= 5) { ui.toast('영수증은 한 건에 5장까지 붙일 수 있어요'); return; }
-    const files = (await pickFile('image/*', true)).slice(0, 5 - have); if (!files.length) return;
+    photoSource((all) => attachFiles(id, all));
+  }
+  async function attachFiles(id, all) {
+    const e = st.get(id); if (!e) return;
+    const have = (e.receipts || []).length, files = all.slice(0, 5 - have); if (!files.length) return;
     const list = (e.receipts || []).slice();
     for (const f of files) { try { list.push({ id: u.uid(), name: f.name, thumb: await shrink(f, 900, 0.62) }); } catch (er) { /* 못 읽는 그림은 건너뜀 */ } }
     st.update(id, { receipts: list }); ui.refresh(); ui.toast('영수증 ' + (list.length - have) + '장을 붙였어요');
   }
   // 영수증 사진 → 지시문 복사 + 공유 시트로 피클에게 (피클이 읽고 장부에 적음)
-  async function photoFirst() {
-    const files = (await pickFile('image/*', true)).slice(0, 5); if (!files.length) return;
+  function photoFirst() { photoSource((all) => photoSend(all.slice(0, 5))); }
+  async function photoSend(files) {
     const text = GC.auto.receiptPrompt(files.length);
     try { navigator.clipboard.writeText(text).catch(() => {}); } catch (e) { /* 조용히 무시 */ }
     const data = { files, title: '가게콕핏 영수증', text };

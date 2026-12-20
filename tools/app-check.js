@@ -115,30 +115,51 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         if (mode === 'deny' && first) { first = false; throw new DOMException('no gesture', 'NotAllowedError'); }
       } });
     }, mode);
-    const pickPhotos = async (n) => {
-      await p.evaluate(() => GC.tools.intake()); await sleep(500);
-      const sub = await p.textContent('.sh-wrap [data-act="in-photo"]');
-      const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.sh-wrap [data-act="in-photo"]')]);
-      await fc.setFiles(Array.from({ length: n }, (_, i) => ({ name: 'r' + i + '.png', mimeType: 'image/png', buffer: PNG }))); await sleep(800);
-      return { sub, multi: fc.isMultiple(), accept: await fc.element().getAttribute('accept') };
+    // v64.16: 「영수증 사진」 → 소스 선택 시트(📷 지금 바로 찍기 = capture=environment 한 장 / 🖼️ 앨범에서 고르기 = 여러 장) → filechooser
+    const files = (n) => Array.from({ length: n }, (_, i) => ({ name: 'r' + i + '.png', mimeType: 'image/png', buffer: PNG }));
+    const viaSource = async (src, n) => {
+      await p.waitForSelector('.sh-wrap:not(.closing) [data-ps="cam"]', { timeout: 3000 });
+      const btns = await p.$$eval('.sh-wrap:not(.closing) [data-ps] .ct b', (bs) => bs.map((b) => b.textContent));
+      const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.sh-wrap:not(.closing) [data-ps="' + src + '"]')]);
+      const el = fc.element(), info = { btns, multi: fc.isMultiple(), accept: await el.getAttribute('accept'), capture: await el.getAttribute('capture') };
+      await fc.setFiles(files(n)); await sleep(800); return info;
+    };
+    const pickPhotos = async (n, src) => {
+      await p.evaluate(() => { GC.ui.closeSheet(); GC.tools.intake(); }); await sleep(500);
+      const sub = await p.textContent('.sh-wrap:not(.closing) [data-act="in-photo"]');
+      await p.click('.sh-wrap:not(.closing) [data-act="in-photo"]'); await sleep(300);
+      return Object.assign({ sub }, await viaSource(src, n));
     };
     const n0 = await p.evaluate(() => GC.store.S.ledger.length);
-    await mock('ok'); const f1 = await pickPhotos(2);
-    const r1 = await p.evaluate(() => ({ iv: !document.getElementById('iv').hidden, sh: window.__sh, clip: window.__clip, toast: (document.getElementById('toast') || {}).textContent || '', rp: !!document.querySelector('.sh-wrap:not(.closing) [data-rp]') }));
-    ok('영수증 사진 부제 「피클에게 바로 보내 장부에 적어요」 · 여러 장 · image/*', /피클에게 바로 보내 장부에 적어요/.test(f1.sub) && f1.multi && f1.accept === 'image/*', f1);
+    const state = () => p.evaluate(() => ({ iv: !document.getElementById('iv').hidden, sh: window.__sh, clip: window.__clip, toast: (document.getElementById('toast') || {}).textContent || '', rp: !!document.querySelector('.sh-wrap:not(.closing) [data-rp]') }));
+    await mock('ok'); const f1 = await pickPhotos(2, 'album'); const r1 = await state();
+    ok('영수증 사진 부제 그대로 → 소스 선택 시트 「📷 지금 바로 찍기」·「🖼️ 앨범에서 고르기」', /피클에게 바로 보내 장부에 적어요/.test(f1.sub) && f1.btns.join('|') === '📷 지금 바로 찍기|🖼️ 앨범에서 고르기', f1);
+    ok('앨범에서 고르기 → image/* · 여러 장 · capture 없음', f1.multi && f1.accept === 'image/*' && f1.capture === null, f1);
     ok('사진 고르면 인터뷰로 안 감 · 짧은 글(2~3줄) 클립보드 복사', !r1.iv && r1.clip.length < 300 && r1.clip.includes('https://craftburgers1.github.io/gagecockpit/?by=pickle') && r1.clip.includes('앱 안에 있는 피클 안내') && r1.clip.includes('같이 보낸 영수증 사진을 읽어서 장부에 적어 주세요.') && !/짐작하지 마|\[형식\]/.test(r1.clip), { iv: r1.iv, clip: r1.clip });
     ok('바로 navigator.share(사진 2장 + 지시문, 「가게콕핏 영수증」) → 「피클로 보냈어요」', r1.sh.length === 1 && r1.sh[0].n === 2 && r1.sh[0].type === 'image/png' && r1.sh[0].title === '가게콕핏 영수증' && r1.sh[0].text === r1.clip && /피클로 보냈어요/.test(r1.toast) && !r1.rp, { sh: r1.sh.map((x) => [x.n, x.title]), toast: r1.toast, rp: r1.rp });
-    await mock('deny'); await pickPhotos(1);
-    const r2 = await p.evaluate(() => ({ calls: window.__sh.length, btn: (document.querySelector('.sh-wrap:not(.closing) [data-rp="share"]') || {}).textContent || '', thumbs: document.querySelectorAll('.sh-wrap:not(.closing) .thumbs img').length }));
-    await shot(p, '10b-receipt-retry');
-    await p.click('.sh-wrap:not(.closing) [data-rp="share"]'); await sleep(700);
-    const r3 = await p.evaluate(() => ({ calls: window.__sh.length, open: !!document.querySelector('.sh-wrap:not(.closing) [data-rp]'), toast: (document.getElementById('toast') || {}).textContent || '' }));
-    ok('공유 실패(NotAllowedError) → 썸네일 + 「🤖 피클에 바로 보내기」 시트 → 탭하면 다시 공유 · 시트 닫힘', r2.calls === 1 && /피클에 바로 보내기/.test(r2.btn) && r2.thumbs === 1 && r3.calls === 2 && !r3.open && /피클로 보냈어요/.test(r3.toast), { r2, r3 });
-    await mock('none'); await pickPhotos(1);
-    const r4 = await p.evaluate(() => ({ txt: (document.querySelector('.sh-wrap:not(.closing) .sh-body') || {}).textContent || '', copy: !!document.querySelector('.sh-wrap:not(.closing) [data-rp="copy"]'), clip: window.__clip }));
-    await shot(p, '10c-receipt-noshare');
-    ok('공유 미지원 → 「클립보드에 복사했어요」 안내 + 다시 복사', /피클 지시문을 클립보드에 복사했어요/.test(r4.txt) && r4.copy && r4.clip.includes('같이 보낸 영수증 사진을 읽어서 장부에 적어 주세요.'), r4);
-    ok('영수증 사진은 장부를 직접 늘리지 않음(피클이 적음)', (await p.evaluate(() => GC.store.S.ledger.length)) === n0);
+    await mock('ok'); const f0 = await pickPhotos(1, 'cam'); const r0 = await state();
+    ok('지금 바로 찍기 → image/* · capture="environment" · 한 장(multiple 아님)', f0.accept === 'image/*' && f0.capture === 'environment' && !f0.multi, f0);
+    ok('찍은 사진 → 인터뷰 없이 복사 + navigator.share(1장) → 「피클로 보냈어요」', !r0.iv && r0.clip.includes('같이 보낸 영수증 사진을 읽어서 장부에 적어 주세요.') && r0.sh.length === 1 && r0.sh[0].n === 1 && r0.sh[0].text === r0.clip && /피클로 보냈어요/.test(r0.toast) && !r0.rp, { sh: r0.sh, toast: r0.toast });
+    for (const src of ['cam', 'album']) {
+      const nm = src === 'cam' ? '찍기' : '앨범', k = src === 'cam' ? 1 : 2;
+      await mock('deny'); await pickPhotos(k, src);
+      const r2 = await p.evaluate(() => ({ calls: window.__sh.length, btn: (document.querySelector('.sh-wrap:not(.closing) [data-rp="share"]') || {}).textContent || '', thumbs: document.querySelectorAll('.sh-wrap:not(.closing) .thumbs img').length }));
+      if (src === 'cam') await shot(p, '10b-receipt-retry');
+      await p.click('.sh-wrap:not(.closing) [data-rp="share"]'); await sleep(700);
+      const r3 = await p.evaluate(() => ({ calls: window.__sh.length, open: !!document.querySelector('.sh-wrap:not(.closing) [data-rp]'), toast: (document.getElementById('toast') || {}).textContent || '' }));
+      ok(`(${nm}) 공유 실패(NotAllowedError) → 썸네일 + 「🤖 피클에 바로 보내기」 시트 → 탭하면 다시 공유 · 시트 닫힘`, r2.calls === 1 && /피클에 바로 보내기/.test(r2.btn) && r2.thumbs === k && r3.calls === 2 && !r3.open && /피클로 보냈어요/.test(r3.toast), { r2, r3 });
+      await mock('none'); await pickPhotos(k, src);
+      const r4 = await p.evaluate(() => ({ txt: (document.querySelector('.sh-wrap:not(.closing) .sh-body') || {}).textContent || '', copy: !!document.querySelector('.sh-wrap:not(.closing) [data-rp="copy"]'), clip: window.__clip }));
+      if (src === 'cam') await shot(p, '10c-receipt-noshare');
+      ok(`(${nm}) 공유 미지원 → 「클립보드에 복사했어요」 안내 + 다시 복사`, /피클 지시문을 클립보드에 복사했어요/.test(r4.txt) && r4.copy && r4.clip.includes('같이 보낸 영수증 사진을 읽어서 장부에 적어 주세요.'), r4);
+      ok(`(${nm}) 영수증 사진은 장부를 직접 늘리지 않음(피클이 적음)`, (await p.evaluate(() => GC.store.S.ledger.length)) === n0);
+    }
+    // v64.16: 「영수증 붙이기」(attachPhoto)도 같은 두 갈래 — 찍기 1장 · 앨범 여러 장 붙음
+    const rid = await p.evaluate(() => { GC.ui.closeSheet(); const e = GC.store.S.ledger.find((x) => !(x.receipts || []).length); return e && e.id; });
+    const have = () => p.evaluate((id) => (GC.store.get(id).receipts || []).length, rid);
+    await p.evaluate((id) => GC.tools.attachPhoto(id), rid); const a1 = await viaSource('cam', 1); const h1 = await have();
+    await p.evaluate((id) => GC.tools.attachPhoto(id), rid); const a2 = await viaSource('album', 2); const h2 = await have();
+    ok('영수증 붙이기 → 두 갈래 · 찍기(capture · 한 장) 1장 붙음 · 앨범(여러 장) 2장 더 붙음 · 장부 줄 수 그대로', !!rid && a1.btns.length === 2 && a1.capture === 'environment' && !a1.multi && h1 === 1 && a2.capture === null && a2.multi && h2 === 3 && (await p.evaluate(() => GC.store.S.ledger.length)) === n0, { a1, a2, h1, h2 });
     await p.evaluate(() => GC.ui.closeSheet()); await sleep(400);
     // 6) ?by=pickle → 소개 건너뜀 → 피클 입력 창
     const p2 = await c.newPage(); watch(p2, 'pickle');
