@@ -92,7 +92,8 @@
       const goal = c.goal || 0;
       const nudges = [];
       const yOk = y && y.missing.length && !(S().setupAt && y.date < S().setupAt) && !(S().closed || {})[y.date] && !(c.offDays || []).includes(u.parse(y.date).getDay());
-      if (yOk) nudges.push({ id: 'yday', cls: 'warn', icon: 'sun', text: '어제 <b>' + esc(y.missing.join(', ')) + '</b>' + u.josa(y.missing[y.missing.length - 1], '이', '가').slice(y.missing[y.missing.length - 1].length) + ' 아직 비어 있어요.', acts: [['yday-fill', '지금 적기', 'pri'], ['yday-off', '어제는 쉬었어요', 'ghost'], ['yday', '어제 매출 보기', 'ghost']] });
+      // v64.19 자정~새벽엔 아직 정산 전이라 「손으로 적어야 하나?」 오해만 산다 → 06:00부터, 피클 먼저 (타일·요약 화면은 그대로)
+      if (yOk && new Date().getHours() >= 6) nudges.push({ id: 'yday', cls: 'soft', icon: 'sun', text: '어제 <b>' + esc(y.missing.join(', ')) + '</b>' + u.josa(y.missing[y.missing.length - 1], '이', '가').slice(y.missing[y.missing.length - 1].length) + ' 아직 비어 있어요.<small class="muted nudge-hint">피클이 어제 매출을 채워 넣어요. 아직 안 들어왔으면 피클에게 부탁해 보세요.</small>', acts: [['yday-pickle', '🤖 피클에게 채워달라고 하기', 'pri'], ['yday-fill', '직접 적기', 'ghost'], ['yday-off', '어제는 쉬었어요', 'ghost'], ['yday', '어제 매출 보기', 'ghost']] });
       if (GC.backfill.worthAsking()) nudges.push({ id: 'backfill', icon: 'book', text: st.S.ledger.length < 40 ? '아직 장부가 가벼워요. <b>지난 내역도 함께 채워</b> 볼까요?' : '<b>지난 내역도 채워</b> 두면 지난해와 견줄 수 있어요.', acts: [['backfill', '함께 채우기', 'pri'], ['nudge-later', '나중에', 'ghost']] });
       if (due.length) nudges.push({ id: 'fixed', icon: 'receipt', text: '이번 달 <b>' + esc(due.slice(0, 2).map((d) => d.category).join(', ')) + (due.length > 2 ? ' 등 ' + due.length + '건' : '') + '</b>, 지난달처럼 적을까요?', acts: [['fixed-all', '네, 적어 주세요', 'pri'], ['nudge-later', '나중에', 'ghost']] });
       const pn = GC.pocket.nudge(); if (pn) nudges.unshift(pn); // v64.14 호칭 · 예산이 비었으면 먼저
@@ -539,6 +540,7 @@
       case 'brief': return askPeriod();
       case 'yday': return GC.tools.yesterdaySheet();
       case 'yday-fill': return GC.flows.fillYesterday();
+      case 'yday-pickle': return GC.tools.shareYesterdayPickle();
       case 'yday-off': { const d = u.addDays(u.today(), -1); S().closed = Object.assign({}, S().closed, { [d]: 1 }); st.save(); ui.refresh(); return ui.toast('어제는 쉬신 날로 적어 둘게요'); }
       case 'fixed-all': if (b && b.closest('.fx-in')) ui.closeSheet(); return GC.flows.fixedAll(b && b.dataset.m);
       case 'fixed-in': { const n = st.fixedDue(u.ym(u.today())).length;

@@ -21,7 +21,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const b = await chromium.launch();
   const errors = [];
   async function ctx(opts = {}) {
-    const c = await b.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: SHOTS ? 2 : 1, locale: 'ko-KR', reducedMotion: opts.reduce ? 'reduce' : 'no-preference' });
+    const c = await b.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: SHOTS ? 2 : 1, locale: 'ko-KR', timezoneId: opts.tz, reducedMotion: opts.reduce ? 'reduce' : 'no-preference' });
     await c.route(/^https?:\/\/(?!localhost)/, (route) => {
       const m = /^https:\/\/www\.gstatic\.com\/firebasejs\/10\.7\.1\/(firebase-(?:app|auth|firestore)\.js)$/.exec(route.request().url());
       if (m && FB) return route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(FB, m[1])) });
@@ -641,6 +641,90 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const gaps = await p.evaluate(() => Array.from(document.querySelectorAll('.bar-r .bl')).filter((x) => x.offsetParent).map((x) => { const s = x.querySelector('span'), b = x.querySelector('b'); if (!s || !b) return null;
         const r = document.createRange(); r.selectNodeContents(s); const sr = r.getBoundingClientRect(); return Math.round(b.getBoundingClientRect().left - sr.right); }).filter((v) => v !== null));
       ok('지출 분석 막대: 비교 문구와 금액 사이 8px 이상(모든 줄)', gaps.length > 0 && gaps.every((g) => g >= 8), gaps);
+      await c.close();
+    }
+    // ── 24) v64.19 「어제 매출 비어 있어요」 배너: 06:00부터 · 부드러운 톤 · 🤖 피클에게 채워달라고 하기 먼저 ──
+    {
+      const KST = (hm) => Date.parse('2026-12-21T' + hm + ':00+09:00');
+      c = await ctx({ tz: 'Asia/Seoul' });
+      // 페이지의 Date 를 가짜 시각으로(흐르는 시계) — window.__now(t) 로 시각만 바꾼다
+      await c.addInitScript((t0) => { const R = Date; let off = t0 - R.now();
+        class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } }
+        window.Date = D; window.__now = (t) => { off = t - R.now(); }; }, KST('00:30'));
+      p = await c.newPage(); watch(p, 'v64.19');
+      await p.goto(BASE + 'app.html?start=1', { waitUntil: 'domcontentloaded' });
+      await p.waitForSelector('.splash [data-act="demo"]', { timeout: 8000 }); await p.$eval('.splash [data-act="demo"]', (x) => x.click());
+      await p.waitForSelector('h1.hello', { timeout: 5000 }); await sleep(1000);
+      // 어제(12/20 일요일) 첫 채널만 남기고 비운다 · 쉬는 날/시작일 조건은 끈다
+      const miss = await p.evaluate(() => { const S = GC.store.S; delete S.setupAt; S.config.offDays = []; S.closed = {}; S.seen = {};
+        const y0 = GC.store.yesterday(); const keep = y0.list[0].c;
+        S.ledger = S.ledger.filter((e) => !(e.date === y0.date && e.type === 'sales' && e.category !== keep));
+        if (!S.ledger.some((e) => e.date === y0.date && e.type === 'sales')) GC.store.add({ date: y0.date, type: 'sales', category: keep, amount: 500000 });
+        GC.ui.home(); return GC.store.yesterday(); });
+      await sleep(700);
+      const home = () => p.evaluate(() => { const n = document.querySelector('.nudge[data-n="yday"], .nudge:has([data-n="yday"])');
+        const tile = Array.from(document.querySelectorAll('[data-act="yday"]')).find((x) => !x.closest('.nudge'));
+        return { banner: !!n, cls: n && n.className, text: n && n.querySelector('p').textContent, hint: n && (n.querySelector('.nudge-hint') || {}).textContent,
+          btns: n ? Array.from(n.querySelectorAll('.acts button')).map((x) => [x.dataset.act, x.textContent, x.classList.contains('pri') ? 'pri' : x.classList.contains('ghost') ? 'ghost' : '', x.dataset.n]) : [],
+          tile: tile && tile.textContent }; });
+      ok('v64.19 시험 준비: 어제 2026-12-20 · 빠진 채널 1곳 이상', miss.date === '2026-12-20' && miss.missing.length >= 1, miss);
+      let h = await home();
+      ok('v64.19 KST 00:30 → 배너 없음 · 타일 「어제 매출 · 빠진 곳 ' + miss.missing.length + '군데」 그대로', !h.banner && h.tile && h.tile.includes('어제 매출') && h.tile.includes('빠진 곳 ' + miss.missing.length + '군데'), h);
+      await shot(p, 'v64-24-0030');
+      await p.click('[data-act="yday"]'); await sleep(500);
+      const ys = await p.evaluate(() => { const w = document.querySelector('.sh-wrap:not(.closing)'); return w && w.textContent; });
+      ok('v64.19 00:30 타일 누르면 어제 매출 시트(2026년 12월 20일 · 아직 비어 있어요)', ys && ys.includes('2026년 12월 20일') && ys.includes('아직 비어 있어요'), ys);
+      await p.keyboard.press("Escape"); await sleep(400);
+      const at = async (hm) => { await p.evaluate((t) => { window.__now(t); GC.ui.home(); }, KST(hm)); await sleep(600); return home(); };
+      const h559 = await at('05:59'), h600 = await at('06:00'), h610 = await at('06:10');
+      ok('v64.19 05:59 없음 · 06:00 · 06:10 있음', !h559.banner && h600.banner && h610.banner, [h559.banner, h600.banner, h610.banner]);
+      h = h610; const josa = (w) => { const k = w.charCodeAt(w.length - 1) - 0xac00; return k >= 0 && k <= 11171 && k % 28 ? '이' : '가'; };
+      const last = miss.missing[miss.missing.length - 1];
+      ok('v64.19 문구 「어제 ' + miss.missing.join(', ') + josa(last) + ' 아직 비어 있어요.」 + 안내 한 줄', h.text.startsWith('어제 ' + miss.missing.join(', ') + josa(last) + ' 아직 비어 있어요.') && /피클이 어제 매출을 채워 넣어요/.test(h.hint || ''), h);
+      const want = [['yday-pickle', '🤖 피클에게 채워달라고 하기', 'pri', 'yday'], ['yday-fill', '직접 적기', 'ghost', 'yday'], ['yday-off', '어제는 쉬었어요', 'ghost', 'yday'], ['yday', '어제 매출 보기', 'ghost', 'yday']];
+      ok('v64.19 버튼 순서 · pri/ghost · data-n=yday', JSON.stringify(h.btns) === JSON.stringify(want), h.btns);
+      ok('v64.19 붉은 warn 아님(soft)', !/\bwarn\b/.test(h.cls) && /\bsoft\b/.test(h.cls), h.cls);
+      const tone = await p.evaluate(() => { const n = document.querySelector('.nudge.soft'); const o = document.createElement('div'); o.style.background = 'var(--warn-soft)'; document.body.appendChild(o);
+        const r = [getComputedStyle(n).backgroundColor, getComputedStyle(o).backgroundColor]; o.remove(); return r; });
+      ok('v64.19 배경색 = 금빛(경고색 아님)', tone[0] !== tone[1], tone);
+      for (const m of ['light', 'dark']) { await look(p, m, 'm'); await sleep(200); await shot(p, 'v64-24-banner-' + m);
+        const lay = await p.evaluate(() => { const bs = Array.from(document.querySelectorAll('.nudge.soft .acts button')).map((x) => x.getBoundingClientRect()); return { y0: bs[0].top, rest: Math.min(...bs.slice(1).map((r) => r.top)), right: Math.max(...bs.map((r) => r.right)) }; });
+        ok('v64.19 ' + m + ': 피클 버튼 맨 위 한 줄 · 버튼 넘침 0 · 가로 넘침 0', lay.y0 < lay.rest && lay.right <= 360 && (await over(p)) <= 0, lay); }
+      await look(p, 'light', 'm');
+      // ④ 피클에게 부탁
+      const pm = (mode) => p.evaluate((mode) => { window.__sh = []; window.__clip = '';
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__clip = t; } } });
+        Object.defineProperty(navigator, 'share', { configurable: true, value: mode === 'none' ? undefined : async (d) => { window.__sh.push(d); if (mode === 'abort') throw new DOMException('x', 'AbortError'); if (mode === 'deny') throw new DOMException('x', 'NotAllowedError'); } }); }, mode);
+      const after = () => p.evaluate(() => ({ clip: window.__clip, sh: window.__sh, toast: document.querySelector('#toast.on') && document.querySelector('#toast').textContent, banner: !!document.querySelector('[data-n="yday"]'), sheet: (document.querySelector('.sh-wrap:not(.closing)') || {}).textContent || '' }));
+      const prompt = await p.evaluate(() => GC.tools.yesterdayPicklePrompt());
+      const first = await p.evaluate(() => GC.auto.prompt());
+      const lines = prompt.split('\n');
+      ok('v64.19 지시문 3줄: 피클 연결 글 · 어제(2026년 12월 20일 일요일) 빠진 채널 전부 · 부탁', lines.length === 3 && lines[0] === first && lines[0].includes('?by=pickle') && lines[1] === '어제(2026년 12월 20일 일요일) 매출 중 아직 비어 있는 항목: ' + miss.missing.join(', ') && /피클이 채워 넣어 주세요/.test(lines[2]), lines);
+      await pm('abort'); await p.click('.nudge [data-act="yday-pickle"]'); await sleep(500); let a = await after();
+      ok('v64.19 공유 닫음(AbortError) → 배너 유지 · 「공유를 닫았어요…」 · 복사됨', a.banner && /공유를 닫았어요/.test(a.toast || '') && a.clip === prompt && a.sh.length === 1 && a.sh[0].text === prompt && a.sh[0].title === '가게콕핏 어제 매출', a);
+      await pm('deny'); await p.click('.nudge [data-act="yday-pickle"]'); await sleep(500); a = await after();
+      ok('v64.19 공유 실패 → 「복사했어요. 피클 앱을 열고 붙여 넣어 주세요」 · 배너 유지', a.banner && /피클 앱을 열고 붙여 넣어/.test(a.toast || '') && a.clip === prompt, a);
+      await pm('ok'); await p.click('.nudge [data-act="yday-pickle"]'); await sleep(600); a = await after();
+      const seen = await p.evaluate(() => GC.store.S.seen['nudge-' + GC.u.today()]);
+      ok('v64.19 공유 성공 → 클립보드·공유 같은 글 · 배너 사라짐 · seen 에 yday · 토스트', !a.banner && a.clip === prompt && a.sh[0].text === prompt && (seen || []).includes('yday') && /피클에게 부탁했어요/.test(a.toast || ''), [a, seen]);
+      h = await home(); ok('v64.19 배너 숨긴 뒤에도 타일 「어제 매출」 그대로', h.tile && h.tile.includes('빠진 곳'), h);
+      await p.evaluate(() => { GC.store.S.seen = {}; GC.ui.home(); }); await sleep(500);
+      await pm('none'); await p.click('.nudge [data-act="yday-pickle"]'); await sleep(600); a = await after();
+      ok('v64.19 공유 미지원 → 복사 + 「다시 복사」 안내 시트 · 배너 숨김', a.clip === prompt && /클립보드에 복사했어요/.test(a.sheet) && !!(await p.$('.sh-wrap:not(.closing) [data-cp]')), a);
+      await p.evaluate(() => { document.querySelectorAll(".sh-wrap").forEach((x) => x.remove()); GC.store.S.seen = {}; GC.ui.home(); }); await sleep(600);
+      // ⑤ 나머지 버튼
+      await p.click('.nudge [data-act="yday-fill"]'); await sleep(700);
+      const iv = await p.evaluate(() => { const e = document.querySelector('#iv'); return e && !e.hidden && e.textContent; });
+      ok('v64.19 직접 적기 → 어제 매출 적기 인터뷰', !!iv && iv.includes('어제 ' + miss.missing[0]), iv && iv.slice(0, 80));
+      await p.click('#ivClose'); await sleep(300); if (await p.$('.sh-wrap:not(.closing) [data-cf="1"]')) await p.click('.sh-wrap:not(.closing) [data-cf="1"]'); await sleep(500);
+      await p.evaluate(() => GC.ui.home()); await sleep(500);
+      await p.click('.nudge [data-act="yday"]'); await sleep(500);
+      const ys2 = await p.evaluate(() => { const w = document.querySelector('.sh-wrap:not(.closing)'); return w && w.textContent; });
+      ok('v64.19 어제 매출 보기 → 어제 매출 시트', ys2 && ys2.includes('어제 합계'), ys2);
+      await p.keyboard.press("Escape"); await sleep(400);
+      await p.click('.nudge [data-act="yday-off"]'); await sleep(600);
+      a = await after(); const closed = await p.evaluate(() => (GC.store.S.closed || {})['2026-12-20']);
+      ok('v64.19 어제는 쉬었어요 → closed[2026-12-20] · 배너 사라짐', !!closed && !a.banner, [closed, a.banner]);
       await c.close();
     }
 //__MORE__
