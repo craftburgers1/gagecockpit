@@ -77,7 +77,7 @@
     const el = document.createElement('div');
     el.className = 'sh-wrap';
     el.innerHTML = '<div class="sh-dim" data-act="sheet-close"></div><section class="sh" role="dialog" aria-modal="true">' +
-      '<div class="sh-grip"></div>' + (opt.title || opt.close ? '<div class="sh-head' + (opt.title ? '' : ' x-only') + '"><h2>' + esc(opt.title || '') + '</h2><button class="bar-b" data-act="sheet-close" aria-label="닫기">' + ic('close') + '</button></div>' : '') +
+      '<div class="sh-grip"></div>' + (opt.title || opt.close !== false ? '<div class="sh-head' + (opt.title ? '' : ' x-only') + '"><h2>' + esc(opt.title || '') + '</h2><button class="bar-b" data-act="sheet-close" aria-label="닫기">' + ic('close') + '</button></div>' : '') +
       '<div class="sh-body">' + html + '</div></section>';
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add('on'));
@@ -93,9 +93,11 @@
     });
     dragClose(el, sh);
     if (opt.mount) opt.mount(el.querySelector('.sh-body'), el);
-    setTimeout(() => { if (el.isConnected && !sh.contains(document.activeElement)) { const f = foc(); (f[0] || sh).focus({ preventScroll: true }); } }, 30);
+    // 첫 포커스는 덧붙인 × 말고 본문 첫 칸부터(예전 그대로)
+    setTimeout(() => { if (el.isConnected && !sh.contains(document.activeElement)) { const f = foc(); (f.find((x) => !x.closest('.sh-head.x-only')) || f[0] || sh).focus({ preventScroll: true }); } }, 30);
     return el;
   }
+  // v64.6: 모든 시트에 우측 상단 × (제목 없으면 × 만, opt.close === false 일 때만 뺌)
   // v64.5 아래로 끌어 닫기: 손잡이에서, 또는 본문이 맨 위일 때 아래로 당기면 시트가 따라 내려오고
   // 시트 높이 22% 이상 또는 빠르게 튕기면 closeSheet()로 닫는다. 위로·옆으로 움직이면 평소처럼 스크롤.
   // 터치는 touch 이벤트(touchmove 를 막아야 브라우저 스크롤·당겨서 새로고침이 끼어들지 않음), 마우스는 pointer 이벤트.

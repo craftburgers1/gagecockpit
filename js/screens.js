@@ -144,7 +144,7 @@
         pocket() ? null : ['go:channels', 'plug', '매출 연결', '포스와 배달앱 매출이 잘 들어오는지']]) +
       grp('계산해 보기', [pocket() ? ['go:jobs', 'pen', '내 알바비', '일한 시간만 적으면 받을 돈을 셈해 드려요'] : ['go:menus', 'receipt', '메뉴 원가', '한 개 팔면 얼마 남는지, 알맞은 판매가'], pocket() ? null : ['alba', 'people', '직원관리', '근태 · 근무표 · 급여는 직원관리 앱에서 (새 창)']]) +
       grp('도움', [['go:inlet', 'spark', '자동 입력', '피클이 매일 아침 매출과 지출을 채워요'], ['go:settings', 'gear', '설정', '글씨 크기, 밝기, 가게 정보'], ['go:help', 'help', '사용 설명서', '처음이시면 여기부터']]) +
-      (GC.bridge ? '<div class="sec-label">더 많은 기능</div><div class="more-list">' + GC.bridge.rowsHtml('data-m') + '</div>' : ''), { close: true });
+      (GC.bridge ? '<div class="sec-label">더 많은 기능</div><div class="more-list">' + GC.bridge.rowsHtml('data-m') + '</div>' : ''));
     if (GC.bridge) GC.bridge.repaint();
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; ui.closeSheet(el);
       const a = b.dataset.m; if (a.startsWith('go:')) ui.go(a.slice(3)); else GC.screensAct(a, b); });

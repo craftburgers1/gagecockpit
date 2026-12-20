@@ -494,6 +494,56 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const SRC = ['js/app.js', 'soloTheme.js', '2d.html', '3d.html', 'index.html', 'app.html', 'css/app.css'].map((f) => fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), 'utf8') : '').join('\n');
       ok('앱 · 2D · 3D · 인트로 어디에도 기기 다크 모드 자동 전환(prefers-color-scheme: dark) 없음', !/prefers-color-scheme:\s*dark/.test(SRC));
     }
+    // ── 20) v64.6 모든 시트 공통 ×·끌어 닫기·바깥 탭 · 「자동으로 들어온 내역이에요.」 시트 줄 ──
+    {
+      ({ c, p } = await demoPage());
+      const rows = (q) => p.evaluate((sel) => Array.from(document.querySelectorAll(sel + ' .item')).filter((x) => x.offsetParent && x.querySelector(':scope > .ia')).map((x) => {
+        const it = x.querySelector('.it'), b = it.querySelector('b'), ia = x.querySelector(':scope > .ia'), r = x.getBoundingClientRect(), ri = it.getBoundingClientRect(), ra = ia.getBoundingClientRect();
+        return { name: b.textContent.slice(0, 20), gain: ia.classList.contains('gain'), itW: Math.round(ri.width), iaW: Math.round(ra.width), rowW: Math.round(r.width), bH: Math.round(b.getBoundingClientRect().height), lh: parseFloat(getComputedStyle(b).lineHeight) || 24,
+          tags: Array.from(b.querySelectorAll('.tag')).map((t) => { const g = t.getBoundingClientRect(); return { txt: t.textContent, w: Math.round(g.width), inside: g.right <= ri.right + 1, disp: getComputedStyle(t).display }; }) }; }), q);
+      await p.evaluate(() => { const y = GC.u.addDays(GC.u.today(), -1); GC.auto.ingestText('가게콕핏 자동입력\n' + y + ' | 매출 | 홀 매출 | 675000 | 피클 확인\n' + y + ' | 지출 | 식자재 | 32000 | 피클 확인', 'pickle'); });
+      for (const [m, f] of [['light', 'm'], ['dark', 'm'], ['light', 'xl'], ['dark', 'xl']]) {
+        await look(p, m, f); await p.evaluate(() => GC.auto.act('auto-view')); await sleep(600);
+        const rs = await rows('.sh-wrap:not(.closing)'), hall = rs.find((x) => x.gain && /홀 매출/.test(x.name));
+        const bad = rs.filter((x) => x.itW < x.rowW * 0.4 || x.iaW > x.rowW * 0.5 || x.bH > x.lh * 2.6 || x.tags.some((t) => t.w > 140 || t.w > x.itW * 0.8 || !t.inside || t.disp !== 'inline-block'));
+        if (m === 'light' && f === 'm') await shot(p, '20-auto-view');
+        ok('「자동으로 들어온 내역이에요.」 시트: 홀 매출 가로 · 「피클」 배지 작게 · 금액 .gain (' + m + ' · ' + f + ')', hall && hall.tags.some((t) => t.txt === '피클' && t.w < 80) && rs.some((x) => !x.gain) && !bad.length && (await over(p)) <= 0, { hall, bad });
+        await p.evaluate(() => GC.ui.closeSheet()); await sleep(350);
+      }
+      await look(p, 'light', 'm');
+      const id = await p.evaluate(() => GC.store.S.ledger[0].id);
+      const clickAct = (a, extra) => p.evaluate(([a, extra]) => { const bt = document.createElement('button'); bt.dataset.act = a; Object.assign(bt.dataset, extra || {}); document.querySelector('main').appendChild(bt); bt.click(); bt.remove(); }, [a, extra]);
+      const SHEETS = [['자동으로 들어온 내역', () => p.evaluate(() => GC.auto.act('auto-view'))], ['피클에게 보낼 글', () => p.evaluate(() => GC.auto.act('inlet-show'))], ['어제 매출', () => clickAct('yday')],
+        ['다른 일 보기', () => clickAct('more')], ['영수증 · 카드', () => clickAct('intake')], ['날짜 상세', async () => clickAct('day', { date: await p.evaluate(() => GC.u.today()) })],
+        ['한 건 보기', () => clickAct('detail', { id: String(id) })], ['확인 창(confirmBox)', () => p.evaluate(() => GC.ui.confirmBox('지울까요?', '지우기', '아니요', () => {}))]];
+      const cdp = await c.newCDPSession(p);
+      const isOpen = () => p.evaluate(() => !!document.querySelector('.sh-wrap:not(.closing)'));
+      const reset = async () => { await p.evaluate(() => { document.querySelectorAll('.sh-wrap').forEach((x) => x.remove()); GC.ui.go('home'); }); await sleep(300); };
+      const res = [];
+      for (const [name, open] of SHEETS) {
+        const r = { name };
+        await reset(); await open(); await sleep(500);
+        const x = await p.evaluate(() => { const w = Array.from(document.querySelectorAll('.sh-wrap:not(.closing)')).pop(); const b = w && w.querySelector('.sh-head [data-act="sheet-close"]'); const q = b && b.getBoundingClientRect();
+          const st = w && w.querySelector('.sh').getBoundingClientRect(); return q ? { right: Math.round(q.right), top: Math.round(q.top - st.top), w: Math.round(q.width), vis: getComputedStyle(b).visibility !== 'hidden' } : null; });
+        r.x = !!(x && x.vis && x.right > 300 && x.right <= 360 && x.top >= 0 && x.top < 70 && x.w >= 40); r.pos = x;
+        if (x) { await p.click('.sh-wrap:not(.closing) .sh-head [data-act="sheet-close"]'); await sleep(400); r.xClose = !(await isOpen()); }
+        await reset(); await open(); await sleep(500); await p.mouse.click(180, 20); await sleep(400); r.dim = !(await isOpen());
+        await reset(); await open(); await sleep(500);
+        const g = await p.evaluate(() => { const e = Array.from(document.querySelectorAll('.sh-wrap:not(.closing) .sh-grip')).pop().getBoundingClientRect(); return { x: Math.round(e.left + e.width / 2), y: Math.round(e.top + e.height / 2) }; });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [g] });
+        for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: g.x, y: g.y + 40 * i }] }); await sleep(16); }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(450); r.drag = !(await isOpen());
+        res.push(r);
+      }
+      const fail = res.filter((r) => !(r.x && r.xClose && r.dim && r.drag));
+      ok('모든 시트(자동 내역 · 피클에게 보낼 글 · 어제 매출 · 다른 일 보기 · 영수증 · 날짜 상세 · 한 건 보기 · 확인 창): 우측 상단 × · 바깥 탭 · 손잡이 끌기 모두 닫힘', !fail.length, fail);
+      await reset(); await p.evaluate(() => GC.auto.act('inlet-show')); await sleep(500);
+      const foc = await p.evaluate(() => { const a = document.activeElement; return a && !a.closest('.sh-head.x-only'); });
+      ok('덧붙인 × 가 첫 포커스를 빼앗지 않음(본문 첫 칸부터)', foc);
+      const UI = fs.readFileSync(path.join(ROOT, 'js/ui.js'), 'utf8');
+      ok('× 는 ui.sheet 공통 기본값(opt.close === false 일 때만 뺌) · 다른 곳에서 시트를 따로 만들지 않음', /opt\.title \|\| opt\.close !== false/.test(UI) && !['auto', 'tools', 'screens', 'extras', 'flows', 'rank', 'bridge', 'backfill'].some((f) => /class="sh-wrap|className = 'sh-wrap/.test(fs.readFileSync(path.join(ROOT, 'js/' + f + '.js'), 'utf8'))));
+      await c.close();
+    }
 //__MORE__
   } catch (e) { ok('예외 없음', false, e.stack); }
   ok('콘솔 오류 0', errors.length === 0, errors);
