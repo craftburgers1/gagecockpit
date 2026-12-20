@@ -195,6 +195,17 @@ const page = s => s.replace(BASE, '/');
       ok(`v62.20 ${w}px 화면 순서 · 보조 문구 1~2줄·조용한 스타일`, m.tops.every((t, i) => !i || t > m.tops[i - 1]) && m.pastLines >= 1 && m.pastLines <= 2 && m.pastStyle.join() === '400,14px,8px,none,true', JSON.stringify([m.tops, m.pastLines, m.pastStyle]));
       ok(`v62.20 ${w}px 첫 화면에 h1·주 버튼 · 버튼~카드 간격 ≤ 120px`, m.sy === 0 && m.h1Bottom <= m.ih && m.btnBottom <= m.ih && m.gap > 0 && m.gap <= 120, `h1 아래 ${m.h1Bottom} · 주 버튼 아래 ${m.btnBottom} / 화면 ${m.ih} · 버튼 묶음~카드 ${m.gap}px`);
     }
+    // v64.15 카드 제목 「이 시대 자영업자가 꼭 알아야 하는 것,」 강조: 18px 이상 · 700 이상 · 에스프레소 · 자간 0 이하 · 1~2줄 · 카드 안 · 항목(li)보다 큼
+    for (const w of [360, 390]) {
+      await p.setViewportSize({ width: w, height: 844 }); await p.waitForTimeout(150);
+      const t = await p.evaluate(() => {
+        const e = document.querySelector('.hero-know .eyebrow'), cs = getComputedStyle(e), r = e.getBoundingClientRect(), k = document.querySelector('.hero-know').getBoundingClientRect();
+        const li = getComputedStyle(document.querySelector('.hero-know li span'));
+        return { fs: parseFloat(cs.fontSize), fw: +cs.fontWeight, color: cs.color, ls: cs.letterSpacing === 'normal' ? 0 : parseFloat(cs.letterSpacing), lines: Math.round(r.height / parseFloat(cs.lineHeight)),
+          inCard: r.left >= k.left - 0.5 && r.right <= k.right + 0.5 && e.scrollWidth <= e.clientWidth, sw: document.documentElement.scrollWidth, iw: innerWidth, li: parseFloat(li.fontSize) };
+      });
+      ok(`v64.15 카드 제목 강조 ${w}px (≥18px · ≥700 · rgb(30, 28, 24) · 자간 ≤ 0 · 1~2줄 · 넘침 0 · 항목보다 큼)`, t.fs >= 18 && t.fw >= 700 && t.color === 'rgb(30, 28, 24)' && t.ls <= 0 && t.lines >= 1 && t.lines <= 2 && t.inCard && t.sw <= t.iw && t.fs > t.li, JSON.stringify(t));
+    }
     await c.close();
 
     // 피클 설치 확인 화면(?intro=1): 로고 → 글자 하나씩 → 두 버튼 → 바로 입장 / 스토어 선택
