@@ -189,6 +189,19 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       /제일 많이 나갔어요/.test(kd.top) && /매달 나가는 고정비/.test(kd.fixed) && kd.tip.length >= 1 && !(await p2.evaluate(() => document.querySelector('.nudge [data-act="pk-setup"]'))) && await noBoss(p2), kd);
     ok('견본 용돈기입장 360px 넘침 0', (await over(p2)) <= 0); await shot(p2, 'pocket-demo');
     await c2.close();
+    // ── 4b) 피클(?by=pickle)로 연 용돈기입장: 시작 화면 · 견본 모두 용돈기입장용 안내 · 사장님 0 ──
+    const c4 = await ctx(); const p4 = await c4.newPage(); watch(p4, 'pocket-pickle');
+    await p4.goto(BASE + 'app.html?mode=pocket&by=pickle&start=1', { waitUntil: 'domcontentloaded' });
+    await p4.waitForSelector('.splash', { timeout: 8000 }); await sleep(1800);
+    const pg = (p) => p.evaluate(() => { const g = document.getElementById('pickleGuide'); return { g: !!g, t: g ? g.innerText : '', body: document.body.innerText }; });
+    const w4 = await pg(p4);
+    ok('?by=pickle 용돈기입장 시작 화면: 「이 용돈기입장 기본 정보」 · 로그인 후 보여요 · 회원님 · basis pocket · 가게 문구(이 가게 · 포스 · 배달앱 · 경영진단) 없음 · 사장님 0',
+      w4.g && /이 용돈기입장 기본 정보/.test(w4.t) && /로그인 후 보여요\. 주인과 함께 구글 계정으로 로그인해 주세요\./.test(w4.t) && /「회원님」으로/.test(w4.t) && w4.t.includes("basis:'pocket'") && !/이 가게|포스 먼저|배달앱|경영진단/.test(w4.t) && !/사장님/.test(w4.body), w4.t.slice(0, 400));
+    await p4.$eval('.splash [data-act="demo"]', (x) => x.click()); await p4.waitForSelector('h1.hello', { timeout: 6000 }); await sleep(900);
+    const d4 = await pg(p4);
+    ok('?by=pickle 견본 용돈기입장: 화면 전체 사장님 0 · 피클 입력 창 아래 용돈기입장용 안내(로그인 후 보여요)', !/사장님/.test(d4.body) && d4.g && /이 용돈기입장 기본 정보/.test(d4.t) && /로그인 후 보여요/.test(d4.t) && !/이 가게|포스 먼저|배달앱|경영진단/.test(d4.t), { g: d4.g, t: d4.t.slice(0, 300) });
+    ok('콘솔 오류 0 (피클 · 용돈기입장)', !errors.length, errors.slice(0, 5));
+    await c4.close();
     // ── 5) 가게 모드(견본) 회귀 ──
     const c3 = await ctx(); const p3 = await c3.newPage(); watch(p3, 'store');
     await p3.goto(BASE + 'app.html?start=1', { waitUntil: 'domcontentloaded' });
