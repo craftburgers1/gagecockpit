@@ -5,7 +5,8 @@
 
   function applyPrefs() {
     const p = st.S.prefs; const r = document.documentElement;
-    const dark = p.theme === 'dark' || (p.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+    if (p.theme !== 'dark') p.theme = 'light'; // v64.5: 직접 「어둡게」를 고른 경우만 어둡게. 예전 기본값 'auto'도 밝게(기기 다크 모드를 따라가지 않음)
+    const dark = p.theme === 'dark';
     r.dataset.theme = dark ? 'dark' : 'light';
     r.dataset.font = p.font || 'm';
     r.dataset.motion = p.motion === false ? 'off' : 'on';
@@ -76,7 +77,6 @@
     ui.bindIv();
     // 한 곳에서만 받음 (화면이 바뀌어 버튼이 떨어져 나가도 두 번 실행되지 않게)
     document.body.addEventListener('click', (e) => { if (!e.target.closest('#iv')) onAct(e); });
-    try { const mq = matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener('change', applyPrefs) : mq.addListener(applyPrefs)); } catch (e) { /* 오래된 브라우저 */ }
     window.addEventListener('gc-full', () => ui.toast('이 기기 저장 공간이 가득 찼어요. 설정에서 장부 파일로 보관해 주세요', { label: '보관하기', run: () => GC.screensAct('backup-save', document.body) }));
     // 앱으로 설치 · 공유 받기 · 오프라인 (정식 주소에서만)
     try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/claude|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* 무시 */ }

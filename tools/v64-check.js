@@ -114,7 +114,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const hm = await p.evaluate(() => ({ wk: document.querySelectorAll('.week .wk-d').length, today: document.querySelectorAll('.wk-d.today').length,
       tiles: [...document.querySelectorAll('.tiles2 .tile2')].map((x) => x.dataset.act), chips: [...document.querySelectorAll('.chips .chip')].map((x) => x.textContent.trim()),
       write: (document.querySelector('.choices .choice.main b, .choices .choice b') || {}).textContent }));
-    ok('홈: 이번 주 7칸(오늘 1) · 타일 4(현황·어제·영수증·달력) · 자주 찾는 곳 6 · 「하나씩 물어보며 적기」 유지', hm.wk === 7 && hm.today === 1 && hm.tiles.length === 4 && hm.tiles.includes('go:calendar') && hm.chips.length === 6 && hm.chips.some((t) => /스티커 샵/.test(t)) && hm.write === '하나씩 물어보며 적기', hm);
+    ok('홈: 이번 주 7칸(오늘 1) · 타일 4(현황·어제·영수증·달력) · 자주 찾는 곳 7(맨 앞 직원관리) · 「하나씩 물어보며 적기」 유지', hm.wk === 7 && hm.today === 1 && hm.tiles.length === 4 && hm.tiles.includes('go:calendar') && hm.chips.length === 7 && hm.chips[0] === '직원관리' && hm.chips.some((t) => /스티커 샵/.test(t)) && hm.write === '하나씩 물어보며 적기', hm);
     await p.click('.wk-d.today'); await sleep(400);
     const ds = await p.evaluate(() => !!document.querySelector('.sheet .day-stk, .day-stk'));
     await p.evaluate(() => GC.ui.closeSheet()); await sleep(300);
@@ -401,6 +401,98 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await shot(p, '18b-pickle-welcome');
       ok('로그인 전 시작 화면(?by=pickle)에도 「피클이 읽을 안내」 · 「로그인 후 보여요」 · 지침 링크', wl.g.includes('로그인 후 보여요') && wl.link && wl.g.includes('피클은 이 페이지와 ai-agent.txt의 지침을 먼저 읽어 주세요'), wl.g.slice(0, 120));
       await c.close();
+    }
+    // ── 19) v64.5 실폰 지적 4건: 매출 줄 가로 배치 · AI 배지 · 홈 「직원관리」 · 시트 끌어 닫기/×/바깥 · 기본 밝게 ──
+    {
+      const rows = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.item')).filter((x) => x.offsetParent && x.querySelector(':scope > .ia')).map((x) => {
+        const it = x.querySelector('.it'), b = it.querySelector('b'), ia = x.querySelector(':scope > .ia'), r = x.getBoundingClientRect(), ri = it.getBoundingClientRect(), ra = ia.getBoundingClientRect();
+        const lh = parseFloat(getComputedStyle(b).lineHeight) || 24;
+        return { name: b.textContent.slice(0, 20), gain: ia.classList.contains('gain'), itW: Math.round(ri.width), iaW: Math.round(ra.width), rowW: Math.round(r.width), bH: Math.round(b.getBoundingClientRect().height), lh,
+          right: Math.abs(ra.right - r.right) < 2, tags: Array.from(b.querySelectorAll('.tag')).map((t) => { const q = t.getBoundingClientRect(); return { cls: t.className, w: Math.round(q.width), inside: q.right <= ri.right + 1, disp: getComputedStyle(t).display }; }) };
+      }));
+      const rowBad = (rs) => rs.filter((x) => x.itW < x.rowW * 0.4 || x.iaW > x.rowW * 0.5 || !x.right || x.bH > x.lh * 2.6 || x.tags.some((t) => t.w > 140 || t.w > x.itW * 0.8 || !t.inside || t.disp !== 'inline-block'));
+      ({ c, p } = await demoPage());
+      await p.evaluate(() => { const t = GC.u.today(), x = GC.store.S.ledger.find((e) => e.type !== 'sales');
+        GC.store.add({ date: t, type: 'sales', category: '홀 매출', amount: 675000, by: 'pickle', memo: '피클' });
+        GC.store.add({ date: t, type: x.type, scope: x.scope, category: x.category, amount: 32000, by: 'pickle', memo: '피클' }); });
+      const openDay = () => p.evaluate(() => { const bt = document.createElement('button'); bt.dataset.act = 'day'; bt.dataset.date = GC.u.today(); document.querySelector('main').appendChild(bt); bt.click(); bt.remove(); });
+      for (const [m, f] of [['light', 'm'], ['dark', 'm'], ['light', 'xl'], ['dark', 'xl']]) {
+        await look(p, m, f); await p.evaluate(() => GC.ui.go('home')); await sleep(300); await openDay(); await sleep(500);
+        const rs = await rows(p), bad = rowBad(rs), hall = rs.find((x) => x.gain && /홀 매출/.test(x.name));
+        if (m === 'light' && f === 'm') await shot(p, '19-day-sheet');
+        ok('날짜 상세 시트: 매출 줄도 제목 가로 · 금액 오른쪽 작게 · AI 배지 inline-block 잘림/늘어남 없음 (' + m + ' · ' + f + ')', hall && hall.tags.some((t) => /ai/.test(t.cls)) && !bad.length && (await over(p)) <= 0, { hall, bad });
+        await p.evaluate(() => GC.ui.closeSheet()); await sleep(350);
+        await p.evaluate(() => GC.ui.go('list')); await sleep(400);
+        const ls = await rows(p), lb = rowBad(ls);
+        ok('장부 내역 목록 줄 같은 배치 (' + m + ' · ' + f + ')', ls.some((x) => x.gain) && ls.some((x) => !x.gain) && !lb.length && (await over(p)) <= 0, lb.slice(0, 3));
+      }
+      await look(p, 'light', 'm');
+      ok('금액 수정자는 .ia.gain (입력창 .in 과 안 겹침) · .in 규칙은 입력창에만', await p.evaluate(() => !document.querySelector('.ia.in, b.in') && !!document.querySelector('.ia.gain')) && /input\.in, select\.in, textarea\.in \{/.test(fs.readFileSync(path.join(ROOT, 'css/app.css'), 'utf8')) && !/^\.in \{/m.test(fs.readFileSync(path.join(ROOT, 'css/app.css'), 'utf8')));
+      // 홈 「직원관리」 칩 → 근태관리 앱 새 창
+      await p.evaluate(() => GC.ui.go('home')); await sleep(500);
+      const ch = await p.evaluate(() => { const cs = Array.from(document.querySelectorAll('.chips .chip')); let url = '', tgt = ''; const keep = window.open; window.open = (u, t) => { url = u; tgt = t; return null; };
+        const a = cs.find((x) => x.dataset.act === 'alba'); if (a) a.click(); window.open = keep; return { n: cs.length, first: cs[0] && cs[0].textContent, url, tgt }; });
+      for (const m of ['light', 'dark']) { await look(p, m, 'm'); await p.evaluate(() => document.querySelector('.chips').scrollIntoView({ block: 'center' })); await sleep(200); if (m === 'light') await shot(p, '19b-home-chips'); ok('홈 칩 7개 360px 넘침 0 (' + m + ')', (await over(p)) <= 0); }
+      await look(p, 'light', 'm');
+      ok('홈 「자주 찾는 곳」 맨 앞 「직원관리」 → 근태관리 앱 새 창', ch.n === 7 && ch.first === '직원관리' && ch.url === 'https://craftburgers1.github.io/craftburger/' && ch.tgt === '_blank', ch);
+      // 「다른 일 보기」: × · 바깥 · 끌어 닫기
+      const open = async () => { await p.evaluate(() => { GC.ui.go('home'); }); await sleep(300); await p.click('[data-act="more"]'); await sleep(500); };
+      const isOpen = () => p.evaluate(() => !!document.querySelector('.sh-wrap:not(.closing)'));
+      await open();
+      const mx = await p.evaluate(() => { const b = document.querySelector('.sh-wrap:not(.closing) .sh-head.x-only [data-act="sheet-close"]'); const q = b && b.getBoundingClientRect(); const t = document.querySelector('.sh-wrap:not(.closing) .sh-body').textContent;
+        return { x: !!b, right: q && Math.round(q.right), top: q && Math.round(q.top), alba: !!document.querySelector('.sh-wrap:not(.closing) [data-m="alba"]') && t.includes('직원관리') }; });
+      await shot(p, '19c-more-sheet');
+      await p.click('.sh-wrap:not(.closing) .sh-head.x-only [data-act="sheet-close"]'); await sleep(400);
+      ok('「다른 일 보기」 우측 상단 × → 닫힘 · 서랍에도 「직원관리」', mx.x && mx.right > 300 && mx.top < 200 && mx.alba && !(await isOpen()), mx);
+      await open(); await p.mouse.click(180, 30); await sleep(400);
+      ok('바깥 어두운 곳 탭 → 바로 닫힘', !(await isOpen()));
+      const grip = async () => p.evaluate(() => { const g = document.querySelector('.sh-wrap:not(.closing) .sh-grip').getBoundingClientRect(); return { x: Math.round(g.left + g.width / 2), y: Math.round(g.top + g.height / 2) }; });
+      const mdrag = async (x, y, d) => { await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(x, y + d * i / 8); await sleep(16); } await p.mouse.up(); await sleep(450); };
+      await open(); let g = await grip(); await mdrag(g.x, g.y, 40);
+      const small = { open: await isOpen(), tf: await p.evaluate(() => document.querySelector('.sh-wrap:not(.closing) .sh').style.transform) };
+      g = await grip(); await mdrag(g.x, g.y + 120, -100); const up = await isOpen();
+      g = await grip(); await mdrag(g.x, g.y, 320);
+      ok('마우스로 끌기: 조금(40px)은 제자리 · 위로는 그대로 · 많이(320px) 끌면 닫힘', small.open && !small.tf && up && !(await isOpen()), { small, up });
+      const cdp = await c.newCDPSession(p);
+      const tdrag = async (x, y, d, steps = 8) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (let i = 1; i <= steps; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + d * i / steps }] }); await sleep(16); }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(450); };
+      await open(); await p.evaluate(() => { document.querySelector('.sh-wrap:not(.closing) .sh').scrollTop = 300; }); await sleep(100);
+      await tdrag(180, 500, 200); const scrolled = { open: await isOpen(), st: await p.evaluate(() => document.querySelector('.sh-wrap:not(.closing) .sh').scrollTop) };
+      await p.evaluate(() => { document.querySelector('.sh-wrap:not(.closing) .sh').scrollTop = 0; }); await sleep(100);
+      await tdrag(180, 400, 260); const bodyPull = await isOpen();
+      ok('손가락으로 끌기: 본문이 스크롤된 상태면 스크롤만 · 맨 위에서 아래로 당기면 닫힘', scrolled.open && scrolled.st < 300 && !bodyPull, { scrolled, bodyPull });
+      await open(); g = await grip(); await tdrag(g.x, g.y, 90, 2); const flick = await isOpen();
+      await openDay(); await sleep(500); g = await grip(); await tdrag(g.x, g.y, 300); const day = await isOpen();
+      ok('빠르게 튕기면 닫힘 · 날짜 상세 시트도 같은 끌어 닫기', !flick && !day, { flick, day });
+      await openDay(); await sleep(500); await p.click('.sh-wrap:not(.closing) [data-ds="pick"]').catch(() => {}); await sleep(500);
+      const stk = await p.evaluate(() => { const k = document.getElementById('stkPick'); return !!k && !k.hidden; });
+      await p.keyboard.press('Escape'); await sleep(400); const under = await isOpen();
+      if (under) { g = await grip(); await tdrag(g.x, g.y, 300); }
+      ok('날짜 시트 버튼 탭은 끌기로 오인 안 됨(스티커 고르기 열림) · 고르기 닫은 뒤 날짜 시트 끌어 닫기', stk && under && !(await isOpen()), { stk, under });
+      await c.close();
+      // 기본 테마: 기기가 다크 모드여도 밝게
+      c = await ctx(); p = await c.newPage(); watch(p, 'v64-theme'); await p.emulateMedia({ colorScheme: 'dark' });
+      const th = () => p.evaluate(() => ({ t: document.documentElement.dataset.theme, meta: document.querySelector('meta[name="theme-color"]').content, bg: getComputedStyle(document.body).backgroundColor }));
+      const light = (x) => x.t === 'light' && x.meta === '#f6f2ea' && (x.bg.match(/\d+/g) || [0]).slice(0, 3).every((v) => +v > 200);
+      await p.goto(BASE + 'app.html?start=1', { waitUntil: 'domcontentloaded' }); await p.waitForSelector('.splash', { timeout: 8000 }); await sleep(500);
+      const t1 = await th();
+      await p.$eval('.splash [data-act="demo"]', (x) => x.click()); await p.waitForSelector('h1.hello', { timeout: 5000 }); await sleep(500); const t2 = await th();
+      await p.evaluate(() => { GC.store.S.prefs.theme = 'auto'; GC.store.save(); }); // 예전 기본값을 저장해 둔 사용자
+      await p.reload({ waitUntil: 'domcontentloaded' }); await sleep(1500); const t3 = await th();
+      await p.evaluate(() => GC.app.applyPrefs()); await p.emulateMedia({ colorScheme: 'light' }); await p.emulateMedia({ colorScheme: 'dark' }); await sleep(200); const t4 = await th();
+      await shot(p, '19d-dark-device-light-app');
+      ok('기기 다크 모드에서도 첫 진입 · 견본 · 예전 auto 저장값 · 새로고침 · 기기 테마 변경 모두 밝게(#f6f2ea)', [t1, t2, t3, t4].every(light), { t1, t2, t3, t4 });
+      await p.evaluate(() => GC.ui.go('settings')); await sleep(500);
+      const seg = await p.evaluate(() => Array.from(document.querySelectorAll('[data-act="pref"][data-k="theme"]')).map((b) => b.textContent + ':' + b.getAttribute('aria-pressed')));
+      await p.click('[data-act="pref"][data-k="theme"][data-v="dark"]'); await sleep(300); const d1 = await th();
+      await p.reload({ waitUntil: 'domcontentloaded' }); await sleep(1500); const d2 = await th();
+      await p.evaluate(() => GC.ui.go('settings')); await sleep(500); await p.click('[data-act="pref"][data-k="theme"][data-v="light"]'); await sleep(300);
+      await p.reload({ waitUntil: 'domcontentloaded' }); await sleep(1500); const l2 = await th();
+      ok('설정 화면 밝기 = 「밝게」·「어둡게」 2개 · 어둡게 저장은 새로고침해도 유지 · 다시 밝게도 유지', seg.join() === '밝게:true,어둡게:false' && d1.t === 'dark' && d1.meta === '#15130f' && d2.t === 'dark' && light(l2), { seg, d1, d2, l2 });
+      await c.close();
+      const SRC = ['js/app.js', 'soloTheme.js', '2d.html', '3d.html', 'index.html', 'app.html', 'css/app.css'].map((f) => fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), 'utf8') : '').join('\n');
+      ok('앱 · 2D · 3D · 인트로 어디에도 기기 다크 모드 자동 전환(prefers-color-scheme: dark) 없음', !/prefers-color-scheme:\s*dark/.test(SRC));
     }
 //__MORE__
   } catch (e) { ok('예외 없음', false, e.stack); }

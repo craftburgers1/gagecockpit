@@ -173,7 +173,7 @@
     const e = earliest(); const count = st.S.ledger.length;
     const f = { months: '3', src: demo ? ['pos', 'mail', 'fixed'] : ['fixed', 'memory'], sms: '', mem: '', avgDay: 0, offDays: [] };
     c.fixed.forEach((cat, i) => { f['fx' + i] = lastAmount(cat); f['fd' + i] = lastDay(cat) || ''; });
-    const preview = (rows, max) => '<div class="bf-list">' + rows.slice(0, max || 6).map((x) => '<div class="r"><span>' + esc(u.dateLabel(x.date)) + ' · ' + esc(x.category) + (x.guess ? ' <em>짐작</em>' : '') + '<small>' + esc(x.memo || '') + '</small></span><b class="' + (x.type === 'sales' ? 'in' : '') + '">' + u.won(x.amount) + '</b></div>').join('') +
+    const preview = (rows, max) => '<div class="bf-list">' + rows.slice(0, max || 6).map((x) => '<div class="r"><span>' + esc(u.dateLabel(x.date)) + ' · ' + esc(x.category) + (x.guess ? ' <em>짐작</em>' : '') + '<small>' + esc(x.memo || '') + '</small></span><b class="' + (x.type === 'sales' ? 'gain' : '') + '">' + u.won(x.amount) + '</b></div>').join('') +
       (rows.length > (max || 6) ? '<p class="muted small" style="margin:8px 0 0">그 밖에 ' + (rows.length - (max || 6)) + '건</p>' : '') + '</div>';
     const steps = [
       { name: '지난 장부', q: count < 40 ? '아직 장부가 가벼워요.<br>지난 내역도 함께 채워 볼까요?' : '지난 내역도 채워 두면<br>지난해와 견줄 수 있어요.',
@@ -226,7 +226,7 @@
         body: (f) => { const res = collect(f); seed = 7; const s = sum(res.rows);
           return '<div class="receipt"><div class="r"><span>기간</span><b>' + esc(rlabel(res.range)) + '</b></div>' +
             Object.keys(SRC).filter((k) => s.by['backfill:' + k]).map((k) => '<div class="r"><span>' + esc(SRC[k].n) + '</span><b>' + s.by['backfill:' + k] + '건</b></div>').join('') +
-            (s.sales ? '<div class="r"><span>매출</span><b class="in">' + u.won(s.sales) + '</b></div>' : '') +
+            (s.sales ? '<div class="r"><span>매출</span><b class="gain">' + u.won(s.sales) + '</b></div>' : '') +
             (s.exp ? '<div class="r"><span>지출</span><b>' + u.won(s.exp) + '</b></div>' : '') +
             '<div class="r total"><span>모두</span><b>' + u.comma(s.n) + '건</b></div></div>' +
             (res.dup ? '<p class="muted small" style="margin-top:12px;text-align:center">이미 적혀 있는 것과 겹치는 ' + res.dup + '건은 뺐어요.</p>' : '') +

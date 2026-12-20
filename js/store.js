@@ -42,7 +42,7 @@
   let S = null;
   let mem = null; // 저장이 막힌 브라우저용
   function blank() {
-    return { v: 1, setup: false, demo: false, config: null, ledger: [], diaries: {}, visits: {}, prefs: { font: 'm', theme: 'auto', motion: true }, seen: {} };
+    return { v: 1, setup: false, demo: false, config: null, ledger: [], diaries: {}, visits: {}, prefs: { font: 'm', theme: 'light', motion: true }, seen: {} };
   }
   function load() {
     let raw = null;

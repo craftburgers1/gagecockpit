@@ -224,6 +224,10 @@ textarea.iv-in { padding: 16px 18px; min-height: 120px; resize: vertical; line-h
 .sh-wrap.on .sh { transform: none; }
 .sh-grip { width: 40px; height: 4px; border-radius: 9px; background: var(--line); margin: 4px auto 10px; }
 .sh-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.sh-head.x-only { justify-content: flex-end; margin: -14px -10px 0 0; height: 30px; } /* v64.5 제목 없는 시트의 우측 상단 × */
+.sh-head.x-only h2 { display: none; }
+.sh { overscroll-behavior: contain; }
+@media (prefers-reduced-motion: reduce) { .sh, .sh-dim { transition-duration: .01s; } }
 .sh-head h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 1.25rem; }
 .cf-msg { font-size: 1.05rem; margin: 18px 0 22px; line-height: 1.6; }
 
@@ -265,10 +269,10 @@ textarea.iv-in { padding: 16px 18px; min-height: 120px; resize: vertical; line-h
 .item:last-child { border-bottom: 0; }
 .item .it { flex: 1; min-width: 0; }
 .item .it b { display: block; font-weight: 600; font-size: .98rem; }
-.item .it span { display: block; color: var(--sub); font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .it > span { display: block; color: var(--sub); font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item .ia { font-family: var(--serif); font-size: 1.02rem; white-space: nowrap; }
-.item .ia.in { color: var(--good); }
-.tag { font-size: .76rem; padding: 2px 8px; border-radius: 999px; background: var(--bg2); color: var(--sub); margin-left: 6px; vertical-align: 2px; font-weight: 500; }
+.item .ia.gain { color: var(--good); } /* v64.5: 예전 .in 은 아래 입력창 규칙과 겹쳐 매출 줄이 깨졌다 */
+.tag { display: inline-block; white-space: nowrap; line-height: 1.5; font-size: .76rem; padding: 2px 8px; border-radius: 999px; background: var(--bg2); color: var(--sub); margin-left: 6px; vertical-align: 2px; font-weight: 500; }
 .tag.p { background: var(--warn-soft); color: var(--warn); }
 .tag.ai { background: var(--gold-soft); color: var(--gold-ink); }
 .day-h { font-size: .88rem; color: var(--mute); margin: 18px 4px 6px; display: flex; justify-content: space-between; }
@@ -309,8 +313,8 @@ textarea.iv-in { padding: 16px 18px; min-height: 120px; resize: vertical; line-h
 /* 서식 */
 .field { margin-bottom: 14px; }
 .field label { display: block; font-size: .82rem; color: var(--sub); margin-bottom: 6px; }
-.in { width: 100%; min-height: 54px; border: 1px solid var(--line); background: var(--card); border-radius: var(--r-s); padding: 0 16px; outline: none; font-size: 1rem; }
-.in:focus { border-color: var(--gold); }
+input.in, select.in, textarea.in { width: 100%; min-height: 54px; border: 1px solid var(--line); background: var(--card); border-radius: var(--r-s); padding: 0 16px; outline: none; font-size: 1rem; }
+input.in:focus, select.in:focus, textarea.in:focus { border-color: var(--gold); }
 .ta { width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: var(--r-s); padding: 14px 16px; outline: none; line-height: 1.6; font-size: .95rem; }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .switch:last-child { border-bottom: 0; }
@@ -380,7 +384,7 @@ table.tb tr.tot td { font-weight: 700; border-top: 1px solid var(--ink); }
 .bf-list .r small { display: block; color: var(--mute); font-size: .84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bf-list .r em { font-style: normal; font-size: .76rem; color: var(--gold-ink); background: var(--gold-soft); border-radius: 999px; padding: 0 6px; margin-left: 4px; }
 .bf-list .r b { font-weight: 600; flex: none; }
-.bf-list .r b.in { color: var(--good); }
+.bf-list .r b.gain { color: var(--good); }
 .fx { display: grid; gap: 10px; }
 .fx-r { display: grid; grid-template-columns: 6.2em 1fr 4.6em; gap: 8px; align-items: center; }
 .fx-r b { font-weight: 600; font-size: .95rem; }

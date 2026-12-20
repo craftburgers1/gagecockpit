@@ -223,7 +223,7 @@
       .sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0) || (a.type === 'sales' ? 0 : 1) - (b.type === 'sales' ? 0 : 1) || b.amount - a.amount);
     const tag = (e) => e.by === 'sms' ? '<span class="tag au">문자</span>' : '<span class="tag ai">피클</span>';
     const el = ui.sheet('<p class="cf-msg serif" style="font-size:1.25rem;font-weight:300">' + u.reveal('자동으로 들어온 내역이에요.') + '</p>' +
-      '<div class="panel">' + rows.map((e) => '<button class="item" data-act="detail" data-id="' + esc(e.id) + '"><div class="it"><b>' + esc(e.category) + ' ' + tag(e) + (e.scope === 'personal' ? ' <span class="tag p">개인</span>' : '') + '</b><span>' + esc((e.date === t ? '오늘 ' : '어제 ') + (e.time ? e.time + ' ' : '') + (e.memo || '')) + '</span></div><span class="ia' + (e.type === 'sales' ? ' in' : '') + '">' + esc(u.won(e.amount)) + '</span></button>').join('') + '</div>' +
+      '<div class="panel">' + rows.map((e) => '<button class="item" data-act="detail" data-id="' + esc(e.id) + '"><div class="it"><b>' + esc(e.category) + ' ' + tag(e) + (e.scope === 'personal' ? ' <span class="tag p">개인</span>' : '') + '</b><span>' + esc((e.date === t ? '오늘 ' : '어제 ') + (e.time ? e.time + ' ' : '') + (e.memo || '')) + '</span></div><span class="ia' + (e.type === 'sales' ? ' gain' : '') + '">' + esc(u.won(e.amount)) + '</span></button>').join('') + '</div>' +
       '<p class="muted small">틀린 줄은 눌러서 고치시면 돼요. 같은 가게는 다음부터 고치신 항목으로 들어가요.</p>' +
       '<div style="display:grid;gap:10px;margin-top:12px"><button class="btn pri block" data-d="ok">확인했어요</button>' +
       (r.batch ? '<button class="btn ghost block" data-d="undo">' + (r.batch.source === 'sms' ? '이번에 들어온 카드 문자 되돌리기' : '피클이 넣은 것 모두 되돌리기') + '</button>' : '') + '</div>');
