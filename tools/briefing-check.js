@@ -1,0 +1,171 @@
+// v64.12 홈 경영 진단 확인: 진단 엔진(순수 함수) · 홈 순서(이번 주 달력 → 브리핑) · 경영 진단 블록 · [판단 기준] 창 ·
+// 피클 진단(settings/briefing) 표시 · 장부 없는 새 사장님(setup) 진단 · 고정비 금액 스텝 · 이익률 안내 · ai-agent.txt 12번 · 360px 넘침 0 · 콘솔 오류 0
+// 실행: 저장소 폴더에서 node tools/briefing-check.js [스크린샷 폴더]  (FIREBASE_DIR 은 app-check 와 같음)
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path'), vm = require('vm');
+const ROOT = path.resolve(__dirname, '..'), PORT = 8775, BASE = `http://localhost:${PORT}/gagecockpit/`, SHOTS = process.argv[2];
+const FB = process.env.FIREBASE_DIR || '';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.css': 'text/css' };
+const server = http.createServer((q, r) => {
+  const u = decodeURIComponent(new URL(q.url, BASE).pathname);
+  if (!u.startsWith('/gagecockpit/')) { r.writeHead(404); return r.end(); }
+  const f = path.join(ROOT, u.slice('/gagecockpit/'.length) || 'index.html');
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+const results = [];
+const ok = (name, pass, info) => { results.push(!!pass); console.log((pass ? 'PASS ' : 'FAIL ') + name + (info !== undefined && !pass ? '  — ' + (typeof info === 'string' ? info : JSON.stringify(info)) : '')); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ── 0) 진단 엔진 — 브라우저 없이(util.js + bench.js 를 그대로 읽어서) ──
+function engine() {
+  const box = { location: { search: '' }, console };
+  box.window = box; vm.createContext(box);
+  ['js/util.js', 'js/bench.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), box, { filename: f }));
+  return box.GC;
+}
+function unit() {
+  const GC = engine(), B = GC.bench, T = '2026-12-20';
+  const L = []; const add = (date, type, category, amount, scope) => L.push({ date, type, category, amount, scope: scope || 'store' });
+  for (let d = 1; d <= 30; d++) add('2026-11-' + String(d).padStart(2, '0'), 'sales', d % 2 ? '홀 매출' : '배민 매출', 800000);
+  add('2026-11-05', 'variable', '식자재', 7800000); add('2026-11-01', 'fixed', '가게 임대료', 2500000); add('2026-11-01', 'fixed', '관리비', 300000); add('2026-11-01', 'fixed', '포스기임대료', 30000);
+  add('2026-11-10', 'fixed', '인건비', 3000000); add('2026-11-11', 'variable', '배달앱 수수료', 1300000);
+  for (let d = 1; d <= 20; d++) add('2026-12-' + String(d).padStart(2, '0'), 'sales', '홀 매출', 900000);
+  add('2026-12-03', 'variable', '식자재', 2000000);
+  const cfg = { industryKey: 'western', industryName: '양식 · 버거', goal: 25000000, fixed: ['월세', '관리비', '인건비'] };
+  const r = B.diagnose(cfg, L, T); const by = {}; r.lines.forEach((x) => { by[x.k] = x; });
+  ok('엔진 ledger: 지난달(11월) 기준 · 매출 「잘 나오고 있어요 (72%)」 · 식자재 32.5% 적정(기준 44.6%보다 낮아요) · 월세(가게 임대료만, 포스기임대료 뺌) 10.4% 높아요 · 관리비·공과 포함 11.8% · 인건비 12.5% · 배달 · 남은 돈 37.8%(평균 23.6%)',
+    r.mode === 'ledger' && r.basis === '비율은 11월 장부 기준' && r.lines.length === 6 && by.sales.text === '이번 달은 매출이 잘 나오고 있어요' && by.sales.value === '72%' && /목표 2,500만 원 · 지난달 같은 날보다 13% 많아요/.test(by.sales.note) &&
+    by.food.value === '32.5%' && by.food.text === '식자재비 비율은 적정 수준이에요' && by.food.note === '기준 44.6%보다 낮아요' &&
+    by.rent.value === '10.4%' && by.rent.text === '월세가 매출에 비해 높아요' && by.rent.note === '적정 7.7% · 월 185만 원 · 관리비·공과 포함 11.8%' &&
+    by.labor.value === '12.5%' && by.delivery && /5\.4%/.test(by.delivery.text) && by.profit.value === '37.8%' && by.profit.note === '사장님 급여 포함 평균 23.6%' && !r.hint, r);
+  ok('엔진: 지난달 원가율 기준 예상 실질 이익률 41.9%(추정)', B.estMargin(cfg, L, T) === 41.9, B.estMargin(cfg, L, T));
+  const s1 = B.diagnose({ industryKey: 'cafe', industryName: '카페 · 디저트', goal: 20000000, fixedAmt: { 월세: 1500000, 관리비: 200000 } }, [], T);
+  ok('엔진 setup(카페 · 목표 2천만 · 월세 150만): 「월세가 평소 매출에 비해 조금…」 아님 → 7.5% 적정 · 고정비 8.5% · 카페·디저트 평균 식자재비 39.7%(제과 기준) · 안내 한 줄',
+    s1.mode === 'setup' && s1.lines[0].k === 'rent' && s1.lines[0].value === '7.5%' && s1.lines[0].text === '월세는 평소 매출에 비해 적정 수준이에요' && s1.lines[0].note === '적정 7.1% 이하 · 월 142만 원까지' &&
+    s1.lines[1].text === '매달 나가는 고정비는 평소 매출의 8.5%예요' && s1.lines[2].text === '카페·디저트 평균 식자재비는 매출의 39.7%예요' && /월 794만 원/.test(s1.lines[2].note) && s1.foot === '아직 장부가 없어 목표 매출과 처음 입력한 고정비로 진단했어요' && !s1.needAmt, s1);
+  const s2 = B.diagnose({ industryKey: 'western', industryName: '양식 · 버거', goal: 20000000, fixedAmt: { 월세: 2080000 } }, [], T);
+  ok('엔진 setup(양식 · 버거 · 월세 208만 / 목표 2천만 = 10.4%): 「월세가 평소 매출에 비해 높아요」 · 적정 7.7% · 월 154만 원', s2.lines[0].text === '월세가 평소 매출에 비해 높아요' && s2.lines[0].value === '10.4%' && s2.lines[0].note === '적정 7.7% · 월 154만 원', s2.lines[0]);
+  const s3 = B.diagnose({ industryKey: 'cafe', industryName: '카페 · 디저트', goal: 20000000 }, [], T);
+  ok('엔진 setup(고정비 금액 없음): 「월세·고정비 금액 넣기」 필요 표시', s3.mode === 'setup' && s3.needAmt === true, s3);
+  const n1 = B.diagnose({ industryKey: 'korean', industryName: '한식' }, [{ date: '2026-12-02', type: 'sales', category: '홀 매출', amount: 3000000 }, { date: '2026-12-02', type: 'variable', category: '식자재', amount: 200000, scope: 'store' }], T);
+  ok('엔진 새 사장님(지난달 없음 · 식자재 6.7% < 한식 기준 41.2%의 절반): 「아직 빠진 식자재·월말 결제 거래처 내역이 있는지 확인해 보세요」 · 적정이라 말하지 않음',
+    n1.hint === B.CHECK && n1.hint === '아직 빠진 식자재·월말 결제 거래처 내역이 있는지 확인해 보세요' && !n1.lines.some((x) => /적정/.test(x.text)), n1);
+  ok('엔진: 장부 · 목표 · 고정비 금액 모두 없으면 진단 없음 · 미용·일반 가게는 기준 없음 · 임대료 판별', B.diagnose({ industryKey: 'western' }, [], T).mode === 'none' && B.rowFor('general') === null && B.isRent('가게 임대료') && B.isRent('월세') && !B.isRent('포스기임대료') && !B.isRent('정수기 렌탈'));
+  const R = B.ROWS.map((x) => [x.name, x.food, x.emp, x.family, x.owner, x.rent, x.tax, x.etc, x.op, x.n, x.avg].join('/'));
+  ok('판단 기준표: 전체 + 11개 업종 원표 수치 그대로(전체 · 피자햄버거 · 유흥주점 확인)', B.ROWS.length === 12 && R[0] === '외식업 전체/40.7/14.3/3.3/13.3/7.7/5.9/6/8.7/3138/25526' && R[7] === '피자·햄버거·샌드위치/44.6/13.3/3.6/12.7/7.7/4.4/6.4/7.3/143/30267' && R[11] === '일반 유흥주점/37.2/16.7/0.4/15.1/11.6/6.4/8.9/3.7/41/19990', R);
+  const T2 = '2026-12-20', fd = (d) => ({ forDate: d, forMonth: '2026-12', basis: 'ledger', lines: [{ k: 'sales', text: '피클이 쓴 줄', value: '1%', note: 'n' }], by: 'pickle' });
+  ok('피클 진단 유효 기간: 오늘~3일 전만 · 이번 달/지난달만', !!B.fromDoc(fd('2026-12-20'), T2) && !!B.fromDoc(fd('2026-12-17'), T2) && !B.fromDoc(fd('2026-12-16'), T2) && !B.fromDoc(fd('2026-12-21'), T2) && !B.fromDoc(Object.assign(fd('2026-12-20'), { forMonth: '2026-10' }), T2) && !!B.fromDoc(Object.assign(fd('2026-12-20'), { forMonth: '2026-11' }), T2));
+}
+
+(async () => {
+  try { unit(); } catch (e) { ok('엔진 시험 중 오류 없음', false, e.stack); }
+  // ── ai-agent.txt 12번 · 2d.html 사본 · 앱 안 「피클이 읽을 안내」 ──
+  const AG = fs.readFileSync(path.join(ROOT, 'ai-agent.txt'), 'utf8'), D2 = fs.readFileSync(path.join(ROOT, '2d.html'), 'utf8'), AU = fs.readFileSync(path.join(ROOT, 'js/auto.js'), 'utf8');
+  const emb = (/<script type="text\/plain" id="ai-agent-instructions">([\s\S]*?)<\/script>/.exec(D2) || [])[1] || '';
+  const need = ['12. 홈 브리핑 경영진단 — 콕핏에 들어올 때마다', '13. 안전·금지', '14. 마지막', 'users/{uid}/settings/briefing', "forDate:'YYYY-MM-DD'", "forMonth:'YYYY-MM'", "basis:'ledger'|'setup'", "by:'pickle'", 'updatedAt', '오늘 이미 쓴 진단이라도 장부가 바뀌었으면 다시 쓴다', '장부를 새로 적거나 고친 뒤마다', '매일 아침 브리핑', '지난달 원가율 기준 예상 실질 이익률', '아직 빠진 식자재·월말 결제 거래처 내역이 있는지 확인해 보세요', '±2%p', '국가승인통계 제114054호', '피자·햄버거·샌드위치 44.6 / 13.3 / 7.7 / 7.3'];
+  const miss = need.filter((x) => !AG.includes(x));
+  ok('ai-agent.txt v61: 12번 홈 브리핑 경영진단(언제 · 주기적 갱신 · 기준 · 계산식 · 이익률 현실화 · 경로 · 모양) · 13 안전 · 14 마지막 · (13번) 참조 · 2d.html 사본과 똑같음', AG.includes('(v61 · 2026-12-20 ·') && !miss.length && !AG.includes('(12번)') && emb.trim() === AG.trim(), miss);
+  ok('「피클이 읽을 안내」: 기본 정보에 목표 매출 · 고정비 금액 · 할 일에 브리핑 경영진단(들어올 때마다 · 장부 바뀌면 다시 · settings/briefing 모양)', /목표 매출\(평소 매출\)/.test(AU) && /매달 나가는 고정비 금액/.test(AU) && /<b>브리핑 경영진단<\/b>/.test(AU) && /오늘 이미 쓴 진단이라도 장부가 바뀌었으면 다시 써요/.test(AU) && /settings\/briefing/.test(AU) && /forMonth/.test(AU));
+
+  await new Promise((r) => server.listen(PORT, r));
+  const b = await chromium.launch();
+  const errors = [];
+  async function ctx() {
+    const c = await b.newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: SHOTS ? 2 : 1, locale: 'ko-KR' });
+    await c.route(/^https?:\/\/(?!localhost)/, (route) => {
+      const m = /^https:\/\/www\.gstatic\.com\/firebasejs\/10\.7\.1\/(firebase-(?:app|auth|firestore)\.js)$/.exec(route.request().url());
+      if (m && FB) return route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(path.join(FB, m[1])) });
+      return route.abort();
+    });
+    await c.addInitScript(() => { try { localStorage.setItem('soloInstallTipSeen', '1'); localStorage.setItem('soloTourDoneV1', '1'); } catch (e) {} });
+    return c;
+  }
+  const watch = (p, tag) => {
+    p.on('pageerror', (e) => errors.push(tag + ' pageerror ' + e.message));
+    p.on('console', (m) => { if (m.type() !== 'error') return; const t = m.text();
+      if (/Failed to load resource|net::ERR_FAILED|ERR_BLOCKED|firestore\.googleapis|identitytoolkit|securetoken|googleapis\.com/.test(t)) return;
+      errors.push(tag + ' console ' + t); });
+  };
+  const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, n + '.png'), fullPage: true }); };
+  const over = (p) => p.evaluate(() => {
+    const clip = (e) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden' || o === 'clip') return true; } return false; };
+    let r = 0; document.querySelectorAll('body *').forEach((e) => { const b = e.getBoundingClientRect(); if (b.width && b.right > r && !clip(e) && getComputedStyle(e).position !== 'fixed') r = Math.max(r, b.right); });
+    return Math.max(document.documentElement.scrollWidth - innerWidth, Math.round(r - innerWidth)); });
+  const diag = (p) => p.evaluate(() => { const d = document.querySelector('.brief .diag'); if (!d) return null; const bt = d.querySelector('[data-act="bench"]');
+    return { mode: d.dataset.mode, head: (d.querySelector('.diag-h span') || {}).textContent || '', lines: Array.from(d.querySelectorAll('.diag-l li')).map((li) => li.textContent), btn: bt && bt.textContent, btnH: bt && Math.round(bt.getBoundingClientRect().height),
+      amt: !!d.querySelector('[data-act="fixed-amt"]'), warn: (d.querySelector('.diag-w') || {}).textContent || '', foot: Array.from(d.querySelectorAll('.diag-n')).map((x) => x.textContent) }; });
+  try {
+    // ── 1) 견본 가게: 홈 순서 · 경영 진단 · 이익률 안내 ──
+    const c = await ctx(); const p = await c.newPage(); watch(p, 'brief');
+    await p.goto(BASE + 'app.html?start=1', { waitUntil: 'domcontentloaded' });
+    await p.waitForSelector('.splash [data-act="demo"]', { timeout: 8000 }); await p.$eval('.splash [data-act="demo"]', (x) => x.click());
+    await p.waitForSelector('h1.hello', { timeout: 5000 }); await sleep(1500);
+    const order = await p.evaluate(() => { const scr = document.querySelector('.scr'); const kids = Array.from(scr.children); const ix = (sel) => kids.findIndex((x) => x.matches(sel));
+      const dl = scr.querySelector('.date-line'); return { afterDate: dl.nextElementSibling && dl.nextElementSibling.className, hello: ix('h1.hello'), date: ix('.date-line'), week: ix('.week'), brief: ix('.brief'), ask: ix('.ask-title'),
+        dWeek: getComputedStyle(scr.querySelector('.week')).getPropertyValue('--d').trim(), dBrief: getComputedStyle(scr.querySelector('.brief')).getPropertyValue('--d').trim() }; });
+    ok('홈 순서: 계급 띠 → 인사 → 날짜 → 「이번 주」 달력(날짜 바로 다음) → 이번 달 브리핑 → 무엇을 도와드릴까요? · 나타나는 순서(--d) .4s → .5s', /\bweek\b/.test(order.afterDate) && order.hello < order.date && order.date + 1 === order.week && order.week < order.brief && order.brief < order.ask && order.dWeek === '.4s' && order.dBrief === '.5s', order);
+    const d1 = await diag(p);
+    const place = await p.evaluate(() => { const br = document.querySelector('.brief'); const kids = Array.from(br.children); const ix = (s) => kids.findIndex((x) => x.matches(s)); return { nums: ix('.home-n'), diag: ix('.diag'), dep: ix('.dep') }; });
+    ok('견본 홈 브리핑: 경영 진단(장부 기준) · 줄 2~6개 · [판단 기준] 버튼 44px · 숫자 아래 · 입금 예정 위', d1 && d1.mode === 'ledger' && d1.lines.length >= 2 && d1.lines.length <= 6 && d1.btn === '[판단 기준]' && d1.btnH >= 44 && place.diag > place.nums && (place.dep < 0 || place.diag < place.dep) && /장부 기준/.test(d1.head), { d1, place });
+    const mc = await p.evaluate(() => Array.from(document.querySelectorAll('.brief .mctx-s, .brief .mctx-d')).map((x) => x.textContent));
+    ok('이익률 아래 「※ 월말 거래처·고정비 등 미반영 지출에 따라 달라질 수 있어요」', mc.includes('※ 월말 거래처·고정비 등 미반영 지출에 따라 달라질 수 있어요'), mc);
+    const est = await p.evaluate(() => { const v = GC.bench.estMargin(GC.store.S.config, GC.store.actual(GC.store.S.ledger), GC.u.today()); const e = document.querySelector('.brief .mctx-e'); return { v, t: e && e.textContent }; });
+    ok('지난달이 있는 견본: 「지난달 원가율 기준 예상 실질 이익률 약 ○○%」 보조 줄(추정치 안내와 함께)', est.v == null ? !est.t : est.t === '지난달 원가율 기준 예상 실질 이익률 약 ' + est.v + '%' && mc.some((x) => /추정치/.test(x)), est);
+    for (const f of ['m', 'xl']) { await p.evaluate((f) => { document.documentElement.dataset.font = f; }, f); await sleep(200); ok('견본 홈 360px 넘침 0 (' + f + ')', (await over(p)) <= 0); }
+    await p.evaluate(() => { document.documentElement.dataset.font = 'm'; }); await shot(p, 'brief-home-demo');
+    // ── 2) [판단 기준] 창 ──
+    await p.click('.brief .diag [data-act="bench"]'); await sleep(500);
+    const sh = await p.evaluate(() => { const el = document.querySelector('.sh-wrap:not(.closing)'); if (!el) return null; const t = el.textContent;
+      return { title: el.querySelector('.sh-head h2').textContent, rows: el.querySelectorAll('.bn-tr:not(.bn-th)').length, me: Array.from(el.querySelectorAll('.bn-tr.me')).map((x) => x.firstElementChild.textContent), meCard: (el.querySelector('.bn-me .eyebrow') || {}).textContent,
+        kosis: !!el.querySelector('a[href="https://kosis.kr/statHtml/statHtml.do?orgId=114&tblId=DT_114054_028"]'), mafra: !!el.querySelector('a[href^="https://www.mafra.go.kr/"]'), krei: !!el.querySelector('a[href="https://www.krei.re.kr/foodInfo/page/352"]'),
+        src: ['국가승인통계 제114054호', '2024년 실적', '공정거래위원회', '서비스업조사', '소상공인 실태조사', '참고값', '3~4월', '±2%p', '충청권', '음식점이 아닌 업종'].filter((x) => !t.includes(x)) }; });
+    ok('[판단 기준] 창: 제목 · 내 업종(양식 · 버거 → 피자·햄버거·샌드위치) 강조 카드 · 표 12줄(전체 + 11개 업종) 중 내 업종 강조 · 판단 방법 · 비외식업 · 출처 3곳 링크 · 다른 기관에 항목별 기준이 없는 이유',
+      sh && sh.title === '판단 기준' && sh.rows === 12 && sh.me.join() === '피자·햄버거·샌드위치' && /양식 · 버거 → 피자·햄버거·샌드위치 기준/.test(sh.meCard) && sh.kosis && sh.mafra && sh.krei && !sh.src.length, sh);
+    for (const f of ['m', 'xl']) { await p.evaluate((f) => { document.documentElement.dataset.font = f; }, f); await sleep(200); ok('[판단 기준] 창 360px 넘침 0 (' + f + ')', (await over(p)) <= 0); }
+    await p.evaluate(() => { document.documentElement.dataset.font = 'm'; }); await shot(p, 'brief-bench-sheet');
+    await p.click('.sh-wrap:not(.closing) .sh-head [data-act="sheet-close"]'); await sleep(400);
+    ok('[판단 기준] 창 × 로 닫힘', await p.evaluate(() => !document.querySelector('.sh-wrap:not(.closing)')));
+    // ── 3) 피클 진단(settings/briefing) — 견본이 아닌 장부에서만 ──
+    await p.evaluate(() => { GC.store.S.demo = false; const t = GC.u.today();
+      GC.bench._doc = { forDate: t, forMonth: GC.u.ym(t), basis: 'ledger', lines: [{ k: 'sales', text: '이번 달은 매출이 잘 나오고 있어요', value: '61%', note: '목표 2,500만 원' }, { k: 'food', text: '식자재비 비율은 적정 수준이에요', value: '32.6%', note: '기준 44.6%' }, { k: 'profit', text: '내 손에 남은 돈은 평균보다 많아요', value: '37.5%', note: '지난달 원가율 기준 약 21%(추정)' }], updatedAt: Date.now(), by: 'pickle' };
+      GC.ui.go('home'); }); await sleep(400);
+    const d2 = await diag(p); const td = await p.evaluate(() => { const t = GC.u.today(); return (+t.slice(5, 7)) + '월 ' + (+t.slice(8)) + '일'; });
+    ok('피클이 오늘 쓴 진단이 있으면 그 줄을 보여 줌 · 「피클 진단 · ○월 ○일」 · [판단 기준] 그대로', d2 && d2.mode === 'pickle' && d2.head === '피클 진단 · ' + td && d2.lines.length === 3 && d2.lines[0].startsWith('이번 달은 매출이 잘 나오고 있어요 (61%)') && d2.btn === '[판단 기준]', d2);
+    await p.evaluate(() => { const d = GC.bench._doc; d.forDate = GC.u.addDays(GC.u.today(), -5); GC.bench._doc = d; GC.ui.refresh(); }); await sleep(300);
+    const d3 = await diag(p);
+    ok('피클 진단이 5일 지났으면 앱이 셈한 진단으로', d3 && d3.mode === 'ledger' && !/피클/.test(d3.head), d3);
+    await p.evaluate(() => { GC.bench._doc = null; });
+    // ── 4) 장부 없는 새 사장님(setup): 업종 · 목표 매출 · 처음 넣은 고정비만으로 ──
+    await p.evaluate(() => { GC.store.replace({ setup: true, demo: false, setupAt: GC.u.today(), config: Object.assign(GC.store.templateFor('cafe', []), { name: '시험 카페', goal: 20000000, fixedAmt: { 월세: 800000 } }), ledger: [] }); GC.ui.go('home'); }); await sleep(500);
+    const d4 = await diag(p);
+    ok('setup(카페 · 목표 2,000만 · 월세 80만, 장부 0건): 월세 4% 적정 · 고정비 비율 · 카페·디저트 평균 식자재비 39.7% · 「아직 장부가 없어…」 · [판단 기준]',
+      d4 && d4.mode === 'setup' && d4.lines.length === 3 && d4.lines[0].startsWith('월세는 평소 매출에 비해 적정 수준이에요 (4%)') && /적정 7\.1% 이하 · 월 142만 원까지/.test(d4.lines[0]) && /매달 나가는 고정비는 평소 매출의 4%예요/.test(d4.lines[1]) && /카페·디저트 평균 식자재비는 매출의 39\.7%예요/.test(d4.lines[2]) && d4.foot.includes('아직 장부가 없어 목표 매출과 처음 입력한 고정비로 진단했어요') && d4.btn === '[판단 기준]', d4);
+    ok('setup 홈 360px 넘침 0', (await over(p)) <= 0); await shot(p, 'brief-home-setup');
+    await p.click('.brief .diag [data-act="bench"]'); await sleep(400);
+    ok('setup [판단 기준]: 카페 → 제과(베이커리) 강조 · 커피전문점 안내', await p.evaluate(() => { const el = document.querySelector('.sh-wrap:not(.closing)'); return Array.from(el.querySelectorAll('.bn-tr.me')).map((x) => x.firstElementChild.textContent).join() === '제과(베이커리)' && /커피전문점은 조사에 따로 없어/.test(el.textContent); }));
+    await p.click('.sh-wrap:not(.closing) .sh-head [data-act="sheet-close"]'); await sleep(400);
+    // 고정비 금액이 없으면 [월세·고정비 금액 넣기] → 항목별 금액 → config.fixedAmt
+    await p.evaluate(() => { delete GC.store.S.config.fixedAmt; GC.store.save(); GC.ui.refresh(); }); await sleep(300);
+    const d5 = await diag(p);
+    ok('고정비 금액이 없으면 「월세 금액을 넣으면 적정한지 바로 알려 드려요」 + [월세·고정비 금액 넣기]', d5 && d5.amt && d5.foot.some((x) => x === '월세 금액을 넣으면 적정한지 바로 알려 드려요'), d5);
+    await p.click('.brief .diag [data-act="fixed-amt"]'); await sleep(500);
+    const q1 = await p.evaluate(() => ({ open: !document.getElementById('iv').hidden, q: document.querySelector('#ivStep .iv-q').textContent }));
+    for (const k of ['1', '2', '0', '0', '0', '0', '0']) await p.click('[data-kp="' + k + '"]').catch(() => {});
+    await p.click('#ivNext'); await sleep(250);
+    let guard = 0; while (guard++ < 12 && await p.evaluate(() => !document.getElementById('iv').hidden)) { await p.click('#ivSkip:not([hidden]), #ivNext').catch(() => {}); await sleep(200); }
+    const fa = await p.evaluate(() => GC.store.S.config.fixedAmt);
+    ok('[월세·고정비 금액 넣기]: 「\'월세\'는 한 달에 얼마예요?」부터 항목별로 묻고 config.fixedAmt 에 저장 → 진단에 월세 6%', q1.open && /'월세'는\s*한 달에 얼마예요\?/.test(q1.q) && fa && fa['월세'] === 1200000 && (await diag(p)).lines[0].includes('(6%)'), { q1, fa });
+    // ── 5) 가게 정보 바꾸기(온보딩과 같은 흐름): 고른 고정비마다 금액 스텝 · 미리 채움 ──
+    await p.evaluate(() => { GC.store.S.config.fixedAmt = { 월세: 800000 }; GC.store.save(); GC.flows.setup({ edit: true }); }); await sleep(400);
+    const names = await p.evaluate(() => { GC.ui.ivGoName('고정비 월세'); return { q: document.querySelector('#ivStep .iv-q').textContent, n: document.getElementById('kpN').textContent, skip: document.getElementById('ivSkip').textContent, lead: (document.querySelector('#ivStep .iv-lead') || {}).textContent }; });
+    ok('가게 정보 바꾸기: 고정비 금액 스텝 「\'월세\'는 한 달에 얼마예요?」 · 「나중에」 · 안내 문구 · 기존 금액 80만 미리 채움', /'월세'는\s*한 달에 얼마예요\?/.test(names.q) && names.n === '800,000' && names.skip === '나중에' && names.lead === '나중에 알게 되면 적어도 돼요. 지금 넣으면 바로 진단해 드려요.', names);
+    await p.evaluate(() => GC.ui.ivGoName('확인')); await sleep(200); await p.click('#ivNext'); await sleep(400);
+    ok('바꾸기를 끝내도 config.fixedAmt 유지(월세 80만)', await p.evaluate(() => GC.store.S.config.fixedAmt && GC.store.S.config.fixedAmt['월세'] === 800000));
+    ok('콘솔 오류 0', !errors.length, errors.slice(0, 5));
+    await c.close();
+  } catch (e) { ok('실행 중 오류 없음', false, e.stack); }
+  await b.close(); server.close();
+  console.log('\n' + results.filter(Boolean).length + '/' + results.length + ' 통과');
+  process.exit(results.every(Boolean) ? 0 : 1);
+})();

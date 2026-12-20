@@ -343,7 +343,7 @@
 
   GC.store = {
     load, save, reset, replace, startDemo, full: false, get S() { return S; },
-    INDUSTRIES, DELIVERY, POS, PERSONAL, templateFor,
+    INDUSTRIES, DELIVERY, POS, PERSONAL, BASE_FIXED, templateFor,
     add, nextId, update, remove, restore, get, isExp, isPersonal, isFixedRow, actual, inRange, monthRange, summarize, month, year, compare, forecast,
     yesterday, fixedDue, recent, search, itemGroups, channelStatus, salesChannels
   };

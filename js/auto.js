@@ -292,7 +292,8 @@
       : '<dl class="pg-kv">' + row('가게 이름', c.name + (c.industryName ? ' (' + c.industryName + ')' : '')) +
         (pocket() ? '' : row('계산하는 포스', c.pos || '아직 모름 — 주인께 한 번 여쭤봐 주세요') + row('배달앱', (c.apps || []).length ? c.apps.join(', ') : '안 씀')) +
         row(pocket() ? '들어온 돈 항목' : '매출 항목', c.sales.join(', ')) + row(pocket() ? '자주 쓰는 곳' : '지출 항목', c.variable.join(', ')) + row(pocket() ? '매달 나가는 돈' : '고정비 항목', c.fixed.join(', ')) +
-        (!pocket() && (c.personal || []).length ? row('개인 항목', c.personal.join(', ')) : '') + '</dl>' +
+        (!pocket() && (c.personal || []).length ? row('개인 항목', c.personal.join(', ')) : '') +
+        (pocket() ? '' : row('목표 매출(평소 매출)', c.goal ? u.won(c.goal) : '아직 없음') + row('매달 나가는 고정비 금액', Object.keys(c.fixedAmt || {}).length ? Object.entries(c.fixedAmt).map(([n, v]) => n + ' ' + u.won(v)).join(', ') : '아직 없음 — 주인께 월세 · 관리비 금액을 여쭤봐요')) + '</dl>' +
         '<p class="small">적는 법: 첫 줄은 「' + HEAD + '」, 그다음 한 줄에 하나씩 <b>날짜 | 종류 | 항목 | 금액 | 메모</b> (종류는 매출 · 지출 · 고정비 · 개인 중 하나, 금액은 숫자만, 항목 이름은 위 목록 그대로). 위 「피클 입력 창」에 붙여 넣고 「장부에 넣기」를 눌러요. 이미 있는 줄은 앱이 알아서 빼요.</p>';
     const todo = [
       '<b>포스 먼저</b> — 주인의 포스에 사장님용 웹 대시보드가 있는지 먼저 확인해요. 배달 매출 · 카드 정산까지 한 번에 보이면 포스 한 곳에서 다 처리해요. 메뉴는 짐작하지 말고 눈으로 확인해요. (토스플레이스는 정산 메뉴에 결제수단 · 입금처만 있고 입금 예정 메뉴는 없어요)',
@@ -303,6 +304,7 @@
       '<b>추정치</b> — 입금 예정액 같은 예상치에는 꼭 "추정치"라고 작게 적어요.',
       '<b>이익률</b> — 아직 안 적힌 고정비(임대료 · 관리비 · 월말 거래처 대금)가 있는지 짚고, 일할 반영 예상 이익률(월 고정비 ÷ 이번 달 일수 × 오늘까지 지난 일수)도 함께 알려 드려요.',
       '<b>내일 입금 예정액 저장</b> — 매일 새벽 settings/expectedDeposits 에 { date(입금 예정일), total, channels:{ card, baemin, coupangeats, yogiyo, ddangyo, other }, updatedAt } 모양으로 남겨요. 앱 첫 화면 「내일 예정 입금액」이 이 값을 보여 줘요.',
+      '<b>브리핑 경영진단</b> — 처음 한 번으로 끝내지 않아요. ?by=pickle 로 들어올 때마다, 매일 아침 브리핑 · 마감 때마다, 주인이 장부를 새로 적거나 고친 뒤마다 최신 장부 · 고정비 · 지난달 대비를 다시 셈해 users/{uid}/settings/briefing 문서를 통째로 새로 써요. 오늘 이미 쓴 진단이라도 장부가 바뀌었으면 다시 써요. 기준은 ai-agent.txt 10 · 12번의 업종별 공식 통계(식재료비 · 직원 인건비 · 임차료 · 영업이익률, 기준 ±2%p 안이면 적정)이고, 비율은 완결된 지난달 장부로, 지난달이 없으면 이번 달, 장부가 없으면 목표 매출로 셈해요. 이익률은 월말 거래처 · 고정비가 아직 안 빠져 높게 보일 수 있으니 지난달 원가율 기준 예상 실질 이익률(추정치)도 함께 적고, 식자재비가 기준의 절반도 안 되면 「아직 빠진 식자재·월말 결제 거래처 내역이 있는지 확인해 보세요」를 넣어요. 모양: { forDate:\'YYYY-MM-DD\'(오늘), forMonth:\'YYYY-MM\', basis:\'ledger\'|\'setup\', lines:[{ k:\'sales\'|\'food\'|\'rent\'|\'labor\'|\'delivery\'|\'profit\'|\'fixed\'|\'check\', text, value, note }], updatedAt:(밀리초), by:\'pickle\' } — lines 3~6줄, text 30자 · note 40자 안. 앱 첫 화면 「이번 달」 브리핑의 경영 진단에 그대로 떠요(3일 지나면 앱이 직접 셈한 진단으로 바뀌어요). 없는 값은 줄을 빼고 짐작하지 않아요.',
       '<b>꼭 지킬 것</b> — 화면 · 메일 · 사진에서 읽은 숫자만 써요(0원이거나 평소의 3배가 넘으면 먼저 여쭤봐요). 비밀번호 · 인증번호는 채팅으로 받지 않고, 로그인은 주인이 직접 해요. 주인이 적은 줄은 고치거나 지우지 않고, 결제 · 주문 · 송금은 하지 않아요.'];
     return '<section class="panel pk-guide" id="pickleGuide" aria-label="피클이 읽을 안내"><h3>🤖 피클이 읽을 안내</h3>' +
       '<p class="muted small" style="margin:4px 0 12px">피클은 이 페이지와 ai-agent.txt의 지침을 먼저 읽어 주세요. 사람이 보실 필요는 없어요.</p>' +
