@@ -61,16 +61,54 @@
       if (d === 'photo') attachPhoto(e.id);
       if (d === 'sticker' && window.soloStickers) soloStickers.openPicker({ title: '이 내역의 스티커', current: e.sticker || '', onPick: (v) => soloStickers.setItemSticker(e, v) });
       if (d === 'link') linkFlow(e);
+      if (d === 'shop') priceSheet(e, shopQuery(e));
       if (d === 'dup') GC.flows.write({ type: e.type, category: e.category, scope: e.scope || 'store', amount: e.amount, memo: e.memo || '', date: u.today() });
       if (d === 'del') { const r = st.remove(e.id); ui.refresh(); ui.toast('지웠어요', { label: '되돌리기', run: () => { st.restore(r); ui.refresh(); ui.toast('되돌렸어요'); } }); }
     });
   }
   // 장 본 것은 같은 물건 최저가를 바로 찾아볼 수 있게 (지금 앱의 장바구니 버튼, 검색어 규칙도 같음)
-  function shopLink(e) {
+  function shopQuery(e) {
     const ss = window.soloSearch; if (!ss || e.type === 'sales' || !ss.isShopping(e)) return '';
     // 견본 · 자동 입력 메모는 '가게 · 품목' 꼴이라 가운뎃점 뒤만 검색어로 쓴다
-    const memo = String(e.memo || ''); const q = ss.itemKeyword(memo.includes(' · ') ? Object.assign({}, e, { memo: memo.split(' · ').slice(1).join(' ') }) : e); if (!q) return '';
-    return '<a class="btn soft block" style="margin-top:16px" target="_blank" rel="noopener" href="https://search.shopping.naver.com/search/all?query=' + encodeURIComponent(q) + '">' + ic('search') + ' "' + esc(q) + '" 최저가 찾아보기</a>';
+    const memo = String(e.memo || ''); return ss.itemKeyword(memo.includes(' · ') ? Object.assign({}, e, { memo: memo.split(' · ').slice(1).join(' ') }) : e) || '';
+  }
+  function shopLink(e) {
+    const q = shopQuery(e); if (!q) return '';
+    return '<button type="button" class="btn soft block" style="margin-top:16px" data-d="shop">' + ic('search') + ' "' + esc(q) + '" 최저가 비교하기</button>';
+  }
+  // v64.18 최저가 비교 3갈래: 피클(추천 · 배송비까지 비교) / 쿠팡 / 네이버 쇼핑 — 주소는 soloSearch.build*Url 한 곳에서
+  function priceSheet(e, q) {
+    const ss = window.soloSearch, ch = GC.screensUtil.choice;
+    const el = ui.sheet('<div class="choices bp">' + (ch('pickle', 'search', '🤖 피클에게 진짜 최저가 찾게 하기', '네이버 쇼핑 · 쿠팡 · 식자재몰을 배송비까지 비교해요', 'main').replace('</b>', ' <em class="bp-rec">추천</em></b>') +
+      ch('coupang', 'store', '🛒 쿠팡에서 바로 보기', '쿠팡 검색 결과를 새 창에서 열어요') + ch('naver', 'store', '🟢 네이버 쇼핑에서 바로 보기', '네이버 쇼핑 검색 결과를 새 창에서 열어요')).replace(/data-act="/g, 'data-bp="') + '</div>',
+      { title: '"' + q + '" 최저가 비교' });
+    el.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-bp]'); if (!b) return;
+      const k = b.dataset.bp; ui.closeSheet(el);
+      if (k === 'pickle') askBestPrice(bestPricePrompt(e, q)); // 공유 창은 탭 안에서 바로(await 전에) 연다
+      else window.open(k === 'coupang' ? ss.buildCoupangUrl(q) : ss.buildNaverUrl(q), '_blank', 'noopener');
+    });
+  }
+  // 피클에게 보낼 최저가 부탁 글 (화면 없이 불러 쓸 수 있게 따로)
+  function bestPricePrompt(e, q) {
+    const memo = String(e.memo || '').trim();
+    const n = /(?<![\d,.])(\d[\d,]*)\s*(개|팩|박스|봉지|봉|병|캔|통|포|입|묶음|세트)(?![가-힣a-zA-Z])/.exec(memo); // 640g 같은 무게는 수량이 아님
+    return ['가게콕핏 장부에 적은 품목의 최저가를 찾아줘.', '· 품목: ' + q].concat(n ? ['· 수량: ' + n[1] + n[2]] : [], memo ? ['· 이번에 산 내용: ' + memo] : [],
+      ['· 이번에 낸 금액: ' + u.won(e.amount), '· 산 날짜: ' + u.longDate(e.date), '· 항목: ' + e.category, '',
+        '네이버 쇼핑·쿠팡·식자재몰 등에서 같은 규격·수량 기준으로, 배송비까지 포함한 실제 결제 최저가를 비교해서 알려줘.']).join('\n');
+  }
+  async function askBestPrice(text) {
+    try { navigator.clipboard.writeText(text).catch(() => {}); } catch (er) { /* 조용히 무시 */ }
+    if (!navigator.share) { copySheet(text, '피클 지시문을 클립보드에 복사했어요. 피클 앱에 붙여 넣어 주세요'); return; }
+    try { await navigator.share({ title: '가게콕핏 최저가 비교', text }); ui.toast('피클에게 물어봤어요. 최저가를 찾으면 알려 줄게요'); }
+    catch (er) {
+      if (er && er.name === 'AbortError') ui.toast('공유를 닫았어요. 글은 복사해 두었으니 피클에 붙여 넣으셔도 돼요');
+      else copySheet(text, '공유 창을 열지 못했어요. 글은 복사해 두었으니 피클 앱을 열고 붙여 넣어 주세요');
+    }
+  }
+  function copySheet(text, msg) {
+    const el = ui.sheet('<p>' + esc(msg) + '</p><button class="btn soft block" data-cp="1" style="margin-top:12px">' + ic('copy') + ' 다시 복사</button>', { title: '피클에게 보낼 글' });
+    el.addEventListener('click', (ev) => { if (ev.target.closest('[data-cp]')) ui.copy(text, '복사했어요. 피클 앱을 열고 붙여 넣어 주세요'); });
   }
   function safeUrl(x) { return /^https?:\/\//i.test(x) ? x : 'https://' + x; }
   function viewImg(src) { ui.sheet('<img src="' + src + '" alt="영수증" style="width:100%;border-radius:16px;display:block">', { title: '영수증' }); }
@@ -545,5 +583,5 @@
     return false;
   }
 
-  GC.tools = { guessCat, detail, attachPhoto, intake, yesterdaySheet, importExcel, exportXlsx, exportPick, act, journal, pnl, trial };
+  GC.tools = { guessCat, detail, attachPhoto, bestPricePrompt, intake, yesterdaySheet, importExcel, exportXlsx, exportPick, act, journal, pnl, trial };
 })(window.GC);
