@@ -329,6 +329,31 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const LG = fs.readFileSync(path.join(ROOT, 'soloLegal.js'), 'utf8'), PV = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
     ok('약관 제12조: 평생 이용권 범위 · 외부 연동 제한 · 대체 자동 입력 · 버전 2026-12-20 · privacy.html 다시 만듦', /9,900원 평생 이용권은 가게콕핏 앱\(장부·분석·엑셀·문자 도우미·영수증함 등\)/.test(LG) && /대체 자동 입력 방식으로 지원합니다/.test(LG) &&
       LG.includes("VERSION = '2026-12-20', NOTICE = '2026년 12월 20일', EFFECTIVE = '2026년 12월 20일'") && (PV.match(/2026-12-20/g) || []).length === 3);
+    // ── 17) v64.3 피클 지침 v60 ──
+    {
+      const AG = fs.readFileSync(path.join(ROOT, 'ai-agent.txt'), 'utf8'), D2 = fs.readFileSync(path.join(ROOT, '2d.html'), 'utf8'), PK = fs.readFileSync(path.join(ROOT, 'soloPickle.js'), 'utf8');
+      ok('cardsales.or.kr 가 ai-agent.txt · 2d.html · soloPickle.js 어디에도 없음', ![AG, D2, PK].some((t) => t.includes('cardsales.or.kr')) && !/카드매출조회/.test(AG + D2 + PK));
+      const emb = (/<script type="text\/plain" id="ai-agent-instructions">([\s\S]*?)<\/script>/.exec(D2) || [])[1] || '';
+      ok('ai-agent.txt 머리 v60 · 2026-12-20 · 2d.html 사본과 똑같음', AG.includes('(v60 · 2026-12-20 ·') && emb.trim() === AG.trim());
+      const need = ['사장님용 웹 대시보드', '시간대별 판매량 / 매장 관리 / 매장 상품 관리 / 매출(기간별·상품별) / 정산(결제수단·입금처)', '카드사별 입금 예정액·정산 예정 메뉴는 없고, 여신금융협회 연동도 없다',
+        '카드/홀 +2~3영업일, 주말·공휴일 제외', '① 배달앱 개별 연결', '② 이메일 정산서·주문 메일', '③ 안드로이드 문자·알림 도우미', '④ 마감표·영수증 사진 1장 공유', 'POS 내 정산 메뉴 또는 카드 매출 + 평일·공휴일 영업일 주기로 내일 입금 예정액을 추정',
+        '포스·카드사 앱·가맹점 계약서로 확인하고, 모르면 "확인 필요"', '취소 메일이 오지 않는 한 일일이 묻지 않고 자동 등록', '완전히 같은 중복 건이 이미 들어가 있으면 묻지 않고 1건만 남기고',
+        '※ 실제 정산·공휴일 등에 따라 달라질 수 있는 추정치입니다', '일할 반영 예상 이익률', 'users/{uid}/settings/expectedDeposits',
+        "{ date:'YYYY-MM-DD'(입금 예정일), total:숫자, channels:{ card, baemin, coupangeats, yogiyo, ddangyo, other }, updatedAt }", '카드 +2, 배민 +3, 쿠팡이츠 +4, 요기요 +5 영업일'];
+      const miss = need.filter((x) => !AG.includes(x));
+      ok('ai-agent.txt v60: POS 우선 · 토스플레이스 실제 메뉴 · 단계별 대안 · 수수료율 · 자동 등록 · 중복 정리 · 추정치 · 일할 이익률 · expectedDeposits 모양', miss.length === 0, miss);
+      ({ c, p } = await demoPage());
+      await p.addScriptTag({ url: BASE + 'soloPickle.js' });
+      const pr = await p.evaluate(() => { // tools.js aiPrompt(): 화면은 연결 화면으로 합쳐져(auto.js) 「ai-copy」 동작으로만 닿음 → 복사 내용을 가로채 본다
+        let ai = ''; const keep = GC.ui.copy; GC.ui.copy = (t) => { ai = t; }; const bt = document.createElement('button'); bt.dataset.act = 'ai-copy'; document.querySelector('main').appendChild(bt); bt.click(); bt.remove(); GC.ui.copy = keep;
+        return { auto: GC.auto.prompt(), pk: soloPickle.prompt({ full: true }), pks: soloPickle.prompt({ full: true, mode: 'salon' }), fee: soloPickle.feeLine({ rev: soloPickle.REV.find((r) => !r.credit).k }), ai }; });
+      const has = (t, xs) => xs.filter((x) => !t.includes(x));
+      const m1 = has(pr.auto, ['웹 대시보드', '① 배달앱 개별 연결', '④ 마감표 · 영수증 사진 1장 공유', '취소 메일', '중복 건은 묻지 말고 1건만', '"추정치"', '일할 반영 예상 이익률']);
+      const m2 = has(pr.pk, ['사장님용 웹 대시보드가 있는지 먼저', '① 배달앱 개별 연결', '④ 마감표·영수증 사진 1장 공유', '"추정치"', '취소 메일', '1건만 남기고', '일할 반영 예상 이익률', '6. 매일 자정', '7. 예약 알림']);
+      const m3 = has(pr.ai, ['웹 대시보드', '"추정치"']);
+      ok('앱이 주는 지침 전부 반영: 「피클에게 보낼 글」 · soloPickle 프롬프트(번호 이어짐) · AI 비서 화면 · 수수료율 안내', !m1.length && !m2.length && !m3.length && /5\. 매일 자정/.test(pr.pks) && /포스·카드사 앱·가맹점 계약서/.test(pr.fee), { m1, m2, m3, fee: pr.fee });
+      await c.close();
+    }
 //__MORE__
   } catch (e) { ok('예외 없음', false, e.stack); }
   ok('콘솔 오류 0', errors.length === 0, errors);
