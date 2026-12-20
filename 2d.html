@@ -11,7 +11,7 @@
   if (/^android-app:\/\//.test(r)) ss.setItem('soloTwa', '1'); // 소개로 넘어가기 전에 TWA 판별을 남긴다(soloAuth.js 로그인 방식)
   if (q.get('start') === '1') ss.setItem('soloStart', '1');
   var rf = (q.get('ref') || '').toUpperCase().replace(/\s+/g, ''); if (/^KOK-[A-Z2-9]{4,6}$/.test(rf)) ls.setItem('soloPendingRef', rf); // v62.33: 친구 초대 링크 — 소개로 넘어가도 남게(soloInvite.js 가 읽음)
-  var base = location.origin + location.pathname.replace(/[^/]*$/, ''); // …/BUSINESS/
+  var base = location.origin + location.pathname.replace(/[^/]*$/, ''); // …/gagecockpit/
   if (r.indexOf(base) === 0 && !/^(index\.html)?([?#]|$)/.test(r.slice(base.length))) ss.setItem('soloStart', '1'); // 3D·개인정보 등 앱 안에서 옴(소개 제외)
   var pending = false; for (var i = 0; !pending && i < ls.length; i++) pending = /^soloAuthRedirectAt:/.test(ls.key(i) || '');
   if (ss.getItem('soloStart') !== '1' && !q.has('by') && !location.hash && !pending) location.replace('index.html');
