@@ -69,7 +69,7 @@
   // 장부가 열린 뒤(로그인 · 새로 열기) 한 번: 이용권 · 친구 초대 · 스티커 처리
   function ready() {
     try { if (window.soloInvite && live()) soloInvite.refresh(); } catch (e) { /* 규칙 게시 전이면 조용히 */ }
-    if (live()) { syncStickers(); try { if (window.soloStickers) soloStickers.afterLogin(); } catch (e) { /* 무시 */ } }
+    if (live()) { try { if (GC.deposit) GC.deposit.load(); } catch (e) { /* 무시 */ } syncStickers(); try { if (window.soloStickers) soloStickers.afterLogin(); } catch (e) { /* 무시 */ } }
   }
   function repaint() { try { if (window.soloInvite) soloInvite.repaint(); } catch (e) { /* 무시 */ } }
 

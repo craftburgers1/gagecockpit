@@ -240,6 +240,7 @@
       '.kiv-btn.dark{background:var(--espresso,#1e1c18);color:var(--on-dark,#f4f1ec);border-color:var(--espresso,#1e1c18)}.kiv-btn.warm{background:var(--apricot,#e7a17a);color:var(--espresso,#1e1c18);border-color:var(--apricot,#e7a17a);width:100%}' +
       '.kiv-in{min-height:44px;border-radius:14px;border:1px solid var(--rule,#ddd9d1);background:#fff;padding:0 12px;font:inherit;font-size:16px;text-transform:uppercase;box-sizing:border-box}' +
       '.kiv-msg{margin:8px 2px 0;font-size:13px;font-weight:700;min-height:1em;color:var(--muted-ink,#6b665d)}.kiv-msg[data-ok="1"]{color:#3f6b3a}.kiv-msg[data-ok="0"]{color:#9a4f2c}' +
+      '.kiv-sec>p.kiv-terms{margin:0 0 10px;font-size:11.5px;font-weight:400;line-height:1.6;color:var(--muted,#8a857c);word-break:keep-all;text-align:left}' +
       '.kiv-note{margin:6px 0 0;font-size:12px;color:var(--muted,#8a857c);text-align:center}.kiv-test{margin-top:12px;width:100%;border-style:dashed}' +
       '.kiv-gate{position:fixed;inset:0;z-index:9995;background:var(--paper,#f4f1ec);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto;box-sizing:border-box}' +
       '.kiv-gate .kiv-card{box-shadow:none;text-align:left}.kiv-gate .v57kok{width:84px;height:80px;margin:0 auto 6px;color:var(--ink,#1e1c18)}.kiv-gate h2{text-align:center}.kiv-gate .kiv-lead{margin:0 0 4px;text-align:center;font-size:14px;line-height:1.6;color:var(--muted-ink,#6b665d)}' +
@@ -267,7 +268,9 @@
     copy(SHARE_TEXT + '\n' + url, '공유 문구를 복사했어요 — 카톡·문자에 붙여 넣어 주세요!');
   }
   const freeText = m => !m ? '로그인하면 무료 기간이 여기 보여요' : pocketNow() ? '📒 용돈기입장은 계속 무료예요' : (m.lifetimeFree || m.isMaster || m.lifetime) ? '🎁 평생 무료' : (m.freeUntil || 0) > Date.now() ? '🎁 ' + fmtDate(m.freeUntil) + '까지 무료' : '🎁 아직 받은 무료 기간이 없어요 — 아래에 코드를 넣어 보세요';
-  const buyHtml = () => buyVisible(PAYWALL_ENABLED, TEST, PLAY_OK) ? '<div class="kiv-sec"><button type="button" class="kiv-btn warm" data-kiv="buy">가게콕핏 9,900원 평생이용 · 대통령 진급</button><p class="kiv-note">근태앱 이용권은 별도 상품이에요</p></div>' : '';
+  // v64.2 결제 버튼 앞 유의사항(약관 제12조와 같은 뜻) — 「내 계급」(js/rank.js)도 이 문구를 그대로 씀
+  const LIFETIME_TERMS = '9,900원 평생 이용권은 가게콕핏 앱(장부·분석·엑셀·문자 도우미·영수증함 등) 평생 이용권이며, 배달앱·포스 등 외부 사이트 자동 연동은 각 플랫폼의 보안·운영 정책 변경으로 제한될 수 있습니다. 이 경우 이메일 영수증, 안드로이드 문자 도우미, 영수증 사진 공유 등 대체 자동 입력 방식으로 지원됩니다.';
+  const buyHtml = () => buyVisible(PAYWALL_ENABLED, TEST, PLAY_OK) ? '<div class="kiv-sec"><p class="kiv-terms">' + LIFETIME_TERMS + '</p><button type="button" class="kiv-btn warm" data-kiv="buy">가게콕핏 9,900원 평생이용 · 대통령 진급</button><p class="kiv-note">근태앱 이용권은 별도 상품이에요</p></div>' : '';
   const formHtml = () => '<details class="kiv-sec kiv-have"><summary>코드가 있어요</summary><div class="kiv-row"><input class="kiv-in" data-kiv="in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: COCKPIT2612" aria-label="코드 입력"><button type="button" class="kiv-btn dark kiv-reg" data-kiv="reg">등록</button></div><p class="kiv-msg" data-kiv="msg" aria-live="polite"></p></details>';
   const shareBtn = big => '<button type="button" class="kiv-btn warm kiv-share' + (big ? ' big' : '') + '" data-kiv="share">📤 카톡·문자로 친구 초대하기' + (big ? '' : ' (7일 무료)') + '</button>';
   function cardHtml() {
@@ -350,7 +353,7 @@
     if (REF_RE.test(st(PEND) || '') && !ses('kivRefLater')) setTimeout(() => { if (!live() && !document.getElementById('kivDone') && !document.getElementById('kivGate') && REF_RE.test(st(PEND) || '')) openRefWelcome(); }, 1500);
   }
 
-  Object.assign(api, { register, restoreLifetime, probe, canBuy: () => buyVisible(PAYWALL_ENABLED, TEST, PLAY_OK), test: TEST, attach, refresh, repaint: paint, open, close, openGate, menuCard, onLifetimePurchase, share, openRefWelcome, openRefDone });
+  Object.assign(api, { register, restoreLifetime, probe, LIFETIME_TERMS, canBuy: () => buyVisible(PAYWALL_ENABLED, TEST, PLAY_OK), test: TEST, attach, refresh, repaint: paint, open, close, openGate, menuCard, onLifetimePurchase, share, openRefWelcome, openRefDone });
   // Object.assign 은 getter 의 그 순간 값만 복사하므로(늘 null) 진짜 getter 로 — v64 새 앱 계급 띠가 읽음
   Object.defineProperties(api, { membership: { get: () => M, configurable: true }, myCode: { get: () => (M && M.inviteCode) || MYCODE, configurable: true } });
   root.soloInvite = api;
