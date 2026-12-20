@@ -180,7 +180,7 @@
         lead: '하나씩 다 적지 않으셔도 돼요. 포스 매출, 메일 영수증, 알려 주시는 고정비로 제가 어림해서 채우고, 빠진 지출은 문자나 기억으로 보태 주시면 합쳐 드려요.',
         body: () => '<div class="receipt"><div class="r"><span>지금 적힌 장부</span><b>' + u.comma(count) + '건</b></div>' +
           (e ? '<div class="r"><span>가장 오래된 날</span><b>' + esc(u.longDate(e)) + '</b></div>' : '') + '</div>' +
-          '<p class="muted small" style="margin-top:14px">채운 내역에는 따로 표시를 해 두어서, 마음에 안 드시면 한 번에 지울 수 있어요.</p>',
+          '<p class="muted small" style="margin-top:16px">채운 내역에는 따로 표시를 해 두어서, 마음에 안 드시면 한 번에 지울 수 있어요.</p>',
         next: () => '네, 채워 볼게요' },
       { name: '기간', q: '얼마나 거슬러 올라갈까요?', auto: true,
         lead: e && e < u.ym(u.today()) + '-01' ? '지금 장부가 시작되는 ' + u.monthLabel(u.ym(e)) + ' 앞쪽을 채워요.' : '',
@@ -206,7 +206,7 @@
         q: '매달 나가는 돈을<br>알려 주세요.', lead: '아는 것만 적으시면 돼요. 비워 두신 건 빼고 채워요.',
         body: (f) => '<div class="fx">' + c.fixed.map((cat, i) => '<div class="fx-r"><b>' + esc(cat) + '</b><input class="iv-in" inputmode="numeric" data-num data-k="fx' + i + '" placeholder="얼마" value="' + (f['fx' + i] ? u.comma(f['fx' + i]) : '') + '">' +
           '<span class="fx-d"><input class="iv-in" inputmode="numeric" data-k="fd' + i + '" maxlength="2" placeholder="25" value="' + esc(f['fd' + i] || '') + '">일</span></div>').join('') + '</div>' +
-          '<p class="muted small" style="margin-top:10px">오른쪽 칸은 매달 나가는 날이에요.</p>',
+          '<p class="muted small" style="margin-top:12px">오른쪽 칸은 매달 나가는 날이에요.</p>',
         check: (f) => c.fixed.some((x, i) => +f['fx' + i] > 0) ? '' : '하나 이상 적어 주세요.' },
       { name: '카드 문자', when: (f) => f.src.includes('sms'), skip: true, skipKeys: ['sms'],
         q: '카드나 은행 문자를<br>붙여 주세요.', lead: '문자를 길게 눌러 복사하신 뒤 여기에 붙이시면 돼요. 여러 개를 한꺼번에 붙이셔도 나눠서 읽어요.',
@@ -247,7 +247,7 @@
     const el = ui.sheet('<div class="done"><div class="seal">' + ui.ic('check') + '</div>' +
       '<h2 class="iv-q" style="font-size:1.4rem">' + u.reveal('지난 장부를 채웠어요.') + '</h2>' +
       '<p class="muted fade" style="--d:.4s">' + esc(rlabel(res.range)) + ' · ' + u.comma(s.n) + '건<br>이제 그때와 지금을 견줘 볼 수 있어요.</p></div>' +
-      '<div class="fade" style="--d:.6s;display:grid;gap:10px;margin-top:18px">' +
+      '<div class="fade" style="--d:.6s;display:grid;gap:12px;margin-top:20px">' +
       '<button class="btn pri block" data-d="brief">' + esc(u.monthLabel(res.range.endK)) + ' 현황 보기</button>' +
       '<div class="row2"><button class="btn ghost" data-d="undo">방금 채운 것 지우기</button><button class="btn ghost" data-d="home">처음으로</button></div></div>');
     el.addEventListener('click', (e) => {

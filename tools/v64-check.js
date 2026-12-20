@@ -106,7 +106,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     // 진급 축하: 마지막으로 본 계급(훈련병 0명) → 친구 2명(일병)
     const cele = await p.evaluate(async () => { localStorage.setItem('gcc.rankSeen:u-test', JSON.stringify({ i: 0, n: 0 })); soloInvite.membership.inviteCount = 2; soloInvite.repaint();
       await new Promise((r) => setTimeout(r, 500)); const sh = document.querySelector('.sh-wrap:not(.closing) .rk-cele'); return { t: sh && sh.textContent, seen: localStorage.getItem('gcc.rankSeen:u-test'), strip: (document.querySelector('.rk-h') || {}).textContent }; });
-    ok('친구가 늘어 진급하면 「🎉 일병으로 진급했어요!」 카드 · 본 계급 기억', /일병으로 진급했어요/.test(cele.t || '') && /"i":2/.test(cele.seen) && cele.strip === '일병', cele);
+    ok('친구가 늘어 진급하면 「일병으로 진급했어요」 카드 · 본 계급 기억', /일병으로 진급했어요/.test(cele.t || '') && /"i":2/.test(cele.seen) && cele.strip === '일병', cele);
     await shot(p, 'v64-3-promo');
     await c.close();
     // ── 6) 홈: 이번 주 띠 · 타일 · 자주 찾는 곳 ──
