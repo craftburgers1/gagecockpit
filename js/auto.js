@@ -242,114 +242,15 @@
 
   // ── 피클에게 보낼 지시문 ──
   const appUrl = () => (window.GC_CONFIG && window.GC_CONFIG.appUrl) || location.href.split(/[?#]/)[0];
+  // v64.4 피클에게 보내는 글은 2~3줄로 짧게. 자세한 할 일은 피클이 앱(?by=pickle)에 들어와 「피클이 읽을 안내」와 ai-agent.txt 에서 스스로 읽는다
+  //   (2D · 3D 는 soloPickle.shortPrompt — 같은 문장, v64-check 가 둘이 같은지 본다)
   function prompt() {
-    const c = cfg(); const y = u.addDays(u.today(), -1);
-    const cloud = GC.cloud && GC.cloud.on();
-    const hall = c.sales.find((x) => /홀/.test(x)) || c.sales[0];
-    const url = appUrl() + '?by=pickle';
-    const L = [];
-    L.push('너는 내 가게 전담 비서야. 내 가계부 앱 「가게콕핏」에 매일 매출과 지출을 대신 적어 줘.');
-    L.push('나한테 다시 묻지 말고, 다 넣은 다음 결과만 한 줄로 알려 주면 돼.');
-    L.push('');
-    L.push('[내 가게]');
-    L.push('- 가게 이름: ' + c.name + ' (' + (c.industryName || '가게') + ')');
-    if (!pocket()) {
-      L.push('- 계산하는 포스: ' + (c.pos || '모름 (처음에 한 번 물어봐 줘)'));
-      L.push('- 배달앱: ' + ((c.apps || []).length ? c.apps.join(', ') : '안 씀'));
-    }
-    L.push('- 가게콕핏 주소: ' + url);
-    L.push('');
-    L.push('[처음 한 번만]');
-    L.push('1. 가게콕핏 주소를 피클 브라우저로 열어 줘.' + (cloud ? ' 구글 로그인은 내가 직접 할게.' : ''));
-    if (!pocket()) {
-      L.push('2. ' + (c.pos || '포스') + '에 사장님용 웹 대시보드가 있는지 먼저 확인하고 같이 찾아 줘. 로그인은 내가 직접 할게. 메뉴는 짐작하지 말고 눈으로 확인하고, 배달 매출 · 카드 정산까지 한 번에 보이면 포스 한 곳에서 다 처리해.');
-      if ((c.apps || []).length) L.push('3. ' + c.apps.join(', ') + ' 사장님 사이트도 차례로 열어 줘. 로그인은 내가 직접 할게.');
-    }
-    L.push((pocket() ? '2' : (c.apps || []).length ? '4' : '3') + '. 내 메일함(지메일, 네이버 메일 등 내가 쓰는 곳)에서 결제 · 주문 · 영수증 메일을 읽을 수 있게 해 줘.');
-    L.push('- 하나 연결할 때마다 어제 금액을 읽어서 "이 금액 맞나요?" 하고 한 번만 물어봐. 그다음부터는 묻지 마.');
-    const alt = (pocket() ? [] : ['배달앱 개별 연결']).concat(['이메일 정산서 · 주문 메일(쿠팡 · 네이버페이)', '안드로이드 문자 · 알림 도우미', (pocket() ? '' : '마감표 · ') + '영수증 사진 1장 공유(' + url + ')']);
-    L.push('- ' + (pocket() ? '' : '포스에서 안 보이거나 ') + '사이트 로그인이 막히면 계속 시도하지 말고 ' + alt.map((x, i) => '①②③④'[i] + ' ' + x).join(' ') + ' 순으로 나한테 가장 편한 길을 골라 줘.');
-    L.push('');
-    L.push('[매일 아침 7시]');
-    L.push('1. 어제 하루치를 읽어.');
-    if (!pocket()) {
-      L.push('   - 포스: 일별 매출에서 어제 총매출 → "' + hall + '"');
-      (c.apps || []).forEach((app) => { const cat = c.sales.find((x) => x.indexOf(app) === 0); if (cat) L.push('   - ' + app + ': 매출 · 정산 화면에서 어제 주문금액 → "' + cat + '"'); });
-    }
-    L.push('   - 메일: 어제 온 결제 · 주문 · 영수증 메일 → 지출. 쿠팡 · 네이버 같은 쇼핑몰은 사이트를 열지 말고 메일로만 봐.');
-    L.push('   - 카드 승인 문자는 가게콕핏이 휴대폰에서 직접 받으니까 넣지 마.');
-    if (cloud) {
-      L.push('2. 가게콕핏 주소를 열면 첫 화면에 「피클 입력 창」이 있어. 거기에 아래 형식으로 붙여 넣고 「장부에 넣기」를 눌러.');
-      L.push('3. "○건 넣었어요"가 뜨면 끝이야. 이미 있는 줄은 앱이 알아서 빼.');
-    } else {
-      L.push('2. 아래 형식으로 정리해서 나한테 보내 줘. 내가 그 메시지를 길게 눌러 가게콕핏으로 공유할게.');
-    }
-    L.push('');
-    L.push('[형식] 첫 줄은 꼭 이 말로 시작하고, 한 줄에 하나씩.');
-    L.push(HEAD);
-    if (!pocket()) L.push(y + ' | 매출 | ' + hall + ' | 1284000 | ' + (c.pos || '포스'));
-    L.push(y + ' | 지출 | ' + (c.variable[0] || '식자재') + ' | 87400 | 메일 영수증의 가게 이름');
-    L.push('(종류는 매출, 지출, 고정비, 개인 중 하나. 금액은 숫자만. 항목 이름은 아래 목록 그대로.)');
-    L.push('');
-    L.push('[항목 이름]');
-    L.push('- 매출: ' + c.sales.join(', '));
-    L.push('- 지출: ' + c.variable.join(', '));
-    L.push('- 고정비: ' + c.fixed.join(', '));
-    if (!pocket() && (c.personal || []).length) L.push('- 개인: ' + c.personal.join(', '));
-    L.push('');
-    L.push('[다 넣고 나한테 보낼 말] 한 줄만: "어제 매출 1,284,000원, 지출 87,400원 넣었어요."');
-    L.push('');
-    L.push('[꼭 지킬 것]');
-    L.push('- 비밀번호 · 인증번호는 채팅으로 받지 마. 로그인은 내가 화면에서 직접 해.');
-    L.push('- 화면이나 메일에서 읽은 숫자만 써. 짐작한 숫자는 넣지 마. 0원이거나 평소의 3배가 넘으면 넣기 전에 물어봐.');
-    L.push('- 못 읽은 곳은 빼고 "못 읽은 곳: ○○ (로그인이 풀렸어요)"처럼 알려 줘.');
-    L.push('- 쿠팡 · 네이버페이 같은 주문 메일은 취소 메일이 오지 않는 한 묻지 말고 넣어. 취소 메일이 오면 그 줄을 지워.');
-    L.push('- 날짜 · 항목 · 금액 · 주문번호(건수)가 완전히 같은 중복 건은 묻지 말고 1건만 남겨.');
-    if (!pocket()) {
-      L.push('- 입금 예정액 같은 예상치는 꼭 "추정치"라고 붙여. 포스에 정산 · 입금 예정 메뉴가 없으면 카드 매출 + 영업일 주기(카드 2~3영업일, 주말 · 공휴일 빼고)로 추정해.');
-      L.push('- 이익률을 말할 때는 아직 안 들어온 고정비(임대료 · 관리비 · 월말 거래처 대금)가 있는지 짚고, 앱의 「일할 반영 예상 이익률」도 함께 말해 줘.');
-    }
-    L.push('- 내가 직접 적은 줄은 고치거나 지우지 마. 결제 · 주문 · 송금은 절대 하지 마.');
-    return L.join('\n');
+    return '가게콕핏(' + appUrl() + '?by=pickle) 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요!';
   }
 
   // ── 영수증 사진과 함께 피클에게 보낼 지시문 (사진은 공유 시트로 함께 감) ──
-  function receiptPrompt(n) {
-    const c = cfg(); const cloud = GC.cloud && GC.cloud.on();
-    const L = [];
-    L.push('너는 내 가게 전담 비서야. 같이 보낸 영수증 사진' + (n > 1 ? ' ' + n + '장' : '') + '을 읽어서 내 가계부 앱 「가게콕핏」 장부에 지출로 적어 줘.');
-    L.push('');
-    L.push('[내 가게]');
-    L.push('- 가게 이름: ' + c.name + ' (' + (c.industryName || '가게') + ')');
-    L.push('- 가게콕핏 주소: ' + appUrl() + '?by=pickle');
-    L.push('');
-    L.push('[할 일]');
-    L.push('1. 영수증마다 날짜 · 가게명(구매처) · 품목 · 합계 금액을 읽어.');
-    L.push('2. 아래 형식으로 영수증 한 장에 한 줄씩 정리해. 항목은 아래 목록에서 가장 맞는 것으로 골라.');
-    if (cloud) {
-      L.push('3. 가게콕핏 주소를 피클 브라우저로 열면 첫 화면에 「피클 입력 창」이 있어. 거기에 붙여 넣고 「장부에 넣기」를 눌러.');
-      L.push('4. "○건 넣었어요"가 뜨면 끝이야. 나한테는 "영수증 ○장, 합계 ○원 넣었어요." 한 줄만 보내 줘.');
-    } else {
-      L.push('3. 정리한 글을 나한테 보내 줘. 내가 그 메시지를 길게 눌러 가게콕핏으로 공유할게.');
-    }
-    L.push('');
-    L.push('[형식] 첫 줄은 꼭 이 말로 시작하고, 한 줄에 하나씩.');
-    L.push(HEAD);
-    L.push(u.today() + ' | 지출 | ' + (c.variable[0] || '식자재') + ' | 87400 | 가게명 · 품목');
-    L.push('(날짜는 영수증에 찍힌 날 YYYY-MM-DD, 오늘보다 뒤면 안 돼. 종류는 지출, 고정비, 개인 중 하나. 금액은 숫자만. 항목 이름은 아래 목록 그대로.)');
-    L.push('');
-    L.push('[항목 이름]');
-    L.push('- 지출: ' + c.variable.join(', '));
-    L.push('- 고정비: ' + c.fixed.join(', '));
-    if ((c.personal || []).length) L.push('- 개인: ' + c.personal.join(', '));
-    if (!pocket()) L.push('- (참고) 매출: ' + c.sales.join(', '));
-    L.push('');
-    L.push('[꼭 지킬 것]');
-    L.push('- 사진에서 읽은 숫자만 써. 짐작하지 마. 날짜나 금액이 흐리거나 잘려서 안 보이면 넣기 전에 나한테 물어봐.');
-    L.push('- 영수증이 아닌 사진이면 넣지 말고 알려 줘.');
-    L.push('- 비밀번호 · 인증번호는 채팅으로 받지 마. 로그인은 내가 화면에서 직접 해.');
-    L.push('- 내가 직접 적은 줄은 고치거나 지우지 마. 결제 · 주문 · 송금은 절대 하지 마.');
-    return L.join('\n');
+  function receiptPrompt() {
+    return prompt() + '\n같이 보낸 영수증 사진을 읽어서 장부에 적어 주세요.';
   }
 
   // ── 피클에게 공유하기: 버튼 하나로 복사 + 공유 창 ──
@@ -370,7 +271,7 @@
     }
   }
   function showPrompt() {
-    ui.sheet('<div class="prompt">' + esc(prompt()) + '</div><button class="btn pri block" data-act="pickle-share" style="margin-top:14px">' + ic('copy') + ' 복사하고 피클로 공유하기</button>', { title: '피클에게 보낼 글' });
+    ui.sheet('<div class="prompt">' + esc(prompt()) + '</div><p class="muted small" style="margin:8px 2px 0">자세한 안내는 피클이 앱에 들어오면 스스로 읽어요.</p><button class="btn pri block" data-act="pickle-share" style="margin-top:14px">' + ic('copy') + ' 복사하고 피클로 공유하기</button>', { title: '피클에게 보낼 글' });
   }
 
   // ── 피클 입력 창 (피클 브라우저에서 ?by=pickle 로 열었을 때 첫 화면 맨 위) ──
@@ -379,7 +280,34 @@
       '<p class="muted small" style="margin:4px 0 10px">"' + HEAD + '"로 시작하는 글을 붙여 넣고 「장부에 넣기」를 누르세요.</p>' +
       '<textarea id="pickleText" class="ta" rows="6" aria-label="피클 입력 창 내용" placeholder="' + esc(HEAD + '\n' + u.addDays(u.today(), -1) + ' | 매출 | 홀 매출 | 1284000 | 토스포스') + '"></textarea>' +
       '<button class="btn pri block" id="pickleGo" data-act="pickle-in" style="margin-top:10px">장부에 넣기</button>' +
-      '<p id="pickleResult" role="status" class="xlive"></p></section>';
+      '<p id="pickleResult" role="status" class="xlive"></p>' +
+      '<p class="small" style="margin:10px 0 0">피클은 이 페이지와 ai-agent.txt의 지침을 먼저 읽어 주세요. <a href="#pickleGuide">아래 「피클이 읽을 안내」</a> · <a href="ai-agent.txt" target="_blank" rel="noopener">🤖 피클이 읽을 안내 (AI 지침 전문)</a></p></section>' +
+      guideHtml();
+  }
+  // v64.4 피클이 읽을 안내 — 공유 글을 짧게 줄인 대신, 피클이 앱에 들어와 여기서 할 일을 읽는다 (로그인 전 시작 화면에도 보임)
+  function guideHtml() {
+    const S0 = S(); const c = S0 && S0.setup && !S0.demo ? cfg() : null;
+    const row = (k, v) => '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>';
+    const info = !c ? '<p class="muted">로그인 후 보여요. 주인과 함께 구글 계정으로 로그인해 주세요.</p>'
+      : '<dl class="pg-kv">' + row('가게 이름', c.name + (c.industryName ? ' (' + c.industryName + ')' : '')) +
+        (pocket() ? '' : row('계산하는 포스', c.pos || '아직 모름 — 주인께 한 번 여쭤봐 주세요') + row('배달앱', (c.apps || []).length ? c.apps.join(', ') : '안 씀')) +
+        row(pocket() ? '들어온 돈 항목' : '매출 항목', c.sales.join(', ')) + row(pocket() ? '자주 쓰는 곳' : '지출 항목', c.variable.join(', ')) + row(pocket() ? '매달 나가는 돈' : '고정비 항목', c.fixed.join(', ')) +
+        (!pocket() && (c.personal || []).length ? row('개인 항목', c.personal.join(', ')) : '') + '</dl>' +
+        '<p class="small">적는 법: 첫 줄은 「' + HEAD + '」, 그다음 한 줄에 하나씩 <b>날짜 | 종류 | 항목 | 금액 | 메모</b> (종류는 매출 · 지출 · 고정비 · 개인 중 하나, 금액은 숫자만, 항목 이름은 위 목록 그대로). 위 「피클 입력 창」에 붙여 넣고 「장부에 넣기」를 눌러요. 이미 있는 줄은 앱이 알아서 빼요.</p>';
+    const todo = [
+      '<b>포스 먼저</b> — 주인의 포스에 사장님용 웹 대시보드가 있는지 먼저 확인해요. 배달 매출 · 카드 정산까지 한 번에 보이면 포스 한 곳에서 다 처리해요. 메뉴는 짐작하지 말고 눈으로 확인해요. (토스플레이스는 정산 메뉴에 결제수단 · 입금처만 있고 입금 예정 메뉴는 없어요)',
+      '<b>막히면 단계별로</b> — ① 배달앱 개별 연결 ② 이메일 정산서 · 주문 메일 ③ 안드로이드 문자 · 알림 도우미 ④ 마감표 · 영수증 사진 1장 공유(?by=pickle) 중 주인께 가장 편한 길을 골라 안내해요.',
+      '<b>카드 대금</b> — 여신금융협회 사이트는 쓰지 않아요. 내일 들어올 돈은 포스 정산 메뉴, 없으면 카드 매출 + 영업일 주기(카드 2~3영업일, 주말 · 공휴일 빼고)로 추정해요.',
+      '<b>주문 메일</b> — 쿠팡 · 네이버페이 같은 주문 메일은 취소 메일이 오지 않는 한 묻지 않고 적어요. 취소 메일이 오면 그 줄을 지워요.',
+      '<b>중복</b> — 날짜 · 항목 · 금액 · 주문번호(건수)가 완전히 같은 중복은 묻지 않고 1건만 남겨요.',
+      '<b>추정치</b> — 입금 예정액 같은 예상치에는 꼭 "추정치"라고 작게 적어요.',
+      '<b>이익률</b> — 아직 안 적힌 고정비(임대료 · 관리비 · 월말 거래처 대금)가 있는지 짚고, 일할 반영 예상 이익률(월 고정비 ÷ 이번 달 일수 × 오늘까지 지난 일수)도 함께 알려 드려요.',
+      '<b>내일 입금 예정액 저장</b> — 매일 새벽 settings/expectedDeposits 에 { date(입금 예정일), total, channels:{ card, baemin, coupangeats, yogiyo, ddangyo, other }, updatedAt } 모양으로 남겨요. 앱 첫 화면 「내일 예정 입금액」이 이 값을 보여 줘요.',
+      '<b>꼭 지킬 것</b> — 화면 · 메일 · 사진에서 읽은 숫자만 써요(0원이거나 평소의 3배가 넘으면 먼저 여쭤봐요). 비밀번호 · 인증번호는 채팅으로 받지 않고, 로그인은 주인이 직접 해요. 주인이 적은 줄은 고치거나 지우지 않고, 결제 · 주문 · 송금은 하지 않아요.'];
+    return '<section class="panel pk-guide" id="pickleGuide" aria-label="피클이 읽을 안내"><h3>🤖 피클이 읽을 안내</h3>' +
+      '<p class="muted small" style="margin:4px 0 12px">피클은 이 페이지와 ai-agent.txt의 지침을 먼저 읽어 주세요. 사람이 보실 필요는 없어요.</p>' +
+      '<h4>① 이 가게 기본 정보</h4>' + info + '<h4>② 피클이 할 일</h4><ol class="pg-ol">' + todo.map((x) => '<li>' + x + '</li>').join('') + '</ol>' +
+      '<h4>③ 지침 전문</h4><a class="btn ghost block" href="ai-agent.txt" target="_blank" rel="noopener">🤖 피클이 읽을 안내 (AI 지침 전문) 열기</a></section>';
   }
   function pickleIn() {
     const ta = document.getElementById('pickleText'); const out = document.getElementById('pickleResult');
@@ -465,7 +393,8 @@
         '<ol class="steps-ol"><li>아래 버튼을 누르면 피클에게 보낼 글이 <b>복사</b>되고 <b>공유 창</b>이 열려요.</li><li>공유 창에서 <b>피클</b>을 눌러 주세요.</li><li>피클이 묻는 대로 답하시고, 로그인할 때만 직접 해 주세요.</li></ol>' +
         statusRow(pk, S().seen.pickleAt ? '피클에게 보냈어요. 내일 아침부터 들어와요' : '아직 연결하지 않았어요') +
         '<button class="btn pri block" data-act="pickle-share" style="margin-top:12px">' + ic('spark') + ' 복사하고 피클로 공유하기</button>' +
-        '<button class="btn ghost block" data-act="inlet-show" style="margin:10px 0 4px">보낼 글 먼저 읽어 보기</button></div>' +
+        '<p class="muted small" style="margin:12px 2px 6px">피클에게 가는 글은 이것뿐이에요</p><div class="prompt">' + esc(prompt()) + '</div>' +
+        '<p class="muted small" style="margin:8px 2px 4px">자세한 안내는 피클이 앱에 들어오면 스스로 읽어요.</p></div>' +
         '<div class="panel"><h3>' + ic('phone') + ' 카드 문자는 휴대폰에서 바로</h3>' +
         statusRow(sm, '아직 들어온 카드 문자가 없어요') +
         '<ol class="steps-ol" style="margin-top:12px"><li><b>안드로이드 문자 도우미</b>를 설치하시면 카드 승인 문자가 올 때마다 모아 두었다가, 가게콕핏을 열 때 지출로 바로 넣어요.</li>' +
@@ -498,5 +427,5 @@
   }
 
   GC.screens.ai = GC.screens.inlet; // 예전 "AI 비서" 화면은 연결 화면으로 합침
-  GC.auto = { sync, primeDemo, parse, ingest, ingestText, undo, batches, report, reportHtml, prompt, receiptPrompt, act, when, takeIncoming, isAuto, get byPickle() { return byPickle; }, HEAD, _A: A, _sharePrompt: sharePrompt };
+  GC.auto = { sync, primeDemo, parse, ingest, ingestText, undo, batches, report, reportHtml, prompt, receiptPrompt, guideHtml, act, when, takeIncoming, isAuto, get byPickle() { return byPickle; }, HEAD, _A: A, _sharePrompt: sharePrompt };
 })(window.GC);

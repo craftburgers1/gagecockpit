@@ -2459,47 +2459,8 @@ function toast(msg, bad) { toastEl.textContent = msg; toastEl.classList.toggle('
    🤖 AI 비서(피클) 자동입력 안내 — 별도 오버레이
    ========================================================= */
 const PICKLE_URL = 'https://craftburgers1.github.io/gagecockpit/?by=pickle', LEDGER_URL = 'https://craftburgers1.github.io/gagecockpit/', STAFF_URL2 = 'https://craftburgers1.github.io/craftburger/';
-const AI_SHORT = {
-  restaurant: `내 가게콕핏 PRO 가계부(${PICKLE_URL})에 들어가서 이 영수증이나 내가 연결한 쿠팡·네이버쇼핑·G마켓 주문내역을 보고 날짜·카테고리·금액별로 입력해 줘! 저장할 때 입력한 사람 칸은 피클로 골라 줘. 처음 로그인은 내가 피클 브라우저에서 직접 할게.`,
-  salon: `내 가게콕핏 PRO 가계부(${PICKLE_URL})에 들어가서 이 영수증이나 내가 연결한 쿠팡·네이버쇼핑·G마켓 재료·소모품 주문내역, 그리고 시술 매출 내역을 보고 날짜·카테고리·금액별로 입력해 줘! 저장할 때 입력한 사람 칸은 피클로 골라 줘. 처음 로그인은 내가 피클 브라우저에서 직접 할게.`,
-  home: `내 가게콕핏 PRO 가계부(${PICKLE_URL})에 들어가서 이 장보기·생활비 영수증이나 내가 연결한 쿠팡·네이버쇼핑·G마켓 주문내역을 보고 날짜·카테고리·금액별로 입력해 줘! 저장할 때 입력한 사람 칸은 피클로 골라 줘. 처음 로그인은 내가 피클 브라우저에서 직접 할게.`,
-  food: `내 가게콕핏 PRO 가계부(${PICKLE_URL})에 들어가서 이 영수증이나 내가 연결한 쿠팡·네이버쇼핑·G마켓 주문내역, 그리고 배민·쿠팡이츠·요기요·포스 매출 내역(수수료·배달비는 월말 정산서 기준)을 보고 날짜·카테고리·금액별로 입력해 줘! 저장할 때 입력한 사람 칸은 피클로 골라 줘. 처음 로그인은 내가 피클 브라우저에서 직접 할게.`
-};
-const AI_FULL = {
-  restaurant: `너는 내 매장 전담 비서야. 내 가게콕핏 PRO 가계부(${PICKLE_URL})와 근태관리(${STAFF_URL2})를 연결해 두고 아래 자동화를 맡아 줘.
-
-[진행 순서]
-1단계(먼저 설명): 지금 바로 연결부터 하지 말고, 먼저 위 두 앱 주소를 직접 열어 어떤 기능들이 있는지 살펴본 뒤 '이 앱들과 너를 연결하면 내 가게 운영이 구체적으로 어떻게 편해지는지' 쉽고 상세하게 먼저 브리핑해 줘.
-2단계(확인 후 연결): 내가 좋다고 하면 그때부터 가계부·근태앱·배달앱·쇼핑몰을 하나씩 차근차근 연결하자.
-
-[세팅할 자동화 루틴 4가지]
-1. 매일 새벽 3시: 포스·배달앱(배민·쿠팡이츠·요기요·땡겨요) 전날 매출만 가계부에 자동 기록 (수수료·배달비는 매일 넣으면 정산이 안 맞으니 매월 1일 월말 정산내역서 기준으로 한 번에 정리)
-2. 매일 자정: 배민·쿠팡이츠·네이버 긍정 리뷰(4~5점)에 매장 톤으로 답글 달고 보고(1~3점 부정 리뷰는 답글 달지 말고 즉시 나에게 알림)
-3. 지출 정리: 내가 보내는 영수증 사진이나 쿠팡·네이버쇼핑·G마켓 주문내역은 날짜·항목별로 가계부에 입력
-4. 예약 알림: 네이버 예약 메일이 오면 나에게 바로 알리고 캘린더에 등록해 줘.`,
-  salon: `너는 내 미용실 전담 비서야. 내 가게콕핏 PRO 가계부(${PICKLE_URL})와 근태관리(${STAFF_URL2})를 연결해 두고 아래 자동화를 맡아 줘.
-
-[진행 순서]
-1단계(먼저 설명): 지금 바로 연결부터 하지 말고, 먼저 위 두 앱 주소를 직접 열어 어떤 기능들이 있는지 살펴본 뒤 '이 앱들과 너를 연결하면 내 미용실 운영이 구체적으로 어떻게 편해지는지' 쉽고 상세하게 먼저 브리핑해 줘.
-2단계(확인 후 연결): 내가 좋다고 하면 그때부터 가계부·근태앱·예약·쇼핑몰을 하나씩 차근차근 연결하자.
-
-[세팅할 자동화 루틴 4가지]
-1. 매일 새벽 3시: 포스·네이버 예약 기준 전날 시술 매출만 가계부에 자동 기록 (카드 수수료는 매일 넣으면 정산이 안 맞으니 매월 1일 월말 정산내역 기준으로 한 번에 정리)
-2. 매일 자정: 네이버·카카오 긍정 리뷰(4~5점)에 매장 톤으로 답글 달고 보고(1~3점 부정 리뷰는 답글 달지 말고 즉시 나에게 알림)
-3. 재료 주문 정리: 내가 보내는 영수증 사진이나 쿠팡·네이버쇼핑·G마켓 재료·소모품 주문내역은 날짜·항목별로 가계부에 입력
-4. 시술 예약 알림: 네이버 예약 메일이 오면 나에게 바로 알리고 캘린더에 등록해 줘.`,
-  home: `너는 우리집 살림 전담 비서야. 내 가게콕핏 PRO 가계부(${PICKLE_URL})를 연결해 두고 아래 자동화를 맡아 줘.
-
-[진행 순서]
-1단계(먼저 설명): 지금 바로 연결부터 하지 말고, 먼저 위 가계부 주소를 직접 열어 어떤 기능들이 있는지 살펴본 뒤 '이 앱과 너를 연결하면 우리집 살림이 구체적으로 어떻게 편해지는지' 쉽고 상세하게 먼저 브리핑해 줘.
-2단계(확인 후 연결): 내가 좋다고 하면 그때부터 가계부·카드내역·쇼핑몰을 하나씩 차근차근 연결하자.
-
-[세팅할 자동화 루틴 4가지]
-1. 매월 1일: 관리비·공과금·통신비·보험료 같은 고정지출을 정리해 가계부에 기록하고, 빠진 항목이 있으면 나에게 알림
-2. 장보기 정리: 내가 보내는 장보기 영수증 사진이나 쿠팡·네이버쇼핑·G마켓 주문내역은 날짜·항목별로 가계부에 입력
-3. 카드내역 정리: 내가 보내는 카드 사용내역(문자·캡처)을 보고 생활비 항목별로 가계부에 입력
-4. 매주 일요일 밤: 이번 주 지출을 항목별로 정리해서 보고하고, 평소보다 많이 쓴 항목은 알려 줘.`
-};
+// v64.4: 피클에게 보내는 글은 2~3줄 짧은 글 하나(soloPickle.shortPrompt). 자세한 할 일은 피클이 앱 안 안내·ai-agent.txt에서 스스로 읽는다.
+const aiShortText = pocket => (window.soloPickle && soloPickle.shortPrompt) ? soloPickle.shortPrompt(undefined, pocket) : `가게콕핏(${LEDGER_URL}${pocket ? '?mode=pocket&by=pickle' : '?by=pickle'}) 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요!`;
 const AI_PROS = {
   restaurant: [['🧾', '영수증 사진만 보내면 자동 입력', '찍어서 보내기만 하면 날짜·카테고리·금액별로 정리해요.'], ['💰', '배달앱·포스 매출은 매일 자동 기록', '수수료·배달비는 월말 정산서 기준으로 한 번에 맞춰요.'], ['💬', '매일 자정 리뷰 답글 + 부정 리뷰 즉시 알림', '좋은 리뷰엔 답글, 아쉬운 리뷰는 바로 알려 줘요.'], ['📅', '예약·주문 메일 오면 알림 + 캘린더 등록', '놓치는 예약 없이 일정에 바로 넣어 줘요.']],
   salon: [['🧾', '영수증·재료 주문내역만 보내면 자동 입력', '염색약·소모품 주문도 날짜·카테고리·금액별로 정리해요.'], ['💰', '시술 매출은 매일 자동 기록', '카드 수수료는 월말 정산서 기준으로 한 번에 맞춰요.'], ['💬', '매일 자정 리뷰 답글 + 부정 리뷰 즉시 알림', '좋은 리뷰엔 답글, 아쉬운 리뷰는 바로 알려 줘요.'], ['📅', '시술 예약 메일 오면 알림 + 캘린더 등록', '놓치는 예약 없이 일정에 바로 넣어 줘요.']],
@@ -2517,10 +2478,9 @@ function pickleLinks() {
 // v42: 피클이 포스·배달앱을 스스로 물어보고 연결하는 프롬프트(soloPickle.js, 2D와 같은 파일). 가정용·가게콕핏·파일을 못 불렀을 때는 예전 문장 그대로.
 const aiSP = () => (window.soloPickle && MODE !== 'home') ? window.soloPickle : null;
 const aiSpOpt = full => ({ mode: MODE === 'salon' ? 'salon' : 'restaurant', full, ledgerUrl: PICKLE_URL, staffUrl: STAFF_URL2 });
-const aiFullText = () => aiSP() ? aiSP().prompt(aiSpOpt(true)) : AI_FULL[MODE];
-const aiStartText = () => aiSP() ? aiSP().prompt(aiSpOpt(false)) : (aiFood ? AI_SHORT.food : AI_SHORT[MODE]);
+const aiFullText = () => aiShortText(), aiStartText = () => aiShortText();
 function renderAi() {
-  const L = pickleLinks(), short = aiFood ? AI_SHORT.food : AI_SHORT[MODE], full = aiFullText(), SP = aiSP();
+  const L = pickleLinks(), short = aiShortText(), full = aiFullText(), SP = aiSP();
   aiBody.innerHTML = `
     <p class="ailead">피클(Pickle) AI 비서 앱에 영수증 사진이나 정산·주문 내역을 보내면, 이 가계부에 대신 입력하도록 연결하는 방법입니다.</p>
     <div class="aipros">${AI_PROS[MODE].map(([i, t, d]) => `<div><i>${i}</i><span><b>${t}</b>${d}</span></div>`).join('')}
@@ -2541,6 +2501,7 @@ function renderAi() {
       <p class="aired">복사 후 피클 앱 채팅창에 붙여넣으세요!</p>`}
       <label class="aitog"><input type="checkbox" id="aiFood" ${aiFood ? 'checked' : ''}><span>🍽️ 식당·카페예요</span></label>
       <div class="aipre" id="aiShort">${esc(short)}</div>
+      <p class="aitip">자세한 안내는 피클이 앱에 들어오면 스스로 읽어요.</p>
       <button class="aibtn copy" data-copy="short">📋 피클에게 보낼 말 복사</button></div>
     <div class="aistep full"><b>🧠 다른 AI(뮤즈·챗GPT·클로드·제미나이)에 붙여넣기</b>
       <p class="aitip">가게콕핏 지침 전문을 통째로 복사해요. 앱 주소를 열 수 없는 AI라도 이 글만 받으면 인사부터 로그인 유도·기입까지 진행해요.</p>
@@ -2585,12 +2546,12 @@ aiEl.addEventListener('click', async e => {
     else toast('복사하지 못했어요 — 잠시 뒤 다시 눌러 주세요', true);
     return;
   }
-  const t = b.dataset.copy === 'full' ? aiFullText() : b.dataset.copy === 'start' ? aiStartText() : (aiFood ? AI_SHORT.food : AI_SHORT[MODE]);
+  const t = b.dataset.copy === 'full' ? aiFullText() : aiShortText();
   const ok = await copyText(t), label = b.textContent;
   if (ok) { b.textContent = '✅ 복사 완료!'; b.classList.add('done'); setTimeout(() => { b.textContent = label; b.classList.remove('done'); }, 2000); }
   else toast('복사하지 못했어요 — 문구를 길게 눌러 직접 복사해 주세요', true);
 });
-aiEl.addEventListener('change', e => { if (e.target.id === 'aiFood') { aiFood = e.target.checked; document.getElementById('aiShort').textContent = aiFood ? AI_SHORT.food : AI_SHORT[MODE]; } });
+aiEl.addEventListener('change', e => { if (e.target.id === 'aiFood') { aiFood = e.target.checked; document.getElementById('aiShort').textContent = aiShortText(); } });
 ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchmove'].forEach(t => aiEl.addEventListener(t, e => e.stopPropagation(), { passive: true }));
 
 /* =========================================================
@@ -4768,7 +4729,7 @@ drawBoard = function () { if (!POCKET) return _drawBoard_pk();
   g.fillStyle = '#4a3b30'; g.fillText(`💼 알바비 ${jm.pay.toLocaleString('ko-KR')}원`, 18, 152);
   g.fillStyle = '#8f7a69'; g.font = `600 16px ${FONT}`; g.fillText(`남은 돈 ${won(mo.net)}`, 18, 190); g.fillText('탭하면 절약 팁이 나와요', 18, 216);
   boardTex.needsUpdate = true; };
-function pkAiPrompt() { return `내 가게콕핏 용돈기입장(${LEDGER_URL}?mode=pocket&by=pickle)에 들어온 돈·나간 돈을 대신 적어 줘. 처음 로그인은 내가 직접 할게.`; }
+function pkAiPrompt() { return aiShortText(true); }
 function pkSummary() { const mo = month(), jm = pkJobMonth(); return cards3(['들어온 돈', mo.s], ['나간 돈', mo.exp], ['받을 알바비', jm.pay]); }
 function renderPkAi() { const L = pickleLinks();
   smTitle.textContent = '🤖 AI 비서 · 용돈 도우미';
@@ -5130,7 +5091,7 @@ if (window.soloI18n) { const I = window.soloI18n;
    벽걸이 달력 = 2D 풀화면 달력(연·월·‹›·월 합계·오늘 링·주 수 맞춤 + ▾다른 기능 서랍) · 날짜 창 = 2D 날짜 창(+ 3D 의 두 번 눌러 삭제 · 이 날짜에 입력)
    스티커 = 2D 피커(무료 8팩 + 프리미엄 4팩 + 떼기 + ✦스티커 샵) · 테마·글꼴·꾸미기 = 2D 와 같은 키(soloGagebuTheme · soloGagebuFont)
    저장 위치는 그대로: 날짜 스티커 soloGagebuStickers:* + settings/stickers{map} · 항목 스티커 = 장부 문서 sticker 칸 merge(붙인 적 없는 문서는 손대지 않음) · 체험은 저장 안 함 ==== */
-const APP_VERSION = 'v64.3'; // 2d.html window.APP_VERSION · sw.js VERSION 과 같은 값
+const APP_VERSION = 'v64.4'; // 2d.html window.APP_VERSION · sw.js VERSION 과 같은 값
 const STK_ITEM = {}; // 항목 스티커: 방금 붙인 값(서버 확정 전·체험 모드)을 화면에 먼저
 { const _allEntries_v60 = allEntries;
   allEntries = function () { const E = _allEntries_v60.apply(this, arguments), raw = isLive() ? new Map(REAL.docs.map(d => [String(d.id), d])) : null;

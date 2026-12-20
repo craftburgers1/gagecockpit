@@ -239,7 +239,7 @@
 </head>
 <body>
 <!-- v57: 콕냥(고글 쓴 고양이 파일럿) — index.html 의 콕냥을 그대로 복사. <svg class="v57kok"><use href="#kok"/></svg> 로 재사용 -->
-<script>window.APP_VERSION = 'v64.3'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
+<script>window.APP_VERSION = 'v64.4'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
 <div id="v48Splash" aria-hidden="true"><img src="icons/icon-192.png" alt="" width="104" height="104"><svg class="v57kok" viewBox="0 0 120 112"><use href="#kok"/></svg><b>가게콕핏</b><p class="v59sub solo-sub" data-i18n-skip>스마트 가계부</p><span>오늘의 돈, 한눈에</span><small data-i18n-skip></small></div><script>document.querySelector('#v48Splash small').textContent = window.APP_VERSION;</script>
 <!-- v62.14: 소개의 「무료로 가게콕핏 시작하기」(?intro=1)로 들어오면 여는 화면 다음에 「피클 AI 설치하셨나요?」를 띄운다. 고를 때까지 안 사라짐 -->
 <style>
@@ -1583,9 +1583,6 @@
         const PICKLE_INVITE_URL = 'https://pickle.com'; // v6: 피클 초대 링크. 빈 문자열('')이면 1단계 버튼 대신 안내 문구가 나옵니다.
         const PICKLE_STORE_URL_ANDROID = 'https://play.google.com/store/apps/details?id=com.pickle.client'; // v9: 안드로이드(Play 스토어)
         const PICKLE_STORE_URL_IOS = 'https://apps.apple.com/kr/app/id6795790129'; // v9: 아이폰·아이패드(App Store). PC·기타는 PICKLE_INVITE_URL
-        const PICKLE_MESSAGE = '내 가게콕핏 PRO 가계부(https://craftburgers1.github.io/gagecockpit/?by=pickle)에 들어가서 이 영수증이나 내가 연결한 쿠팡·네이버쇼핑·G마켓 주문내역을 보고 날짜·카테고리·금액별로 입력해 줘! 저장할 때 입력한 사람 칸은 피클로 골라 줘. 처음 로그인은 내가 피클 브라우저에서 직접 할게.'; // v6: 2단계 복사 문장
-        const PICKLE_MESSAGE_RESTAURANT = '내 가게콕핏 PRO 가계부(https://craftburgers1.github.io/gagecockpit/?by=pickle)에 들어가서 이 영수증이나 내가 연결한 쿠팡·네이버쇼핑·G마켓 주문내역, 그리고 배민·쿠팡이츠·요기요·포스 매출 내역(수수료·배달비는 월말 정산서 기준)을 보고 날짜·카테고리·금액별로 입력해 줘! 저장할 때 입력한 사람 칸은 피클로 골라 줘. 처음 로그인은 내가 피클 브라우저에서 직접 할게.'; // v8: 식당·카페 토글 체크 시 문장
-        const PICKLE_FULL_ROUTINE_PROMPT = '너는 내 매장 전담 비서야. 내 가게콕핏 PRO 가계부(https://craftburgers1.github.io/gagecockpit/?by=pickle)와 근태관리(https://craftburgers1.github.io/craftburger/)를 연결해 두고 아래 자동화를 맡아 줘.\n\n[진행 순서]\n1단계(먼저 설명): 지금 바로 연결부터 하지 말고, 먼저 위 두 앱 주소를 직접 열어 어떤 기능들이 있는지 살펴본 뒤 \'이 앱들과 너를 연결하면 내 가게 운영이 구체적으로 어떻게 편해지는지\' 쉽고 상세하게 먼저 브리핑해 줘.\n2단계(확인 후 연결): 내가 좋다고 하면 그때부터 가계부·근태앱·배달앱·쇼핑몰을 하나씩 차근차근 연결하자.\n\n[세팅할 자동화 루틴 4가지]\n1. 매일 새벽 3시: 포스·배달앱(배민·쿠팡이츠·요기요·땡겨요) 전날 매출만 가계부에 자동 기록 (수수료·배달비는 매일 넣으면 정산이 안 맞으니 매월 1일 월말 정산내역서 기준으로 한 번에 정리)\n2. 매일 자정: 배민·쿠팡이츠·네이버 긍정 리뷰(4~5점)에 매장 톤으로 답글 달고 보고(1~3점 부정 리뷰는 답글 달지 말고 즉시 나에게 알림)\n3. 지출 정리: 내가 보내는 영수증 사진이나 쿠팡·네이버쇼핑·G마켓 주문내역은 날짜·항목별로 가계부에 입력\n4. 예약 알림: 네이버 예약 메일이 오면 나에게 바로 알리고 캘린더에 등록해 줘.'; // v12: 자영업자 풀세팅 루틴 프롬프트(선 브리핑 → 확인 후 연결)
         let currentUser = null;
         let storeConfig = null;
         let dbData = [];
@@ -2706,10 +2703,8 @@
 
         /* ----- v8: 🍽️ 식당·카페 토글 ----- */
         // 미리보기와 복사가 함께 쓰는 '지금 문장' 고르기
-        function getCurrentPickleMessage() {
-            const t = document.getElementById('pickleRestaurantToggle');
-            return (t && t.checked) ? PICKLE_MESSAGE_RESTAURANT : PICKLE_MESSAGE;
-        }
+        // v64.4: 피클에게 보내는 글은 업종과 상관없이 2~3줄 짧은 글 하나(자세한 할 일은 피클이 앱 안에서 스스로 읽음)
+        function getCurrentPickleMessage() { return getPickleShortPrompt(); }
 
         function updatePicklePreview() {
             const p = document.getElementById('pickleMessagePreview');
@@ -2733,8 +2728,8 @@
             return k ? 'restaurant' : 'store';
         }
         function v42PickleOn() { return !!window.soloPickle && v42PickleMode() !== 'home'; }
-        function getPickleFullPrompt() { return v42PickleOn() ? soloPickle.prompt({ mode: v42PickleMode(), full: true }) : PICKLE_FULL_ROUTINE_PROMPT; }
-        function getPickleStartPrompt() { return v42PickleOn() ? soloPickle.prompt({ mode: v42PickleMode(), full: false }) : getCurrentPickleMessage(); }
+        function getPickleFullPrompt() { return getPickleShortPrompt(); } // v64.4: 긴 지시문 복사 → 짧은 글(지침 전문은 앱 안·ai-agent.txt)
+        function getPickleStartPrompt() { return getPickleShortPrompt(); }
         function renderPickleSetup() {
             const on = v42PickleOn();
             ['pickleDetailWrap', 'pickleSetupStep', 'pickleStartStep', 'pickleQuickLead', 'pickleLastStepLead', 'pickleFullIncomingLine'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !on); });
@@ -2747,8 +2742,9 @@
         }
         // v45: 한 줄 프롬프트 = 모든 피클 복사 버튼의 기본값. 문장은 soloPickle.js(shortPrompt) 한 곳에서 관리한다.
         function getPickleShortPrompt() {
-            if (window.soloPickle && soloPickle.shortPrompt) return soloPickle.shortPrompt();
-            return "https://craftburgers1.github.io/gagecockpit/app.html 앱에 들어가서 'AI 에이전트가 해야 할 일'(#ai-agent-instructions)을 읽어보고 그대로 진행해 줘."; // soloPickle.js 를 못 불렀을 때만
+            const pocket = v24IsPocket();
+            if (window.soloPickle && soloPickle.shortPrompt) return soloPickle.shortPrompt(undefined, pocket);
+            return '가게콕핏(https://craftburgers1.github.io/gagecockpit/' + (pocket ? '?mode=pocket&by=pickle' : '?by=pickle') + ') 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요!'; // soloPickle.js 를 못 불렀을 때만
         }
         let pickleShortTimer = null;
         async function copyPickleShort() {

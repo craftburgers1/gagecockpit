@@ -22,7 +22,7 @@
       (cloud ? '<button class="btn pri block" data-act="login">구글 계정으로 시작하기</button>' : '<button class="btn pri block" data-act="setup">내 가게로 시작하기</button>') +
       '<button class="btn ghost block" data-act="demo">견본 가게로 먼저 둘러보기</button></div>' +
       (cloud && GC.cloud.err ? '<p class="err">' + esc(GC.cloud.err) + '</p>' : '') +
-      '<p class="fine fade" style="--d:1.6s">' + (cloud ? '지금 가게콕핏을 쓰시던 구글 계정이면<br>적어 두신 장부가 그대로 이어져요.' : '로그인 없이 쓰면 적으신 내용은<br>이 기기 안에만 남아요.') + '</p></section>';
+      '<p class="fine fade" style="--d:1.6s">' + (cloud ? '지금 가게콕핏을 쓰시던 구글 계정이면<br>적어 두신 장부가 그대로 이어져요.' : '로그인 없이 쓰면 적으신 내용은<br>이 기기 안에만 남아요.') + '</p></section>' + (GC.auto && GC.auto.byPickle ? GC.auto.guideHtml() : ''); // v64.4 피클이 로그인 전에도 할 일을 읽게
     }
   };
 

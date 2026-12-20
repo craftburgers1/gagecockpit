@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://craftburgers1.github.io/gagecockpit/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.4 — 피클 공유 글 2~3줄로 짧게 · 상세 할 일은 앱 안 「피클이 읽을 안내」(?by=pickle) + ai-agent.txt 링크 · 셸 파일 목록 변화 없음
 // v64.3 — 피클 지침 v60: POS 대시보드 우선 · 막히면 단계별 대안 · 여신금융협회 사이트 제외(영업일 주기 추정) · 주문 메일 자동 등록 · 완전 중복 자동 정리 · 추정치 표시 · 일할 이익률 · expectedDeposits 문서 모양 · 셸 파일 목록 변화 없음
 // v64.2 — 홈 「내일 예정 입금액」(피클 저장값 · 없으면 장부 매출로 영업일 역산, 추정치 표시) · 이익률 맥락 안내 + 고정비·예정 지출 넣기 · 고정비 일할 반영 예상 이익률 · 9,900원 평생 이용권 고지 · 약관 제12조(2026-12-20) · 셸 파일: js/deposit.js 추가
 // v64.1 — 용돈기입장 견본(?mode=pocket) · 새로고침 때 클라우드 읽기 실패를 '장부 없음'으로 오인하지 않게(재시도 · 다시 시도 안내) · Play 안내 문구 · 셸 파일 목록 변화 없음
@@ -14,7 +15,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.3';
+const VERSION = 'v64.4';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',

@@ -346,12 +346,60 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await p.addScriptTag({ url: BASE + 'soloPickle.js' });
       const pr = await p.evaluate(() => { // tools.js aiPrompt(): 화면은 연결 화면으로 합쳐져(auto.js) 「ai-copy」 동작으로만 닿음 → 복사 내용을 가로채 본다
         let ai = ''; const keep = GC.ui.copy; GC.ui.copy = (t) => { ai = t; }; const bt = document.createElement('button'); bt.dataset.act = 'ai-copy'; document.querySelector('main').appendChild(bt); bt.click(); bt.remove(); GC.ui.copy = keep;
-        return { auto: GC.auto.prompt(), pk: soloPickle.prompt({ full: true }), pks: soloPickle.prompt({ full: true, mode: 'salon' }), fee: soloPickle.feeLine({ rev: soloPickle.REV.find((r) => !r.credit).k }), ai }; });
+        return { auto: (() => { const d = document.createElement('div'); d.innerHTML = GC.auto.guideHtml(); return d.textContent; })(), short: GC.auto.prompt(), pk: soloPickle.prompt({ full: true }), pks: soloPickle.prompt({ full: true, mode: 'salon' }), fee: soloPickle.feeLine({ rev: soloPickle.REV.find((r) => !r.credit).k }), ai }; });
       const has = (t, xs) => xs.filter((x) => !t.includes(x));
-      const m1 = has(pr.auto, ['웹 대시보드', '① 배달앱 개별 연결', '④ 마감표 · 영수증 사진 1장 공유', '취소 메일', '중복 건은 묻지 말고 1건만', '"추정치"', '일할 반영 예상 이익률']);
+      const m1 = has(pr.auto, ['웹 대시보드', '① 배달앱 개별 연결', '④ 마감표 · 영수증 사진 1장 공유', '취소 메일', '1건만 남겨요', '"추정치"', '일할 반영 예상 이익률']); // v64.4: 긴 지침은 공유 글이 아니라 앱 안 「피클이 읽을 안내」에
       const m2 = has(pr.pk, ['사장님용 웹 대시보드가 있는지 먼저', '① 배달앱 개별 연결', '④ 마감표·영수증 사진 1장 공유', '"추정치"', '취소 메일', '1건만 남기고', '일할 반영 예상 이익률', '6. 매일 자정', '7. 예약 알림']);
-      const m3 = has(pr.ai, ['웹 대시보드', '"추정치"']);
+      const m3 = pr.ai === pr.short ? [] : ['AI 비서 복사 글 ≠ 짧은 글'];
       ok('앱이 주는 지침 전부 반영: 「피클에게 보낼 글」 · soloPickle 프롬프트(번호 이어짐) · AI 비서 화면 · 수수료율 안내', !m1.length && !m2.length && !m3.length && /5\. 매일 자정/.test(pr.pks) && /포스·카드사 앱·가맹점 계약서/.test(pr.fee), { m1, m2, m3, fee: pr.fee });
+      await c.close();
+    }
+    // ── 18) v64.4 피클에게 가는 글은 2~3줄 · 자세한 할 일은 앱 안 「피클이 읽을 안내」 + ai-agent.txt ──
+    {
+      const LONG = ['전담 비서', '[형식]', '짐작하지 마', '항목 이름', '비밀번호', '웹 대시보드', '여신금융협회', '#ai-agent-instructions'];
+      const RC = '같이 보낸 영수증 사진을 읽어서 장부에 적어 주세요.';
+      const shortOk = (t) => typeof t === 'string' && t.length < 300 && /https:\/\/craftburgers1\.github\.io\/gagecockpit\/\?(mode=pocket&)?by=pickle/.test(t) && t.includes('앱 안에 있는 피클 안내') && !LONG.some((x) => t.includes(x));
+      ({ c, p } = await demoPage());
+      await p.addScriptTag({ url: BASE + 'soloPickle.js' });
+      const sp = await p.evaluate(async () => {
+        let shared = null, clip = null;
+        Object.defineProperty(navigator, 'share', { configurable: true, value: (d) => { shared = d; return Promise.resolve(); } });
+        try { navigator.clipboard.writeText = (t) => { clip = t; return Promise.resolve(); }; } catch (e) { /* 없음 */ }
+        const bt = document.createElement('button'); bt.dataset.act = 'pickle-share'; document.querySelector('main').appendChild(bt); bt.click(); bt.remove();
+        await new Promise((r) => setTimeout(r, 400));
+        return { pr: GC.auto.prompt(), rc: GC.auto.receiptPrompt(2), share: shared && shared.text, clip, sk: soloPickle.shortPrompt(), skp: soloPickle.shortPrompt(undefined, true), rs: soloPickle.receiptShort() };
+      });
+      const bad = Object.entries(sp).filter(([k, v]) => k !== 'clip' && !shortOk(v)).map(([k, v]) => k + ':' + v);
+      ok('공유 글 짧음(300자 미만 · 링크 · 「앱 안에 있는 피클 안내」 · 긴 지침 문장 없음): prompt · receiptPrompt · sharePrompt · soloPickle.shortPrompt(가게·용돈) · receiptShort', !bad.length && sp.share === sp.pr, bad);
+      ok('영수증 공유는 한 줄만 덧붙임 · 앱과 2D·3D 문장이 같음', sp.rc === sp.pr + '\n' + RC && sp.rs === sp.sk + '\n' + RC && sp.pr === sp.sk && sp.pr.split('\n').length === 1, sp);
+      await p.evaluate(() => GC.ui.go('inlet')); await sleep(400);
+      const il = await p.evaluate(() => ({ t: document.querySelector('main').textContent, pre: (document.querySelector('main .prompt') || {}).textContent || '', show: !!document.querySelector('main [data-act="inlet-show"]') }));
+      await p.evaluate(() => GC.auto.act('inlet-show')); await sleep(400);
+      const shTxt = await p.evaluate(() => (document.querySelector('.sh-wrap:not(.closing)') || {}).textContent || '');
+      ok('자동 연결 화면 · 「피클에게 보낼 글」 시트 = 짧은 글 + 「자세한 안내는 피클이 앱에 들어오면 스스로 읽어요」', il.pre === sp.pr && il.t.includes('자세한 안내는 피클이 앱에 들어오면 스스로 읽어요') && shTxt.includes(sp.pr) && shTxt.includes('자세한 안내는 피클이 앱에 들어오면 스스로 읽어요'), { pre: il.pre, sh: shTxt.slice(0, 200) });
+      await c.close();
+      // 2D · 3D 복사 경로(파일): 긴 지시문 상수가 없고 모든 복사가 짧은 글 하나로
+      const D2 = fs.readFileSync(path.join(ROOT, '2d.html'), 'utf8'), D3 = fs.readFileSync(path.join(ROOT, '3d.html'), 'utf8');
+      ok('2D·3D 피클 복사/공유 경로 = 짧은 글(soloPickle.shortPrompt) · 긴 지시문 상수 없음', !/PICKLE_FULL_ROUTINE_PROMPT|PICKLE_MESSAGE|AI_FULL|AI_SHORT/.test(D2 + D3) &&
+        /function getCurrentPickleMessage\(\) \{ return getPickleShortPrompt\(\); \}/.test(D2) && /function getPickleFullPrompt\(\) \{ return getPickleShortPrompt\(\); \}/.test(D2) && /function getPickleStartPrompt\(\) \{ return getPickleShortPrompt\(\); \}/.test(D2) &&
+        /const aiFullText = \(\) => aiShortText\(\), aiStartText = \(\) => aiShortText\(\);/.test(D3) && /function pkAiPrompt\(\) \{ return aiShortText\(true\); \}/.test(D3) && !/soloPickle\.prompt\(/.test(D2 + D3));
+      // ?by=pickle 화면: 피클 입력 창 + 지침 링크 + 「피클이 읽을 안내」
+      ({ c, p } = await demoPage('&by=pickle'));
+      const pg = await p.evaluate(() => { const g = document.getElementById('pickleGuide');
+        return { inbox: !!document.getElementById('pickleInbox'), g: !!g, links: document.querySelectorAll('a[href="ai-agent.txt"]').length, t: document.querySelector('main').textContent, gt: g ? g.textContent : '' }; });
+      const KNOW = ['웹 대시보드', '토스플레이스는 정산 메뉴에 결제수단 · 입금처만 있고 입금 예정 메뉴는 없어요', '① 배달앱 개별 연결', '② 이메일 정산서 · 주문 메일', '③ 안드로이드 문자 · 알림 도우미', '④ 마감표 · 영수증 사진 1장 공유',
+        '여신금융협회 사이트는 쓰지 않아요', '카드 매출 + 영업일 주기', '취소 메일이 오지 않는 한 묻지 않고 적어요', '완전히 같은 중복은 묻지 않고 1건만 남겨요', '"추정치"', '일할 반영 예상 이익률', 'settings/expectedDeposits'];
+      const km = KNOW.filter((x) => !pg.gt.includes(x));
+      ok('?by=pickle 화면: 피클 입력 창 · 「🤖 피클이 읽을 안내 (AI 지침 전문)」 ai-agent.txt 링크 · 「피클은 이 페이지와 ai-agent.txt의 지침을 먼저 읽어 주세요」', pg.inbox && pg.g && pg.links >= 2 && pg.t.includes('🤖 피클이 읽을 안내 (AI 지침 전문)') && pg.t.includes('피클은 이 페이지와 ai-agent.txt의 지침을 먼저 읽어 주세요'), { inbox: pg.inbox, g: pg.g, links: pg.links });
+      ok('피클이 읽을 안내: ① 기본 정보(견본은 「로그인 후 보여요」) ② 할 일 — POS 우선 · 단계별 대안 · 여신협회 제외/영업일 주기 · 주문 메일 · 중복 · 추정치 · 일할 이익률 · expectedDeposits ③ 지침 전문', !km.length && pg.gt.includes('로그인 후 보여요') && pg.gt.includes('③ 지침 전문'), km);
+      for (const m of ['light', 'dark']) { await look(p, m, 'normal'); await p.evaluate(() => document.getElementById('pickleGuide').scrollIntoView()); await sleep(250); const o = await over(p); await shot(p, '18-pickle-guide-' + m); ok('?by=pickle 안내 360px 넘침 0 (' + m + ')', o <= 0, o); }
+      await c.close();
+      // 로그인 전 시작 화면(?by=pickle)에도 안내가 보임
+      c = await ctx(); p = await c.newPage(); watch(p, 'v64-welcome');
+      await p.goto(BASE + 'app.html?start=1&by=pickle', { waitUntil: 'domcontentloaded' }); await p.waitForSelector('.splash', { timeout: 8000 }); await sleep(600);
+      const wl = await p.evaluate(() => ({ g: (document.getElementById('pickleGuide') || {}).textContent || '', link: !!document.querySelector('#pickleGuide a[href="ai-agent.txt"]') }));
+      await shot(p, '18b-pickle-welcome');
+      ok('로그인 전 시작 화면(?by=pickle)에도 「피클이 읽을 안내」 · 「로그인 후 보여요」 · 지침 링크', wl.g.includes('로그인 후 보여요') && wl.link && wl.g.includes('피클은 이 페이지와 ai-agent.txt의 지침을 먼저 읽어 주세요'), wl.g.slice(0, 120));
       await c.close();
     }
 //__MORE__
