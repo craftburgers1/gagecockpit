@@ -42,7 +42,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const demoPage = async (q = '') => {
     const c = await ctx(); const p = await c.newPage(); watch(p, 'v64' + q);
     await p.goto(BASE + 'app.html?start=1' + q, { waitUntil: 'domcontentloaded' });
-    await p.waitForSelector('.splash [data-act="demo"]', { timeout: 8000 }); await p.click('[data-act="demo"]');
+    await p.waitForSelector('.splash [data-act="demo"]', { timeout: 8000 }); await p.$eval('.splash [data-act="demo"]', (x) => x.click()); // ?testgate=1 차단 화면이 위에 떠 있어도
     await p.waitForSelector('h1.hello', { timeout: 5000 }); await sleep(1200); return { c, p };
   };
   const look = (p, mode, font) => p.evaluate(([m, f]) => { document.documentElement.dataset.theme = m; document.documentElement.dataset.font = f; }, [mode, font]);
@@ -263,6 +263,72 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('읽기가 계속 실패 → 올리기 확인 없이 「장부를 불러오지 못했어요 · 다시 시도」, 이 기기 장부 그대로(계정에 올리지도 않음) · 다시 시도로 회복', /불러오지 못했어요/.test(cl.fail.msg) && !cl.fail.upload && cl.fail.retryBtn === '다시 시도' && cl.fail.keptLocal && cl.fail.ms >= 1500 && cl.fail.pushedAfterFail === 0 && cl.after === 'home', cl);
     ok('config 문서가 정말 없을 때만 「empty」(올리기 확인 경로)', cl.empty === 'empty', cl);
     await c.close();
+    // ── 14) v64.2 내일 예정 입금액 ──
+    ({ c, p } = await demoPage());
+    const dp = await p.evaluate(() => { const D = GC.deposit; const L = (d, cat, a) => ({ type: 'sales', date: d, category: cat, amount: a });
+      const led = [L('2026-12-16', '배민 매출', 300000), L('2026-12-17', '배민 매출', 999), L('2026-12-17', '홀 매출', 500000), L('2026-12-18', '홀 매출', 7), L('2026-12-15', '쿠팡이츠 매출', 200000),
+        L('2026-12-14', '요기요 매출', 50000), L('2026-12-16', '땡겨요 매출', 88888), L('2026-12-17', '포장 매출', 20000)];
+      const a = D.auto('2026-12-20', led); // 12/21(월) 입금: 카드 12/17(+2) · 배민 12/16(+3) · 쿠팡이츠 12/15(+4) · 요기요 12/14(+5), 주말 건너뜀
+      const off = D.auto('2026-12-24', led); // 12/25 성탄절
+      return { a, off, hol: D.addBiz('2026-12-23', 2), sat: D.addBiz('2026-12-19', 1),
+        doc: D.fromDoc({ date: '2026-12-21', total: 0, channels: { hall: 100, toss: 10, coupang: 50, baemin: 5, ddangyo: 7 } }, '2026-12-20'), stale: D.fromDoc({ date: '2026-12-20', total: 9, channels: {} }, '2026-12-20'),
+        ch: ['홀 매출', '포장 매출', '키오스크', '배민 매출', '쿠팡이츠 매출', '요기요 매출', '땡겨요 매출', '일일 총매출'].map(D.chanOf) }; });
+    ok('영업일 역산: 12/21(월) 입금 = 카드 12/17(+2) · 배민 12/16(+3) · 쿠팡이츠 12/15(+4) · 요기요 12/14(+5), 땡겨요 제외 · 주말·공휴일 건너뜀',
+      dp.a.ch.card === 520000 && dp.a.ch.baemin === 300000 && dp.a.ch.coupangeats === 200000 && dp.a.ch.yogiyo === 50000 && !dp.a.ch.ddangyo && dp.a.total === 1070000 && dp.hol === '2026-12-28' && dp.sat === '2026-12-21', dp);
+    ok('내일이 공휴일(12/25)이면 입금 예정 없음', dp.off.off && dp.off.total === 0, dp.off);
+    ok('피클 값: date 가 내일일 때만 · 채널 별칭(hall·toss→카드, coupang→쿠팡이츠) · 날짜 다르면 버림 · 채널 분류', dp.doc && dp.doc.ch.card === 110 && dp.doc.ch.coupangeats === 50 && dp.doc.ch.baemin === 5 && dp.doc.ch.ddangyo === 7 && dp.doc.total === 172 && dp.stale === null &&
+      dp.ch.join(',') === 'card,card,card,baemin,coupangeats,yogiyo,,', dp);
+    const hd = await p.evaluate(() => { const t = GC.u.today(); const r = GC.deposit.auto(t, GC.store.actual(GC.store.S.ledger)); const el = document.querySelector('.brief .dep');
+      return { el: !!el, src: el && el.dataset.dep, v: el && el.querySelector('.dep-v').textContent, n: el && el.querySelector('.dep-n').textContent, s: el && el.querySelector('.dep-s').textContent, want: r.off ? '내일은 휴무일이라 입금 예정이 없어요' : '총 ' + GC.u.won(r.total), afterSum: !!document.querySelector('.home-n ~ .dep, .home-n ~ * .dep') || !!(el && document.querySelector('.home-n').compareDocumentPosition(el) & 4) }; });
+    ok('홈: 현황 요약 아래 「내일 예정 입금액」(견본 = 자동 계산) + 추정치 문구 + 출처', hd.el && hd.src === 'auto' && hd.v.startsWith(hd.want) && hd.n === '※ 실제 정산·공휴일 등에 따라 달라질 수 있는 추정치입니다' && hd.s === '장부 매출 기준 자동 계산' && hd.afterSum, hd);
+    const dd = await p.evaluate(() => { const tom = GC.u.addDays(GC.u.today(), 1); const out = {};
+      GC.deposit._doc = { date: tom, total: 1234000, channels: { card: 1000000, baemin: 234000 } }; GC.ui.home(); out.demo = document.querySelector('.dep').dataset.dep; // 견본은 피클 값 안 씀
+      GC.store.S.demo = false; GC.ui.home(); const el = document.querySelector('.dep'); out.src = el.dataset.dep; out.v = el.querySelector('.dep-v').textContent; out.s = el.querySelector('.dep-s').textContent;
+      GC.deposit._doc = { date: GC.u.today(), total: 5, channels: {} }; GC.ui.home(); out.stale = document.querySelector('.dep').dataset.dep;
+      GC.deposit._doc = null; GC.store.S.demo = true; GC.ui.home(); return out; });
+    ok('피클 값(내일 날짜)이 있으면 그 값: 「총 1,234,000원 (카드 1,000,000원 + 배민 234,000원)」 · 피클이 저장한 값 · 날짜 다르면 자동 계산 · 견본은 자동 계산', dd.demo === 'auto' && dd.src === 'doc' && dd.v === '총 1,234,000원 (카드 1,000,000원 + 배민 234,000원)' && dd.s === '피클이 저장한 값' && dd.stale === 'auto', dd);
+    // ── 15) v64.2 이익률 맥락 안내 · 일할 반영 예상 이익률 ──
+    const mc = await p.evaluate(() => { const st = GC.store, u = GC.u, t = u.today(), k = u.ym(t); const s = st.month(k); const [y, mo] = k.split('-').map(Number);
+      const planned = st.S.ledger.filter((e) => e.date > t && e.date.slice(0, 7) === k && e.type !== 'sales' && e.scope !== 'personal' && st.isFixedRow(e)).reduce((a, e) => a + e.amount, 0);
+      const mf = s.fixed + planned; const pro = Math.round(mf / u.daysIn(y, mo) * +t.slice(8)); const dm = Math.round((s.sales - s.variable - pro) / s.sales * 1000) / 10;
+      const w = document.querySelector('.brief .mctx-w');
+      return { due: st.fixedDue(k).length, mf, dm, d: w && w.querySelector('.mctx-d b').textContent, ds: w && w.querySelector('.mctx-s').textContent, msg: w && (w.querySelector('.mctx') || {}).textContent, btn: w && !!w.querySelector('[data-act="fixed-in"]'),
+        want: '현재까지 입력된 기준 이익률은 ' + s.margin + '%예요. 아직 이번 달 가게 임대료·관리비나 월말 거래처 대금이 반영 전이라 실제 이익률은 낮아질 수 있어요.' }; });
+    ok('홈: 일할 반영 예상 이익률 = (매출 − 변동비 − 월 고정비÷일수×오늘) ÷ 매출 · 추정치 문구', mc.mf > 0 && mc.d === mc.dm + '%' && mc.ds === '※ 고정비를 이번 달 일수로 나눠 오늘까지 일할 환산한 추정치예요', mc);
+    ok('홈: 안 적은 지난달 고정비가 있으면 이익률 맥락 안내(문구 그대로) + [고정비·예정 지출 넣기]', mc.due > 0 && mc.msg === mc.want && mc.btn, mc);
+    await p.click('.brief [data-act="fixed-in"]'); await sleep(500);
+    const fx = await p.evaluate(() => [...document.querySelectorAll('.sh-wrap:not(.closing) .fx-in .choice b')].map((b) => b.textContent));
+    await p.click('.fx-in [data-act="fixed-all"]'); await sleep(700);
+    const fx2 = await p.evaluate(() => ({ sheet: !!document.querySelector('.sh-wrap:not(.closing) .fx-in'), ask: GC.ui.current().name, txt: document.body.innerText.includes('고정비') }));
+    ok('[고정비·예정 지출 넣기] → 「지난달 고정비 불러오기」·「고정비·예정 지출 직접 넣기」 · 불러오기 = 기존 고정비 흐름', fx.join('|') === '지난달 고정비 불러오기|고정비·예정 지출 직접 넣기' && !fx2.sheet && fx2.txt, { fx, fx2 });
+    await p.evaluate(() => { while (GC.ui.closeSheet()) {} GC.ui.home(); }); await sleep(300);
+    await p.evaluate(() => GC.ui.go('brief', { per: GC.u.ym(GC.u.today()), i: 0 })); await sleep(300);
+    const bc = await p.evaluate(async () => { for (let i = 0; i < 9 && !document.querySelector('.card-s .figure'); i++) { const n = document.querySelector('[data-act="story"][data-d="1"]'); if (!n) break; n.click(); await new Promise((r) => setTimeout(r, 250)); }
+      const w = document.querySelector('.card-s .mctx-w'); return { fig: !!document.querySelector('.card-s .figure'), d: w && !!w.querySelector('.mctx-d'), msg: w && !!w.querySelector('.mctx'), btn: w && !!w.querySelector('[data-act="fixed-in"]') }; });
+    ok('현황 이야기 「남은 돈」 카드: 이익률 아래 일할 반영 예상 이익률 + 맥락 안내 + 버튼', bc.fig && bc.d && bc.msg && bc.btn, bc);
+    const ov2 = [];
+    for (const [m, f] of [['light', 'm'], ['dark', 'm'], ['light', 'xl'], ['dark', 'xl']]) { await look(p, m, f); for (const s of ['brief', 'home']) { await p.evaluate((n) => (n === 'home' ? GC.ui.home() : GC.ui.refresh()), s); await sleep(300); const o = await over(p); if (o > 0) ov2.push(s + m + f + o); } await shot(p, 'v64-15-home-' + m + f); }
+    const darkInk = await p.evaluate(() => getComputedStyle(document.querySelector('.dep-v')).color);
+    ok('입금액 · 이익률 안내: 360px 넘침 0 (밝게/어둡게 × 보통/아주 크게) · 어둡게에서 밝은 글씨', ov2.length === 0 && /rgb\((2[0-9]{2}|1[89][0-9])/.test(darkInk), { ov2, darkInk });
+    await look(p, 'light', 'm');
+    await c.close();
+    // ── 16) v64.2 9,900원 평생 이용권 고지 (내 계급 · kivCard · gate, 결제 버튼 위) · 약관 ──
+    ({ c, p } = await demoPage('&testgate=1'));
+    const TERMS = '9,900원 평생 이용권은 가게콕핏 앱(장부·분석·엑셀·문자 도우미·영수증함 등) 평생 이용권이며, 배달앱·포스 등 외부 사이트 자동 연동은 각 플랫폼의 보안·운영 정책 변경으로 제한될 수 있습니다. 이 경우 이메일 영수증, 안드로이드 문자 도우미, 영수증 사진 공유 등 대체 자동 입력 방식으로 지원됩니다.';
+    const before = (root, tsel, bsel) => { const t = root && root.querySelector(tsel), b = root && root.querySelector(bsel); return { t: t && t.textContent, above: !!(t && b && (t.compareDocumentPosition(b) & 4)) }; };
+    const gate = await p.evaluate((src) => { const before = new Function('return ' + src)(); return before(document.getElementById('kivGate'), '.kiv-terms', '[data-kiv="buy"]'); }, before.toString());
+    await p.evaluate(() => { const g = document.getElementById('kivGate'); if (g) g.remove(); soloInvite.open(); }); await sleep(400);
+    const card = await p.evaluate((src) => { const before = new Function('return ' + src)(); return before(document.getElementById('kivCard'), '.kiv-terms', '[data-kiv="buy"]'); }, before.toString());
+    await p.evaluate(() => { const k = document.getElementById('kivCard'); if (k) k.remove(); GC.ui.go('rank'); }); await sleep(500);
+    await p.click('[data-rk="t"]'); await sleep(400); // 미리보기 상태(첫 번째: 평생 아님) — 견본 상태에는 결제 칸이 없음
+    const rk = await p.evaluate((src) => { const before = new Function('return ' + src)(); return before(document.querySelector('.rk-life'), '.rk-terms', '[data-rk="buy"]'); }, before.toString());
+    ok('평생 이용권 고지: 차단 화면(gate) · kivCard · 「내 계급」 모두 문구 그대로, 결제 버튼 위', [gate, card, rk].every((x) => x.t === TERMS && x.above), { gate, card, rk });
+    const rko = []; for (const [m, f] of [['light', 'm'], ['dark', 'xl']]) { await look(p, m, f); await p.evaluate(() => GC.ui.refresh()); await sleep(300); const o = await over(p); if (o > 0) rko.push(m + f + o); await shot(p, 'v64-16-rank-' + m + f); }
+    ok('「내 계급」 고지 포함 360px 넘침 0 (밝게 보통 · 어둡게 아주 크게)', rko.length === 0, rko);
+    await c.close();
+    const LG = fs.readFileSync(path.join(ROOT, 'soloLegal.js'), 'utf8'), PV = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
+    ok('약관 제12조: 평생 이용권 범위 · 외부 연동 제한 · 대체 자동 입력 · 버전 2026-12-20 · privacy.html 다시 만듦', /9,900원 평생 이용권은 가게콕핏 앱\(장부·분석·엑셀·문자 도우미·영수증함 등\)/.test(LG) && /대체 자동 입력 방식으로 지원합니다/.test(LG) &&
+      LG.includes("VERSION = '2026-12-20', NOTICE = '2026년 12월 20일', EFFECTIVE = '2026년 12월 20일'") && (PV.match(/2026-12-20/g) || []).length === 3);
 //__MORE__
   } catch (e) { ok('예외 없음', false, e.stack); }
   ok('콘솔 오류 0', errors.length === 0, errors);

@@ -567,3 +567,17 @@ button.bar-r.tap:active { background: var(--bg2); }
 .day-stk-a { display: flex; gap: 6px; flex-wrap: wrap; } .day-stk-a .btn.sm { min-height: 40px; padding: 0 14px; }
 .day-stk-t .link { padding: 2px 0; } .day-stk-t .link .ic { width: 14px; height: 14px; }
 .it-stk { display: inline-flex; vertical-align: -4px; margin-right: 5px; } .it-stk .stk-img { width: 20px; height: 20px; }
+
+/* ───────── v64.2 내일 예정 입금액 · 이익률 맥락 ───────── */
+.dep { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); word-break: keep-all; }
+.dep-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dep-h span { font-size: .84rem; color: var(--sub); font-weight: 600; } .dep-h small { font-size: .74rem; color: var(--mute); }
+.dep-v { margin: 4px 0 0; font-family: var(--serif); font-size: 1.02rem; line-height: 1.45; color: var(--ink); }
+.dep-n, .mctx-s { margin: 4px 0 0; font-size: .74rem; line-height: 1.45; color: var(--mute); word-break: keep-all; }
+.dep-s { margin: 2px 0 0; font-size: .68rem; color: var(--mute); opacity: .85; }
+.mctx-w { margin-top: 10px; word-break: keep-all; }
+.mctx-d { margin: 0; font-size: .86rem; color: var(--sub); } .mctx-d b { font-family: var(--serif); font-weight: 600; color: var(--ink); }
+.mctx { margin: 8px 0 0; font-size: .8rem; line-height: 1.55; color: var(--sub); }
+.mctx-b { margin-top: 8px; min-height: 40px; padding: 0 14px; font-size: .84rem; }
+.card .mctx-w { text-align: left; }
+.rk-life p.rk-terms { margin: 0 0 12px; font-size: .74rem; line-height: 1.6; color: var(--mute); word-break: keep-all; }

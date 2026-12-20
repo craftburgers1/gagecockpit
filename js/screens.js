@@ -28,6 +28,25 @@
 
   // ───────── 처음 화면 ─────────
   // 첫 화면 숫자 세 개와 예정 · 월말 예상 한 줄 (지금 앱 대시보드에 있던 것)
+  // v64.2 이익률 맥락: 고정비가 덜 들어온 달이면 안내 + 고정비 일할 반영 예상 이익률 (이번 달만)
+  function fixedMath(s, k, t) {
+    const [y, mo] = k.split('-').map(Number); const b = k + '-' + u.pad(u.daysIn(y, mo));
+    const planned = st.inRange(u.addDays(t, 1), b).filter((e) => e.type !== 'sales' && e.scope !== 'personal' && st.isFixedRow(e)).reduce((a, e) => a + e.amount, 0);
+    const mf = s.fixed + planned; const day = +t.slice(8);
+    const pro = Math.round(mf / u.daysIn(y, mo) * day);
+    const dm = s.sales ? Math.round((s.sales - s.variable - pro) / s.sales * 1000) / 10 : null;
+    const pk = u.prevYm(k); const [py, pm] = pk.split('-').map(Number);
+    const prevFixed = st.summarize(st.inRange(pk + '-01', pk + '-' + u.pad(Math.min(day, u.daysIn(py, pm))))).fixed;
+    const low = s.sales > 0 && (st.fixedDue(k).length > 0 || mf === 0 || mf < prevFixed / 2);
+    return { mf, pro, dm, low };
+  }
+  function marginCtx(s, k, t) {
+    const x = fixedMath(s, k, t); let h = '';
+    if (x.mf > 0) h += '<p class="mctx-d">일할 반영 예상 이익률 <b>' + (x.dm == null ? '-' : x.dm + '%') + '</b></p><p class="mctx-s">※ 고정비를 이번 달 일수로 나눠 오늘까지 일할 환산한 추정치예요</p>';
+    if (x.low) h += '<p class="mctx">현재까지 입력된 기준 이익률은 ' + s.margin + '%예요. 아직 이번 달 가게 임대료·관리비나 월말 거래처 대금이 반영 전이라 실제 이익률은 낮아질 수 있어요.</p>' +
+      '<button class="btn sm ghost mctx-b" data-act="fixed-in">고정비·예정 지출 넣기</button>';
+    return h ? '<div class="mctx-w">' + h + '</div>' : '';
+  }
   function homeNums(m, k, t) {
     const [, end] = [k + '-01', k + '-' + u.pad(u.daysIn(...k.split('-').map(Number)))];
     const fut = st.inRange(u.addDays(t, 1), end).filter((e) => e.type !== 'sales');
@@ -36,7 +55,7 @@
     const bits = [];
     if (fut.length) bits.push('앞으로 나갈 돈 ' + fut.length + '건 ' + u.man(futSum));
     if (f) bits.push('이대로면 이달 말 ' + u.man(Math.round(f.net / 10000) * 10000) + ' 남을 것 같아요');
-    return '<div class="sum3 home-n"><div><span>매출</span><b>' + u.man(m.sales) + '</b></div><div><span>가게 지출</span><b>' + u.man(m.store) + '</b></div><div><span>이익률</span><b>' + (m.margin == null ? '-' : m.margin + '%') + '</b></div></div>' +
+    return '<div class="sum3 home-n"><div><span>매출</span><b>' + u.man(m.sales) + '</b></div><div><span>가게 지출</span><b>' + u.man(m.store) + '</b></div><div><span>이익률</span><b>' + (m.margin == null ? '-' : m.margin + '%') + '</b></div></div>' + marginCtx(m, k, t) +
       (bits.length ? '<p class="home-f" data-act="brief">' + esc(bits.join(' · ')) + '</p>' : '');
   }
   screens.home = {
@@ -67,7 +86,7 @@
         '<section class="brief fade" style="--d:.45s"><div class="eyebrow">이번 달 ' + l.net + '</div>' +
         '<div class="big"><span data-count="' + netNow + '">0</span><small>원</small></div>' +
         '<p class="say">' + say + '</p>' +
-        (!pocket() && m.sales ? homeNums(m, k, t) : '') +
+        (!pocket() && m.sales ? homeNums(m, k, t) : '') + (!pocket() ? GC.deposit.html(t) : '') +
         (goal ? '<div class="meter"><i style="--w:' + Math.min(100, u.pct(pocket() ? Math.max(0, netNow) : m.sales, goal)) + '%"></i></div><div class="meter-l"><span>' + (pocket() ? '모을 돈 ' : '목표 ') + u.man(goal) + '</span><span>' + u.pct(pocket() ? Math.max(0, netNow) : m.sales, goal) + '%</span></div>' : '') +
         '</section>' + weekHtml(t) +
         shown.map((n, i) => '<div class="nudge fade ' + (n.cls || '') + '" style="--d:' + (.6 + i * .1) + 's"><div class="dot">' + ic(n.icon) + '</div><div><p>' + n.text + '</p><div class="acts">' +
@@ -191,7 +210,7 @@
     const net = pocket() ? s.sales - s.store : s.net;
     const pm = prev ? (pocket() ? null : prev.margin) : null;
     cards.push({ eyebrow: pocket() ? '남은 돈' : '가게에 남은 돈', h: (pocket() ? '' : l.sales + '에서 지출을 빼면<br>') + '<b>' + esc(u.man(net)) + '</b>' + (pocket() ? '이 남았어요.' : '이 남아요.'),
-      body: pocket() ? '' : '<div class="figure">' + (s.sales ? s.margin : '-') + '<small style="font-size:1rem;color:var(--sub)"> % 이익률</small></div>' + (pm != null && prev.sales ? '<p class="muted" style="margin:0">' + PL + ' 같은 기간은 ' + pm + '%였어요.</p>' : ''),
+      body: pocket() ? '' : '<div class="figure">' + (s.sales ? s.margin : '-') + '<small style="font-size:1rem;color:var(--sub)"> % 이익률</small></div>' + (!isYear && per === curK ? marginCtx(s, curK, t) : '') + (pm != null && prev.sales ? '<p class="muted" style="margin:0">' + PL + ' 같은 기간은 ' + pm + '%였어요.</p>' : ''),
       note: pocket() ? '' : '이익률은 남은 돈을 매출로 나눈 값이에요.' });
     // 6. 월말 예상
     if (!isYear && per === curK && !pocket()) {
@@ -488,7 +507,11 @@
       case 'yday': return GC.tools.yesterdaySheet();
       case 'yday-fill': return GC.flows.fillYesterday();
       case 'yday-off': { const d = u.addDays(u.today(), -1); S().closed = Object.assign({}, S().closed, { [d]: 1 }); st.save(); ui.refresh(); return ui.toast('어제는 쉬신 날로 적어 둘게요'); }
-      case 'fixed-all': return GC.flows.fixedAll(b && b.dataset.m);
+      case 'fixed-all': if (b && b.closest('.fx-in')) ui.closeSheet(); return GC.flows.fixedAll(b && b.dataset.m);
+      case 'fixed-in': { const n = st.fixedDue(u.ym(u.today())).length;
+        return ui.sheet('<div class="choices fx-in">' + choice('fixed-all', 'receipt', '지난달 고정비 불러오기', n ? '아직 안 적은 ' + n + '건을 한 번에' : '지난달 고정비를 이번 달로') +
+          choice('fixed-write', 'pen', '고정비·예정 지출 직접 넣기', '날짜에서 「다른 날」을 고르면 앞으로 낼 날도 넣을 수 있어요') + '</div>', { title: '고정비·예정 지출 넣기' }); }
+      case 'fixed-write': ui.closeSheet(); return GC.flows.write({ kind: 'out', scope: 'store' });
       case 'fixed-copy': { const k = (p && p.k && p.k.length === 7) ? p.k : u.ym(u.today()); return GC.flows.fixedAll(k); }
       case 'nudge-later': { const k = 'nudge-' + u.today(); S().seen[k] = (S().seen[k] || []).concat(b.dataset.n); st.save(); return ui.refresh(); }
       case 'intake': return GC.tools.intake();
