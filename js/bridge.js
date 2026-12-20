@@ -103,7 +103,7 @@
   function items() {
     return [
       ['invite', 'gift', '초대코드 · 이용권 · 내 계급', '무료 코드, 친구 초대 +7일, 9,900원 평생이용'],
-      ['board', 'people', '사장님 게시판', '다른 사장님들과 이야기 나누기'],
+      (S() && S().config && S().config.mode === 'pocket') || pocketMode() ? ['board', 'people', '커뮤니티 게시판', '다른 사람들과 이야기 나누기'] : ['board', 'people', '사장님 게시판', '다른 사장님들과 이야기 나누기'],
       ['open3d', 'cube', '3D 가게', '같은 장부를 가게 모습으로 보기 (새 화면)'],
       ['classic:deco', 'brush', '꾸미기', '화면 테마와 글꼴'],
       ['stk-shop', 'spark', '스티커 샵', '날짜 · 내역에 붙이는 스티커, 구매 · 구매 복원'],

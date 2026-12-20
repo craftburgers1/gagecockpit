@@ -149,7 +149,7 @@
   function startDemo() {
     let pk = false; try { pk = sessionStorage.getItem('gcc.mode') === 'pocket'; } catch (e) { /* 무시 */ }
     S = blank(); S.setup = true; S.demo = true;
-    if (pk) { S.config = Object.assign(templateFor('pocket'), { name: '견본 용돈기입장', goal: 50000 }); S.ledger = buildPocketDemo(); S.diaries[u.addDays(u.today(), -3)] = '친구 생일 선물 샀어요. 이번 주 간식은 참기!'; }
+    if (pk) { S.config = Object.assign(templateFor('pocket'), { name: '견본 용돈기입장', goal: 50000, nick: '콕냥', budget: 300000, fixedAmt: { 저축: 30000, 통신비: 25000, 구독료: 10900 }, pocketOnboarded: true }); S.ledger = buildPocketDemo(); S.diaries[u.addDays(u.today(), -3)] = '친구 생일 선물 샀어요. 이번 주 간식은 참기!'; }
     else { S.config = demoConfig(); S.ledger = buildDemo(); S.diaries[u.addDays(u.today(), -3)] = '점심에 단체 주문 12개. 번이 모자라서 노브랜드 다녀옴.'; }
     save();
   }

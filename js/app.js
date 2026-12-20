@@ -47,7 +47,11 @@
       return;
     }
     applyPrefs();
-    if (r === 'loaded') { open(); if (!quiet) setTimeout(() => ui.toast('장부를 불러왔어요'), 500); return; }
+    if (r === 'loaded') {
+      open();
+      if (GC.cloud.pocketNew) { setTimeout(() => GC.flows.pocketSetup(), 450); return; } // v64.14 용돈기입장 처음: 인터뷰
+      if (!quiet) setTimeout(() => ui.toast('장부를 불러왔어요'), 500); return;
+    }
     // 계정에 아직 장부가 없음
     const S = st.S; const local = S.setup && !S.demo && S.config && S.ledger.length;
     if (local) {
@@ -58,7 +62,8 @@
     }
     st.reset(); applyPrefs();
     ui.go('welcome', {}, { replace: true });
-    GC.flows.setup();
+    let pk = false; try { pk = sessionStorage.getItem('gcc.mode') === 'pocket'; } catch (e) { /* 무시 */ }
+    if (pk) GC.flows.pocketSetup(); else GC.flows.setup(); // v64.14 용돈기입장으로 들어온 새 계정은 용돈기입장 인터뷰
   }
   async function login() {
     try {

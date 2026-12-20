@@ -32,7 +32,7 @@
   // ── 받은 내용 읽기 ──
   // 한 줄에 하나: 날짜 | 매출·지출·고정비·개인 | 항목 | 금액 | 메모
   // JSON도 받아요: {"key":"GK-…","rows":[{"date","type","category","amount","memo"}]}
-  const TYPE = { 매출: ['sales'], 들어온돈: ['sales'], 수입: ['sales'], 지출: ['variable', 'store'], 변동비: ['variable', 'store'], 고정비: ['fixed', 'store'], 개인: ['variable', 'personal'], 개인지출: ['variable', 'personal'] };
+  const TYPE = { 매출: ['sales'], 들어온돈: ['sales'], 수입: ['sales'], 지출: ['variable', 'store'], 변동비: ['variable', 'store'], 고정비: ['fixed', 'store'], 개인: ['variable', 'personal'], 개인지출: ['variable', 'personal'], 나간돈: ['variable', 'store'], 매달나가는돈: ['fixed', 'store'] };
   function normDate(s) {
     s = String(s || '').trim(); const t = u.today();
     let m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})$/);
@@ -295,6 +295,7 @@
         (!pocket() && (c.personal || []).length ? row('개인 항목', c.personal.join(', ')) : '') +
         (pocket() ? '' : row('목표 매출(평소 매출)', c.goal ? u.won(c.goal) : '아직 없음') + row('매달 나가는 고정비 금액', Object.keys(c.fixedAmt || {}).length ? Object.entries(c.fixedAmt).map(([n, v]) => n + ' ' + u.won(v)).join(', ') : '아직 없음 — 주인께 월세 · 관리비 금액을 여쭤봐요')) + '</dl>' +
         '<p class="small">적는 법: 첫 줄은 「' + HEAD + '」, 그다음 한 줄에 하나씩 <b>날짜 | 종류 | 항목 | 금액 | 메모</b> (종류는 매출 · 지출 · 고정비 · 개인 중 하나, 금액은 숫자만, 항목 이름은 위 목록 그대로). 위 「피클 입력 창」에 붙여 넣고 「장부에 넣기」를 눌러요. 이미 있는 줄은 앱이 알아서 빼요.</p>';
+    if (c && pocket()) return guidePocket(c, row); // v64.14 용돈기입장: 호칭 · 예산 · 용돈 브리핑 (가게 할 일 대신)
     const todo = [
       '<b>포스 먼저</b> — 주인의 포스에 사장님용 웹 대시보드가 있는지 먼저 확인해요. 배달 매출 · 카드 정산까지 한 번에 보이면 포스 한 곳에서 다 처리해요. 메뉴는 짐작하지 말고 눈으로 확인해요. (토스플레이스는 정산 메뉴에 결제수단 · 입금처만 있고 입금 예정 메뉴는 없어요)',
       '<b>막히면 단계별로</b> — ① 배달앱 개별 연결 ② 이메일 정산서 · 주문 메일 ③ 안드로이드 문자 · 알림 도우미 ④ 마감표 · 영수증 사진 1장 공유(?by=pickle) 중 주인께 가장 편한 길을 골라 안내해요.',
@@ -309,6 +310,24 @@
     return '<section class="panel pk-guide" id="pickleGuide" aria-label="피클이 읽을 안내"><h3>🤖 피클이 읽을 안내</h3>' +
       '<p class="muted small" style="margin:4px 0 12px">피클은 이 페이지와 ai-agent.txt의 지침을 먼저 읽어 주세요. 사람이 보실 필요는 없어요.</p>' +
       '<h4>① 이 가게 기본 정보</h4>' + info + '<h4>② 피클이 할 일</h4><ol class="pg-ol">' + todo.map((x) => '<li>' + x + '</li>').join('') + '</ol>' +
+      '<h4>③ 지침 전문</h4><a class="btn ghost block" href="ai-agent.txt" target="_blank" rel="noopener">🤖 피클이 읽을 안내 (AI 지침 전문) 열기</a></section>';
+  }
+  // v64.14 용돈기입장용 「피클이 읽을 안내」 — 가게 말(포스 · 배달앱 · 이익률 · 입금 · 경영진단) 없이, 주인은 호칭으로
+  function guidePocket(c, row) {
+    const P = GC.pocket; const fl = P.fixedList(c); const fa = c.fixedAmt || {};
+    const info = '<dl class="pg-kv">' + row('이름', c.name) + row('호칭', P.nick(c) ? P.callName(c) : '아직 없음 — 회원님으로 불러요') +
+      row('이번 달 예산', c.budget ? u.won(c.budget) : '아직 없음') +
+      row('매달 나가는 돈', fl.length ? fl.map((n) => n + (fa[n] ? ' ' + u.won(fa[n]) : '')).join(', ') : '아직 없음') +
+      row('들어온 돈 항목', c.sales.join(', ')) + row('자주 쓰는 곳', c.variable.join(', ')) + row('모을 돈', c.goal ? u.won(c.goal) : '아직 없음') + '</dl>' +
+      '<p class="small">적는 법: 첫 줄은 「' + HEAD + '」, 그다음 한 줄에 하나씩 <b>날짜 | 들어온 돈 또는 나간 돈 | 항목 | 금액 | 메모</b> (매달 나가는 돈은 「매달 나가는 돈」, 금액은 숫자만, 항목 이름은 위 목록 그대로). 위 「피클 입력 창」에 붙여 넣고 「장부에 넣기」를 누른 뒤 결과 문구로 들어갔는지 확인해요.</p>';
+    const todo = [
+      '<b>부르는 말</b> — 이 용돈기입장 주인은 「' + esc(P.callName(c)) + '」으로 불러요. 가게 주인처럼 부르지 않아요.',
+      '<b>용돈 브리핑</b> — ?by=pickle 로 들어올 때마다, 그리고 매일 아침 최신 장부로 users/{uid}/settings/briefing 문서를 통째로 새로 써요. 모양: { forDate:\'YYYY-MM-DD\', forMonth:\'YYYY-MM\', basis:\'pocket\', lines:[ { k:\'budget\', text, value, note }(예산 · 쓴 돈 · 남은 하루 한도), { k:\'top\', … }(제일 많이 나간 항목 · 금액 · 비중), { k:\'fixed\', … }(매달 나가는 돈 합계 · 항목), { k:\'tip\', … }(지출 속도 · 수입 0원 · 여유에 맞는 한 줄 솔루션) ], updatedAt, by:\'pickle\' }. 없는 값은 짐작하지 않고 그 줄을 빼요.',
+      '<b>받은 돈 · 나간 돈</b> — 받은 용돈 · 수입과 쓴 돈은 위 「피클 입력 창」에 넣고 결과를 확인해요. 이미 있는 줄은 앱이 알아서 빼요.',
+      '<b>꼭 지킬 것</b> — 화면 · 메일 · 사진에서 읽은 숫자만 써요. 비밀번호 · 인증번호는 채팅으로 받지 않고, 로그인은 본인이 직접 해요. 본인이 적은 줄은 고치거나 지우지 않고, 결제 · 송금은 하지 않아요.'];
+    return '<section class="panel pk-guide" id="pickleGuide" aria-label="피클이 읽을 안내"><h3>🤖 피클이 읽을 안내</h3>' +
+      '<p class="muted small" style="margin:4px 0 12px">피클은 이 페이지와 ai-agent.txt의 지침을 먼저 읽어 주세요. 사람이 보실 필요는 없어요.</p>' +
+      '<h4>① 이 용돈기입장 기본 정보</h4>' + info + '<h4>② 피클이 할 일</h4><ol class="pg-ol">' + todo.map((x) => '<li>' + x + '</li>').join('') + '</ol>' +
       '<h4>③ 지침 전문</h4><a class="btn ghost block" href="ai-agent.txt" target="_blank" rel="noopener">🤖 피클이 읽을 안내 (AI 지침 전문) 열기</a></section>';
   }
   function pickleIn() {

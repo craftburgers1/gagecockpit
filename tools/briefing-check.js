@@ -65,7 +65,7 @@ function unit() {
   const emb = (/<script type="text\/plain" id="ai-agent-instructions">([\s\S]*?)<\/script>/.exec(D2) || [])[1] || '';
   const need = ['12. 홈 브리핑 경영진단 — 콕핏에 들어올 때마다', '13. 안전·금지', '14. 마지막', 'users/{uid}/settings/briefing', "forDate:'YYYY-MM-DD'", "forMonth:'YYYY-MM'", "basis:'ledger'|'setup'", "by:'pickle'", 'updatedAt', '오늘 이미 쓴 진단이라도 장부가 바뀌었으면 다시 쓴다', '장부를 새로 적거나 고친 뒤마다', '매일 아침 브리핑', '지난달 원가율 기준 예상 실질 이익률', '아직 빠진 식자재·월말 결제 거래처 내역이 있는지 확인해 보세요', '±2%p', '국가승인통계 제114054호', '피자·햄버거·샌드위치 44.6 / 13.3 / 7.7 / 7.3', '커피 전문점 39.1 / 16.4 / 8.4 / 8.9', '기타 비알코올(음료) 37.8 / 11.1 / 9.8 / 10.5', '커피 전문점 0.84(8.8%)', '피자·햄버거·샌드위치 2.20(41.5%)', '카페·디저트 → 커피 전문점(가까운 업종 제과·베이커리)', '호프·주점 → 생맥주 전문점(가까운 업종 기타 주점)', '소매업 9.8%', '비제조업 4.3%'];
   const miss = need.filter((x) => !AG.includes(x));
-  ok('ai-agent.txt v61: 12번 홈 브리핑 경영진단(언제 · 주기적 갱신 · 기준 · 계산식 · 이익률 현실화 · 경로 · 모양) · 13 안전 · 14 마지막 · (13번) 참조 · 2d.html 사본과 똑같음', AG.includes('(v61 · 2026-12-20 ·') && !miss.length && !AG.includes('(12번)') && !AG.includes('커피전문점 항목 없음') && emb.trim() === AG.trim(), miss);
+  ok('ai-agent.txt v62: 12번 홈 브리핑 경영진단(언제 · 주기적 갱신 · 기준 · 계산식 · 이익률 현실화 · 경로 · 모양) · 13 안전 · 14 마지막 · (13번) 참조 · 2d.html 사본과 똑같음', AG.includes('(v62 · 2026-12-20 ·') && !miss.length && !AG.includes('(12번)') && !AG.includes('커피전문점 항목 없음') && emb.trim() === AG.trim(), miss);
   ok('「피클이 읽을 안내」: 기본 정보에 목표 매출 · 고정비 금액 · 할 일에 브리핑 경영진단(들어올 때마다 · 장부 바뀌면 다시 · settings/briefing 모양)', /목표 매출\(평소 매출\)/.test(AU) && /매달 나가는 고정비 금액/.test(AU) && /<b>브리핑 경영진단<\/b>/.test(AU) && /오늘 이미 쓴 진단이라도 장부가 바뀌었으면 다시 써요/.test(AU) && /settings\/briefing/.test(AU) && /forMonth/.test(AU));
 
   await new Promise((r) => server.listen(PORT, r));
