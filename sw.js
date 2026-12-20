@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://craftburgers1.github.io/gagecockpit/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.11 — 글씨체 고르기: 설정 「화면 · 글씨」 · 상업용 무료 한글 글씨체 17종(기본 포함) · 고를 때만 불러옴 · 계정에 함께 저장 · 셸에 js/typeface.js 추가
 // v64.10 — v64.9 회귀 2곳: 계급 띠 문구 말줄임 대신 줄바꿈(띠 간격 8px) · 지출 분석 막대 비교 문구와 금액 사이 8px · 셸 파일 목록 변화 없음
 // v64.9 — Unslop 다듬기(Light slop): 여백 4px 단위 · 흐린 글씨 대비 4.5:1 · 한글 본문 자간 0 · 숫자 자리 맞춤 · 제목 균형 줄바꿈 · 장식 이모지/✦ 정리 · 셸 파일 목록 변화 없음
 // v64.8 — 메모 안내 · 예시를 들어온 돈/나간 돈 · 가게/용돈에 맞게 · 인터뷰 「다음」 버튼 글자를 입력마다 다시 계산 · 셸 파일 목록 변화 없음
@@ -21,11 +22,11 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.10';
+const VERSION = 'v64.11';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
-  'js/backfill.js', 'js/screens.js', 'js/tools.js', 'js/sms.js', 'js/auto.js', 'js/extras.js', 'js/bridge.js', 'js/kok.js', 'js/rank.js', 'js/deposit.js', 'js/app.js',
+  'js/backfill.js', 'js/screens.js', 'js/tools.js', 'js/sms.js', 'js/auto.js', 'js/extras.js', 'js/bridge.js', 'js/kok.js', 'js/rank.js', 'js/deposit.js', 'js/typeface.js', 'js/app.js',
   'soloAuth.js', 'soloBoard.js', 'soloBook.js', 'soloHolidays.js', 'soloI18n.js', 'soloI18n.en.js', 'soloI18n.ja.js',
   'soloInstall.js', 'soloLegal.js', 'soloTour.js', 'soloPickle.js', 'soloStretch.js', 'soloStickers.js', 'soloTheme.js', 'soloCal.js', 'soloSearch.js', 'soloChannel.js', 'soloInvite.js', 'ai-agent.txt',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png',

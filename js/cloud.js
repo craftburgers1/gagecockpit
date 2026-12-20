@@ -17,7 +17,7 @@
   const VER = '10.7.1';
   const BASE = 'https://www.gstatic.com/firebasejs/' + VER + '/';
   const SHARED = ['name', 'industryKey', 'industryName', 'icon', 'sales', 'fixed', 'variable'];
-  const EXTRA_KEYS = ['diaries', 'visits', 'closed', 'setupAt', 'auto', 'filled'];
+  const EXTRA_KEYS = ['diaries', 'visits', 'closed', 'setupAt', 'auto', 'filled', 'prefs']; // v64.11 prefs(글씨 크기 · 밝기 · 효과 · 글씨체)도 계정에
 
   // 원래 앱처럼: ?mode=pocket 으로 들어온 이 탭은 용돈기입장 (app.html 첫 줄에서 gcc.mode 로 기억)
   const urlPocket = () => { try { return sessionStorage.getItem('gcc.mode') === 'pocket'; } catch (e) { return /[?&]mode=pocket\b/.test(location.search); } };
@@ -139,6 +139,8 @@
     const S = { v: 1, setup: true, demo: false, config, ledger: rows, cloud: C.user.uid };
     if (st.S && st.S.prefs) S.prefs = st.S.prefs;
     EXTRA_KEYS.forEach((k) => { if (ext[k] !== undefined) S[k] = ext[k]; });
+    S.prefs = Object.assign({}, (st.S && st.S.prefs) || {}, ext.prefs || {}); // 계정 것이 우선, 없는 칸은 이 기기 것
+    if (!S.prefs.typeface) S.prefs.typeface = 'base';
     if (!S.setupAt) S.setupAt = u.today();
     st.replace(S, true);
     remember();
