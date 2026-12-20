@@ -202,7 +202,7 @@
     '.stk-sheet .stk-bg{position:absolute;inset:0;background:rgba(30,28,24,.5);animation:stkF .2s}',
     '.stk-sheet .stk-box{position:relative;width:100%;max-width:520px;max-height:88vh;display:flex;flex-direction:column;background:var(--paper,#f4f1ec);color:var(--ink,#1e1c18);border-radius:28px 28px 0 0;padding:10px 0 calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(30,28,24,.25);animation:stkU .28s cubic-bezier(.2,.8,.2,1)}',
     '@media (min-width:640px){.stk-sheet{align-items:center}.stk-sheet .stk-box{border-radius:28px;max-height:86vh}}',
-    '.stk-grab{width:40px;height:4px;border-radius:2px;background:#d9d3c8;margin:0 auto 10px;flex:none}',
+    '.stk-sheet .stk-box{overscroll-behavior:contain}.stk-grab{width:40px;height:4px;border-radius:2px;background:#d9d3c8;margin:0 auto 10px;flex:none}',
     '.stk-hd{display:flex;align-items:center;gap:10px;padding:0 18px 10px;flex:none}.stk-hd h3{margin:0;flex:1;min-width:0;font-family:var(--serif,serif);font-weight:600;font-size:19px;letter-spacing:-.02em}',
     '.stk-hd .v57kok{width:44px;height:41px;flex:none;color:var(--ink,#1e1c18)}',
     '.stk-x{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:var(--cream,#eae6df);color:var(--ink,#1e1c18);font-size:16px;cursor:pointer}',
@@ -253,6 +253,7 @@
     s.open = function (from) { opener = from || document.activeElement; document.body.appendChild(s); /* 가장 나중에 연 창이 맨 위 */ s.hidden = false; setTimeout(function () { var x = s.querySelector('.stk-x'); if (x) x.focus(); }, 30); };
     s.close = function () { if (s.hidden) return; s.hidden = true; if (opener && opener.focus && document.contains(opener)) try { opener.focus(); } catch (e) {} };
     s.querySelector('.stk-bg').onclick = s.close; s.querySelector('.stk-x').onclick = s.close;
+    dragClose(s);
     s.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.stopPropagation(); s.close(); return; }
       if (e.key !== 'Tab') return;
@@ -262,6 +263,40 @@
     });
     document.body.appendChild(s);
     return s;
+  }
+  // v64.7 아래로 끌어 닫기(가게콕핏 ui.sheet 와 같은 방식): 손잡이에서, 또는 안쪽이 맨 위일 때 아래로 당기면 창이 따라 내려오고
+  // 창 높이 22% 이상 또는 빠르게 튕기면 s.close(). 위로·옆으로는 평소처럼 스크롤. 터치는 touchmove 를 막고, 마우스는 pointer 이벤트.
+  function dragClose(s) {
+    var box = s.querySelector('.stk-box'), bg = s.querySelector('.stk-bg'), on = false, mode = '', y0 = 0, x0 = 0, t0 = 0, dy = 0;
+    function reset() { box.style.transition = ''; box.style.transform = ''; bg.style.transition = ''; bg.style.opacity = ''; }
+    function start(y, x, t, target) {
+      on = false; if (!target.closest || target.closest('input,textarea,select')) return;
+      if (!target.closest('.stk-grab')) for (var n = target; n && n !== s; n = n.parentElement) if (n.scrollTop > 0) return; // 안쪽이 스크롤된 상태면 스크롤 우선
+      on = true; mode = ''; y0 = y; x0 = x; t0 = t; dy = 0;
+    }
+    function move(y, x) {
+      if (!on) return false; var d = y - y0, dx = x - x0;
+      if (!mode) { if (!d && !dx) return false; mode = d > 0 && d >= Math.abs(dx) ? 'drag' : 'skip'; if (mode === 'drag') box.style.transition = 'none'; }
+      if (mode !== 'drag') return false;
+      dy = Math.max(0, d); box.style.transform = 'translateY(' + dy + 'px)'; bg.style.opacity = String(Math.max(0, 1 - dy / (box.offsetHeight || 1))); return true;
+    }
+    function end(t) {
+      if (!on) return; on = false; if (mode !== 'drag') return; mode = '';
+      if (dy > 6) { var stop = function (e) { e.stopPropagation(); e.preventDefault(); }; s.addEventListener('click', stop, true); setTimeout(function () { s.removeEventListener('click', stop, true); }, 60); } // 끈 뒤 손 뗀 자리의 버튼이 눌리지 않게
+      var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (dy > box.offsetHeight * 0.22 || (dy > 40 && dy / Math.max(1, t - t0) > 0.6)) {
+        if (still) { s.close(); reset(); return; }
+        box.style.transition = 'transform .2s ease-in'; box.style.transform = 'translateY(100%)'; bg.style.transition = 'opacity .2s'; bg.style.opacity = '0';
+        setTimeout(function () { s.close(); reset(); }, 200);
+      } else { box.style.transition = still ? 'none' : 'transform .2s'; box.style.transform = ''; bg.style.opacity = ''; setTimeout(function () { if (!on) box.style.transition = ''; }, 220); }
+    }
+    box.addEventListener('touchstart', function (e) { if (e.touches.length === 1) start(e.touches[0].clientY, e.touches[0].clientX, e.timeStamp, e.target); else on = false; }, { passive: true });
+    box.addEventListener('touchmove', function (e) { if (e.touches.length === 1 && move(e.touches[0].clientY, e.touches[0].clientX) && e.cancelable) e.preventDefault(); }, { passive: false });
+    box.addEventListener('touchend', function (e) { end(e.timeStamp); }); box.addEventListener('touchcancel', function (e) { end(e.timeStamp); });
+    box.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && e.button === 0) start(e.clientY, e.clientX, e.timeStamp, e.target); });
+    box.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' && move(e.clientY, e.clientX)) { try { box.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ } e.preventDefault(); } });
+    box.addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse') end(e.timeStamp); });
+    box.addEventListener('pointercancel', function (e) { if (e.pointerType === 'mouse') end(e.timeStamp); });
   }
   function isOpen(s) { return s && !s.hidden; }
   // 창 안의 버튼이 다시 그려져 포커스가 바깥으로 빠져도 Esc 로 맨 위 창이 닫히게

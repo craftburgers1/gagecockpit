@@ -544,6 +544,39 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       ok('× 는 ui.sheet 공통 기본값(opt.close === false 일 때만 뺌) · 다른 곳에서 시트를 따로 만들지 않음', /opt\.title \|\| opt\.close !== false/.test(UI) && !['auto', 'tools', 'screens', 'extras', 'flows', 'rank', 'bridge', 'backfill'].some((f) => /class="sh-wrap|className = 'sh-wrap/.test(fs.readFileSync(path.join(ROOT, 'js/' + f + '.js'), 'utf8'))));
       await c.close();
     }
+    // ── 21) v64.7 스티커 고르기(#stkPick) · 스티커 샵(#stkShop) 창도 끌어 닫기 (× · 바깥 탭은 그대로) ──
+    {
+      ({ c, p } = await demoPage());
+      const cdp = await c.newCDPSession(p);
+      const tdrag = async (pt, d, steps = 8) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt] });
+        for (let i = 1; i <= steps; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: pt.x, y: pt.y + d * i / steps }] }); await sleep(16); }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(450); };
+      const vis = (id) => p.evaluate((i) => { const k = document.getElementById(i); return !!k && !k.hidden; }, id);
+      const grab = (id) => p.evaluate((i) => { const g = document.querySelector('#' + i + ' .stk-grab').getBoundingClientRect(); return { x: Math.round(g.left + g.width / 2), y: Math.round(g.top + g.height / 2) }; }, id);
+      const openPick = async () => { await p.evaluate(() => { document.querySelectorAll('.sh-wrap').forEach((x) => x.remove()); const bt = document.createElement('button'); bt.dataset.act = 'day'; bt.dataset.date = GC.u.today(); document.querySelector('main').appendChild(bt); bt.click(); bt.remove(); });
+        await sleep(500); await p.click('.sh-wrap:not(.closing) [data-ds="pick"]'); await sleep(500); };
+      const openShop = async () => { await p.evaluate(() => { document.querySelectorAll('.sh-wrap').forEach((x) => x.remove()); GC.ui.go('home'); }); await sleep(300); await p.evaluate(() => { const bt = document.createElement('button'); bt.dataset.act = 'stk-shop'; document.querySelector('main').appendChild(bt); bt.click(); bt.remove(); }); await sleep(600); };
+      const r = {};
+      await openPick(); r.pickOpen = await vis('stkPick'); let g = await grab('stkPick');
+      await tdrag(g, 40); r.small = await vis('stkPick'); r.tf = await p.evaluate(() => document.querySelector('#stkPick .stk-box').style.transform);
+      g = await grab('stkPick'); await tdrag(g, 320); r.pickClosed = !(await vis('stkPick')); r.dayStays = await p.evaluate(() => !!document.querySelector('.sh-wrap:not(.closing)'));
+      await shot(p, '21-after-pick-drag');
+      await openPick(); g = await grab('stkPick'); await p.mouse.move(g.x, g.y); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(g.x, g.y + 40 * i); await sleep(16); } await p.mouse.up(); await sleep(450); r.mouse = !(await vis('stkPick'));
+      await openPick(); await p.click('#stkPick .stk-x'); await sleep(200); r.x = !(await vis('stkPick'));
+      await openPick(); await p.mouse.click(180, 15); await sleep(200); r.bg = !(await vis('stkPick'));
+      ok('스티커 고르기: 조금(40px)은 제자리 · 손잡이 끌기/마우스 끌기로 닫힘(밑의 날짜 시트는 그대로) · × · 바깥 탭 그대로', r.pickOpen && r.small && !r.tf && r.pickClosed && r.dayStays && r.mouse && r.x && r.bg, r);
+      const s = {};
+      await openShop(); s.open = await vis('stkShop'); await shot(p, '21b-shop');
+      const sc = await p.evaluate(() => { const box = document.querySelector('#stkShop .stk-box'); const el = Array.from(box.querySelectorAll('*')).find((x) => /auto|scroll/.test(getComputedStyle(x).overflowY) && x.scrollHeight > x.clientHeight + 40);
+        if (!el) return null; el.scrollTop = 200; const q = el.getBoundingClientRect(); return { x: Math.round(q.left + q.width / 2), y: Math.round(q.top + 60), st: el.scrollTop }; });
+      if (sc && sc.st > 0) { await tdrag({ x: sc.x, y: sc.y }, 200); s.scrolledStays = await vis('stkShop'); } else s.scrolledStays = 'no-scroller';
+      g = await grab('stkShop'); await tdrag(g, 320); s.closed = !(await vis('stkShop'));
+      await openShop(); g = await grab('stkShop'); await tdrag({ x: g.x, y: g.y + 60 }, 260); s.topPull = !(await vis('stkShop'));
+      ok('스티커 샵: 안쪽이 스크롤된 상태면 스크롤만 · 손잡이 끌기 · 맨 위에서 아래로 당기면 닫힘', s.open && s.scrolledStays === true && s.closed && s.topPull, s);
+      const SK = fs.readFileSync(path.join(ROOT, 'soloStickers.js'), 'utf8');
+      ok('soloStickers.js 시트 공통(sheet())에 dragClose · 닫을 때 s.close()', /dragClose\(s\);/.test(SK) && /setTimeout\(function \(\) \{ s\.close\(\); reset\(\); \}, 200\)/.test(SK));
+      await c.close();
+    }
 //__MORE__
   } catch (e) { ok('예외 없음', false, e.stack); }
   ok('콘솔 오류 0', errors.length === 0, errors);
