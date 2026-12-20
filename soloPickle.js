@@ -42,17 +42,21 @@
   /* ---------- v45: 한 줄 프롬프트(모든 복사 버튼의 기본값) ----------
      자세한 할 일은 앱 안의 'AI 에이전트 지침'(2d.html #ai-agent-instructions · ai-agent.txt)에 있다.
      그래서 지침을 고쳐도 사용자는 이 문장을 다시 복사할 필요가 없다. 문장은 여기 한 곳에서만 관리한다. */
-  var APP_URL = 'https://craftburgers1.github.io/gagecockpit/app.html';
+  // v64.4 피클에게 보내는 글은 2~3줄로 짧게 — 자세한 할 일은 피클이 앱(?by=pickle)의 「피클이 읽을 안내」와 ai-agent.txt 에서 스스로 읽는다.
+  //   새 앱(js/auto.js prompt())도 같은 문장. 2D · 3D 의 피클 복사 버튼은 모두 이 문장을 쓴다.
+  var APP_URL = 'https://craftburgers1.github.io/gagecockpit/';
   var SHORT = {
-    ko: APP_URL + " 앱에 들어가서 'AI 에이전트가 해야 할 일'(#ai-agent-instructions)을 읽어보고 그대로 진행해 줘. 앱 주소를 열 수 없는 AI라면 내가 붙여넣은 가게콕핏 지침 전문을 기준으로 진행해.",
-    en: 'Open ' + APP_URL + ", read the 'AI agent instructions' (#ai-agent-instructions), and follow them. If you cannot open that link, follow the StoreCockpit instructions I paste instead.",
-    ja: APP_URL + ' に入って「AIエージェントのやること」(#ai-agent-instructions)を読んで、そのとおりに進めてください。リンクを開けないAIは、私が貼り付ける가게콕핏 지침全文に従ってください。'
+    ko: function (u) { return '가게콕핏(' + u + ') 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요!'; },
+    en: function (u) { return 'This is the StoreCockpit app (' + u + '). After logging in together with the owner, read the Pickle guide inside the app and figure out how you can help me!'; },
+    ja: function (u) { return '가게콕핏(' + u + ')のアプリです。オーナーと一緒にログインしたあと、アプリ内のピクル案内を読んで、私が手伝ってほしいことを把握してください！'; }
   };
-  // lang 을 안 주면 지금 화면 언어(soloI18n). 모르는 언어는 한국어.
-  function shortPrompt(lang) {
+  // lang 을 안 주면 지금 화면 언어(soloI18n). 모르는 언어는 한국어. pocket 이면 용돈기입장 주소
+  function shortPrompt(lang, pocket) {
     if (!lang) try { lang = window.soloI18n && window.soloI18n.lang; } catch (e) {}
-    return SHORT[lang] || SHORT.ko;
+    return (SHORT[lang] || SHORT.ko)(APP_URL + (pocket ? '?mode=pocket&by=pickle' : '?by=pickle'));
   }
+  // 영수증 사진과 함께 보낼 때: 짧은 글 + 한 줄
+  function receiptShort(lang) { return shortPrompt(lang) + '\n같이 보낸 영수증 사진을 읽어서 장부에 적어 주세요.'; }
 
   /* ---------- 프롬프트 ---------- */
   // opt: { mode:'restaurant'|'salon'|'store', full:bool, ledgerUrl, staffUrl }
@@ -161,5 +165,5 @@
     draw();
   }
 
-  window.soloPickle = { prompt: prompt, shortPrompt: shortPrompt, mount: mount, profile: load, feeLine: feeLine, REV: REV, FEE_ASOF: FEE_ASOF };
+  window.soloPickle = { prompt: prompt, shortPrompt: shortPrompt, receiptShort: receiptShort, mount: mount, profile: load, feeLine: feeLine, REV: REV, FEE_ASOF: FEE_ASOF };
 })();
