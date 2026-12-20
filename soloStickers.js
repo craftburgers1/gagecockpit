@@ -16,6 +16,14 @@
   var PLAY = 'https://play.google.com/billing';
   var PLAY_APP_ID = 'com.craftburgers.storecockpit'; // v64 가게콕핏 Play 스토어 앱 // Play 스토어 앱 패키지 이름(예: io.github.craftburgers1.gagecockpit). 출시 후 채우면 '앱 열기' 버튼이 바로 스토어로 간다
   var PACKS = [
+    { id: 'feel', sku: '', name: '장사 공감', desc: '진상·멘탈부터 대박·재충전까지, 장사하는 하루의 속마음 24종', price: 0,
+      items: [
+        ['zombie', '진상 좀비', '진상 손님 맞고 영혼 털린 날'], ['runaway', '멘탈 가출', '주문 실수·연달아 꼬인 날'], ['melting', '녹아내림', '폭염 주방·홀에서 체력 방전'], ['boiling', '속으로 부글', '겉으론 웃고 속으론 열받은 날'],
+        ['superman', '슈퍼맨 으쌰', '매출 대박·완벽하게 해낸 날'], ['firepos', '불난 포스기', '웨이팅·주문 폭주한 날'], ['moneypile', '돈다발 입금', '정산·매출 두둑한 날'], ['goal', '목표 달성', '일·월 목표 넘긴 날'],
+        ['soldout', '재료 소진', '조기 완판·재료 다 떨어진 날'], ['delivery', '배달 전쟁', '포장·배달 호출 쉴 틈 없던 날'], ['savior', '알바 구세주', '에이스 알바가 살린 날'], ['punk', '알바 펑크', '갑자기 결근·대타 구하느라 진땀 뺀 날'],
+        ['clean', '대청소', '주방·홀·냉장고 싹 뒤집어 청소한 날'], ['tax', '정산·세무', '월말 정산·부가세·장부 머리 싸맨 날'], ['rain', '비 오는 날', '날씨 영향 톡톡히 본 날'], ['rest', '기절 휴무', '정기휴무에 푹 쉬어 재충전한 날'],
+        ['regular', '단골 등장', '단골 손님이 와서 반가운 날'], ['stars', '별점 다섯', '리뷰·별점 좋아 기분 좋은 날'], ['solo', '혼자 영업', '직원 없이 혼자 다 해낸 날'], ['quiet', '썰렁', '손님이 뚝 끊겨 쓸쓸한 날'],
+        ['closed', '오늘 영업 끝', '마감·철수 끝, 문 닫고 뿌듯한 날'], ['coffee', '커피 한 모금', '잠깐 숨 돌리며 체력 충전한 날'], ['group', '단체 손님', '단체 주문·예약 들어온 날'], ['feast', '대목', '주말·연휴 대목 톡톡히 본 날']] },
     { id: 'free', sku: '', name: '새 스타일 맛보기', desc: '에스프레소·살구·황동 라인 맛보기', price: 0,
       items: [['sprout', '새싹'], ['heart', '하트'], ['coffee', '커피잔'], ['checkribbon', '체크 리본']] },
     { id: 'koknyang', sku: 'sticker_pack_koknyang', name: '콕냥 파일럿', desc: '고글 쓴 콕냥의 표정과 비행 소품', price: 1900,
@@ -28,8 +36,8 @@
       items: [['seal', '황동 인장'], ['soldout', 'SOLD OUT'], ['open', 'OPEN'], ['off', 'OFF'], ['ribbon', '리본'], ['crown', '왕관'],
         ['wax', '왁스 씰'], ['medal', '메달'], ['gem', '보석'], ['laurel', '월계관'], ['best', 'BEST'], ['coin', '금화']] }
   ];
-  var BY_ID = {}, BY_SKU = {}, LABEL = {};
-  PACKS.forEach(function (p) { BY_ID[p.id] = p; if (p.sku) BY_SKU[p.sku] = p; p.items.forEach(function (it) { LABEL['p:' + p.id + '/' + it[0]] = it[1]; }); });
+  var BY_ID = {}, BY_SKU = {}, LABEL = {}, DESC = {};
+  PACKS.forEach(function (p) { BY_ID[p.id] = p; if (p.sku) BY_SKU[p.sku] = p; p.items.forEach(function (it) { LABEL['p:' + p.id + '/' + it[0]] = it[1]; if (it[2]) DESC['p:' + p.id + '/' + it[0]] = it[2]; }); });
   var TOKEN = /^p:([a-z]+)\/([a-z]+)$/;
   // ---- 무료 테마팩(2D v52 에서 옮김) · 저장값은 예전 그대로 이모지 글자 1개 → 예전 기록·3D 와 그대로 호환. 팩을 잠그려면 lock: 1 ----
   var FREE = [
@@ -78,9 +86,10 @@
   var cloudPacks = [];
   function localPacks() { try { var a = JSON.parse(lsGet('soloStickerPacks:' + who()) || '[]'); return Array.isArray(a) ? a.filter(function (x) { return BY_ID[x]; }) : []; } catch (e) { return []; } }
   function owned() { var s = { free: 1 }; localPacks().concat(cloudPacks).forEach(function (x) { if (BY_ID[x]) s[x] = 1; }); return s; }
-  function has(id) { return !!owned()[id]; }
+  function isFreePack(id) { var p = BY_ID[id]; return !!p && !p.sku; } // sku 없는 팩(free·feel)은 누구나 무료
+  function has(id) { return isFreePack(id) || !!owned()[id]; }
   function canUse(id) { return demo() || has(id); } // 체험판: 모든 팩 미리 체험
-  function addLocal(id) { var a = localPacks(); if (a.indexOf(id) < 0) { a.push(id); lsSet('soloStickerPacks:' + who(), JSON.stringify(a)); } }
+  function addLocal(id) { if (isFreePack(id)) return; var a = localPacks(); if (a.indexOf(id) < 0) { a.push(id); lsSet('soloStickerPacks:' + who(), JSON.stringify(a)); } }
 
   function F() { var f = A.fb(); return f && f.db && f.doc && f.setDoc ? f : null; } // { db, doc, getDoc, setDoc } — 2D 는 window.firebaseDb·doc·setDoc(용돈기입장이면 doc 이 pocket_ledger 로), 3D 는 자기 Firestore
   function fb() { var f = F(); return f ? f.db : null; }
@@ -92,13 +101,13 @@
       if (user() !== u) return;
       cloudPacks = Array.isArray(arr) ? arr.filter(function (x) { return BY_ID[x]; }) : [];
       // 이 기기에만 있던 팩(예: 인터넷이 끊겼을 때 산 것)은 클라우드에도
-      var loc = localPacks().filter(function (x) { return x !== 'free' && cloudPacks.indexOf(x) < 0; });
+      var loc = localPacks().filter(function (x) { return !isFreePack(x) && cloudPacks.indexOf(x) < 0; });
       if (loc.length) await saveCloudPacks(cloudPacks.concat(loc));
     } catch (e) { console.warn('[스티커] 가진 팩 불러오기 실패(이 기기 기록만 사용)', e && (e.code || e.message)); }
   }
   async function saveCloudPacks(list) {
     var u = user(); if (demo() || !u || !fb()) return false;
-    var uniq = list.filter(function (x, i) { return BY_ID[x] && x !== 'free' && list.indexOf(x) === i; });
+    var uniq = list.filter(function (x, i) { return BY_ID[x] && !isFreePack(x) && list.indexOf(x) === i; });
     try { var f = F(); await f.setDoc(f.doc(f.db, 'users', u.uid), { unlockedPacks: uniq, stickerPacksUpdatedAt: Date.now() }, { merge: true }); cloudPacks = uniq; return true; }
     catch (e) { console.warn('[스티커] 가진 팩 클라우드 저장 실패(이 기기에는 저장됨)', e && (e.code || e.message)); return false; }
   }
@@ -380,7 +389,7 @@
     box.appendChild(tb);
     var locked = tab.premium && !canUse(tab.pack.id), grid = el('div', 'stk-grid'); grid.setAttribute('role', 'tabpanel'); grid.setAttribute('aria-label', tab.name);
     tab.items.forEach(function (v) {
-      var b = el('button', locked ? 'locked' : ''); b.type = 'button'; b.setAttribute('aria-label', label(v) + (locked ? ' (잠김)' : '')); b.setAttribute('aria-pressed', v === cur ? 'true' : 'false');
+      var b = el('button', locked ? 'locked' : ''); b.type = 'button'; b.setAttribute('aria-label', label(v) + (locked ? ' (잠김)' : '')); if (DESC[v]) b.title = label(v) + ' — ' + DESC[v]; b.setAttribute('aria-pressed', v === cur ? 'true' : 'false');
       b.appendChild(pic(v, 44));
       b.onclick = function () { if (locked) { picker.close(); openShop(tab.pack.id); return; } picker.close(); if (v !== cur) pickCtx.onPick(v); };
       grid.appendChild(b);

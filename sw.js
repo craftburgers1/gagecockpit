@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://craftburgers1.github.io/gagecockpit/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.13 — 무료 스티커 팩 「장사 공감」 24종(stickers/premium/feel-*.svg) 추가 · 프리미엄 스티커 64개 캐시
 // v64.12 — 홈 경영 진단 · [판단 기준](2025년 외식업체 경영실태조사 17행 · 배달앱 사용료 · 비외식업 참고치) · 피클 브리핑 지침 v61 · 이번 주 달력 맨 위 · 이익률 추정 · 셸에 js/bench.js 추가
 // v64.11 — 글씨체 고르기: 설정 「화면 · 글씨」 · 상업용 무료 한글 글씨체 17종(기본 포함) · 고를 때만 불러옴 · 계정에 함께 저장 · 셸에 js/typeface.js 추가
 // v64.10 — v64.9 회귀 2곳: 계급 띠 문구 말줄임 대신 줄바꿈(띠 간격 8px) · 지출 분석 막대 비교 문구와 금액 사이 8px · 셸 파일 목록 변화 없음
@@ -23,7 +24,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.12';
+const VERSION = 'v64.13';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
@@ -32,8 +33,8 @@ const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy
   'soloInstall.js', 'soloLegal.js', 'soloTour.js', 'soloPickle.js', 'soloStretch.js', 'soloStickers.js', 'soloTheme.js', 'soloCal.js', 'soloSearch.js', 'soloChannel.js', 'soloInvite.js', 'ai-agent.txt',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png',
   'icons/favicon-32.png', 'icons/apple-touch-icon-180.png', 'icons/mark-64.png'].concat(
-  // 프리미엄 스티커(직접 그린 SVG, 40개 · 모두 3KB 이하) — 오프라인에서도 붙인 스티커가 보이게
-  ['cafe-cake', 'cafe-cherry', 'cafe-cookie', 'cafe-croissant', 'cafe-donut', 'cafe-flower', 'cafe-icecream', 'cafe-latte', 'cafe-macaron', 'cafe-pudding', 'cafe-strawberry', 'cafe-teapot', 'free-checkribbon', 'free-coffee', 'free-heart', 'free-sprout', 'gold-best', 'gold-coin', 'gold-crown', 'gold-gem', 'gold-laurel', 'gold-medal', 'gold-off', 'gold-open', 'gold-ribbon', 'gold-seal', 'gold-soldout', 'gold-wax', 'koknyang-coffee', 'koknyang-compass', 'koknyang-gauge', 'koknyang-love', 'koknyang-pilot', 'koknyang-plane', 'koknyang-sleepy', 'koknyang-smile', 'koknyang-star', 'koknyang-wings', 'koknyang-wink', 'koknyang-wow'].map((n) => 'stickers/premium/' + n + '.svg'));
+  // 프리미엄 스티커(직접 그린 SVG, 64개 · 모두 3KB 이하) — 오프라인에서도 붙인 스티커가 보이게
+  ['cafe-cake', 'cafe-cherry', 'cafe-cookie', 'cafe-croissant', 'cafe-donut', 'cafe-flower', 'cafe-icecream', 'cafe-latte', 'cafe-macaron', 'cafe-pudding', 'cafe-strawberry', 'cafe-teapot', 'feel-boiling', 'feel-clean', 'feel-closed', 'feel-coffee', 'feel-delivery', 'feel-feast', 'feel-firepos', 'feel-goal', 'feel-group', 'feel-melting', 'feel-moneypile', 'feel-punk', 'feel-quiet', 'feel-rain', 'feel-regular', 'feel-rest', 'feel-runaway', 'feel-savior', 'feel-soldout', 'feel-solo', 'feel-stars', 'feel-superman', 'feel-tax', 'feel-zombie', 'free-checkribbon', 'free-coffee', 'free-heart', 'free-sprout', 'gold-best', 'gold-coin', 'gold-crown', 'gold-gem', 'gold-laurel', 'gold-medal', 'gold-off', 'gold-open', 'gold-ribbon', 'gold-seal', 'gold-soldout', 'gold-wax', 'koknyang-coffee', 'koknyang-compass', 'koknyang-gauge', 'koknyang-love', 'koknyang-pilot', 'koknyang-plane', 'koknyang-sleepy', 'koknyang-smile', 'koknyang-star', 'koknyang-wings', 'koknyang-wink', 'koknyang-wow'].map((n) => 'stickers/premium/' + n + '.svg'));
 const LIBS = ['https://cdn.tailwindcss.com', 'https://cdn.jsdelivr.net/', 'https://cdnjs.cloudflare.com/', 'https://unpkg.com/three@',
   'https://unpkg.com/xlsx@', 'https://cdn.sheetjs.com/', 'https://www.gstatic.com/firebasejs/', 'https://fonts.gstatic.com/'];
 

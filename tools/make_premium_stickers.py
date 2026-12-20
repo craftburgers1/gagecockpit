@@ -1,4 +1,4 @@
-# 가게콕핏 프리미엄 스티커(v58) 만들기 — stickers/premium/*.svg 를 이 파일에서 다시 만든다.
+# 가게콕핏 프리미엄 스티커(v58 · v64.13 장사 공감 24종 추가) 만들기 — stickers/premium/*.svg 를 이 파일에서 다시 만든다.
 # 모두 직접 그린 벡터(이모지·외부 그림 없음). 96×96, 투명 배경, 선 2.5px 에스프레소 + 살구·황동·버터 채움.
 # 실행: python3 tools/make_premium_stickers.py
 import os
@@ -74,6 +74,109 @@ STK = {
     'gold-best': stamp('BEST', DEEP, -4, 20),
     'gold-coin': f'<ellipse cx="50" cy="54" rx="30" ry="30" fill="{DEEP}" stroke="{DEEP}"/><circle cx="46" cy="48" r="30" fill="{GOLD}" stroke="{DEEP}"/><circle cx="46" cy="48" r="22" stroke="{DEEP}" stroke-width="1.8"/><text x="46" y="57" text-anchor="middle" font-family="Georgia,serif" font-size="26" font-weight="700" fill="{DEEP}" stroke="none">₩</text><path d="M28 34c3-4 7-6 11-7" stroke="{U}"/>',
 }
+
+# ── 장사 공감(v64.13, 무료) — 장사하는 하루의 속마음 24종. 얼굴형은 서로 다르게, 16px 에서도 읽히게 굵고 단순하게 ──
+R, SK, WT = '#e86b62', '#f6dcc4', '#f0c98e'  # 기존 체리 빨강 · 살결 · 쿠키 빵색
+
+
+def spark(x, y, s, fill=GOLD):  # 네 갈래 반짝이
+    return f'<path d="M{x} {y - s}Q{x + s * .22:g} {y - s * .22:g} {x + s} {y}Q{x + s * .22:g} {y + s * .22:g} {x} {y + s}Q{x - s * .22:g} {y + s * .22:g} {x - s} {y}Q{x - s * .22:g} {y - s * .22:g} {x} {y - s}z" fill="{fill}" stroke-width="2"/>'
+
+
+def limb(d, fill, w=6):  # 테두리 있는 굵은 팔다리
+    return f'<path d="{d}" stroke-width="{w + 5}"/><path d="{d}" stroke="{fill}" stroke-width="{w}"/>'
+
+
+def hair(cx, cy, r, fill=DEEP):
+    return f'<path d="M{cx - r} {cy - 1}a{r} {r} 0 0 1 {2 * r} 0c{-r * .5:g} {-r * .45:g} {-r * 1.4:g} {-r * .5:g} {-2 * r} 0z" fill="{fill}"/>'
+
+
+def star(cx, cy, r, fill=GOLD):
+    import math
+    pts = ' '.join(f'{cx + (r if i % 2 == 0 else r * .45) * math.sin(math.pi * i / 5):.1f} {cy - (r if i % 2 == 0 else r * .45) * math.cos(math.pi * i / 5):.1f}' for i in range(10))
+    return f'<path d="M{pts}z" fill="{fill}"/>'
+
+
+def drop(x, y, s=1, fill=LAV):
+    return f'<path transform="translate({x} {y}) scale({s})" d="M0-7C-3-2-5 1-5 3.5a5 5 0 0 0 10 0C5 1 3-2 0-7z" fill="{fill}" stroke-width="{2.2 / s:.2f}"/>'
+
+
+def dot(x, y, r=2.3):
+    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{E}" stroke="none"/>'
+
+
+def blush(x1, x2, y):
+    return f'<g fill="{A}" stroke="none" opacity=".75"><ellipse cx="{x1}" cy="{y}" rx="4" ry="2.4"/><ellipse cx="{x2}" cy="{y}" rx="4" ry="2.4"/></g>'
+
+
+FEEL = {
+    'zombie': f'<path d="M14 58c0-15 11-26 27-26s27 11 27 26v8c0 12-12 20-27 20S14 78 14 66z" fill="{MINT}"/><path d="M24 56h11m12 0h11"/><path d="M25 56c1 4 9 4 10 0m13 0c1 4 9 4 10 0" fill="{P}"/>{dot(30, 58, 1.8)}{dot(53, 58, 1.8)}<path d="M30 72c3-3 5 2 8 0s5-3 8 0 4 2 6 0"/><path d="M22 46l8-3"/>'
+              f'<path d="M62 32c0-11 6-18 13-18s13 7 13 18v8l-4-3-3 3-3-3-3 3-3-3-3 3-3-3z" fill="{P}"/>{dot(71, 27, 1.8)}{dot(79, 27, 1.8)}<path d="M73 33q2 2 4 0"/><path d="M60 40c-3 3-6 2-8 5" stroke="{B}" stroke-dasharray="1 5"/>',
+    'runaway': f'<circle cx="32" cy="56" r="22" fill="{P}"/><circle cx="25" cy="51" r="3.5"/><circle cx="39" cy="51" r="3.5"/><ellipse cx="32" cy="64" rx="3" ry="4"/><path d="M14 40l-4-3" stroke="{B}"/>'
+               f'<path d="M60 42c0-8 5-14 11-14s11 6 11 14-5 12-11 12-11-4-11-12z" fill="{LAV}"/>{dot(67, 40, 1.8)}{dot(75, 40, 1.8)}<path d="M66 54l-5 9h-4m19-9l4 8h4"/><path d="M81 38l4-7"/>{heart(86, 20, .9, R)}<path d="M54 32h-6m6 9h-10m8 9h-5" stroke="{B}"/>',
+    'melting': f'<path d="M12 82c0-5 16-8 36-8s36 3 36 8-16 7-36 7-36-2-36-7z" fill="{PINK}"/><rect x="44" y="58" width="8" height="24" rx="3" fill="{WT}"/>'
+               f'<path d="M30 62V42c0-10 8-16 18-16s18 6 18 16v20c0 4-5 4-5 0 0 6-6 6-6 0 0 3-4 3-4 0 0 5-6 5-6 0 0 3-4 3-4 0 0 4-5 4-5 0 0 6-6 6-6 0z" fill="{PINK}"/><path d="M37 45q3 3 6 0m10 0q3 3 6 0"/><ellipse cx="48" cy="54" rx="2.6" ry="3.2" fill="{A}"/>{drop(25, 46, .8)}'
+               f'<circle cx="80" cy="16" r="7" fill="{GOLD}"/><path d="M80 4v-1m10 13h1m-4-9l1-1m-21 2l-1-1m14 19l1 1" stroke="{GOLD}" stroke-width="3"/>',
+    'boiling': f'<path d="M16 60c0-14 14-22 32-22s32 8 32 22-14 26-32 26-32-12-32-26z" fill="{A}"/><path d="M30 60l4-4 4 4m20 0l4-4 4 4"/><path d="M38 70q10 8 20 0" fill="{P}"/>'
+               f'<g transform="rotate(-9 48 36)"><path d="M20 40c4-8 14-12 28-12s24 4 28 12z" fill="{B}"/><rect x="43" y="22" width="10" height="6" rx="2" fill="{DEEP}"/></g><path d="M12 38l-4-2m80 0l-4 2" stroke="{B}"/>'
+               f'<path d="M14 24c-4 0-4-6 0-6 0-5 7-5 7 0 4 0 4 6 0 6z" fill="{P}"/><path d="M76 16c-4 0-4-6 0-6 0-5 7-5 7 0 4 0 4 6 0 6z" fill="{P}"/><circle cx="30" cy="12" r="3" fill="{P}"/><path d="M68 52l4 4m0-4l-4 4" stroke="{R}" stroke-width="3"/>',
+    'superman': f'<path d="M42 46C30 54 20 66 12 84c10-3 20-2 28 2l8-32z" fill="{A}"/>{limb("M41 72l-4 14m16-14l4 14", SK, 6)}<path d="M38 46h22l3 28H35z" fill="{MINT}"/>'
+                f'{limb("M40 52l-6 9 5 5", SK, 6)}{limb("M58 50l10-16", SK, 6)}<circle cx="70" cy="28" r="6.5" fill="{SK}"/><circle cx="49" cy="32" r="13" fill="{SK}"/>{hair(49, 30, 13)}{dot(44, 34, 2)}{dot(54, 34, 2)}<path d="M44 40q5 4 10 0"/>'
+                f'{spark(84, 12, 7)}{spark(18, 20, 6)}<path d="M74 46l8 2m-10 8l8 4" stroke="{B}"/>',
+    'firepos': f'<path d="M14 62h56l4 22H10z" fill="{P}"/><g fill="{E}" stroke="none"><circle cx="26" cy="72" r="2"/><circle cx="36" cy="72" r="2"/><circle cx="46" cy="72" r="2"/><circle cx="56" cy="72" r="2"/></g><rect x="22" y="38" width="40" height="24" rx="4" fill="{MINT}"/><path d="M30 48h12m-12 6h20" stroke="{B}"/>'
+               f'<path d="M42 34c-9-5-7-16 0-22 1 6 6 7 6 0 9 6 10 16 4 22z" fill="{A}"/><path d="M46 34c-3-3-2-7 1-10 2 4 5 5 3 10z" fill="{GOLD}"/>'
+               f'<path d="M68 58l14-34 8 3-14 34z" fill="{P}"/><path d="M76 38l6 2m-9 6l6 2" stroke="{B}"/>{spark(16, 26, 5, R)}',
+    'moneypile': f'<rect x="16" y="42" width="46" height="24" rx="4" fill="{MINT}" transform="rotate(-8 39 54)"/><rect x="12" y="54" width="48" height="26" rx="4" fill="{MINT}"/><circle cx="36" cy="67" r="6" fill="{P}"/><rect x="22" y="52" width="7" height="30" rx="2" fill="{GOLD}"/>'
+                 f'<path d="M62 66v14c0 3 5 6 12 6s12-3 12-6V66" fill="{GOLD}"/><ellipse cx="74" cy="66" rx="12" ry="5" fill="{GOLD}"/><path d="M62 73c0 3 5 6 12 6s12-3 12-6" stroke="{DEEP}"/>'
+                 f'<path d="M68 48V26h-8l12-14 12 14h-8v22z" fill="{A}"/>{spark(22, 24, 7)}{spark(48, 14, 4)}',
+    'goal': f'<circle cx="40" cy="54" r="30" fill="{P}"/><circle cx="40" cy="54" r="21" fill="{A}"/><circle cx="40" cy="54" r="12" fill="{P}"/><circle cx="40" cy="54" r="4.5" fill="{E}" stroke="none"/>'
+            f'{limb("M42 52L72 22", B, 3)}<path d="M72 22l2-12 5 5 5 5-12 2z" fill="{GOLD}"/><path d="M80 88V62"/><path d="M80 62l11 5-11 5z" fill="{R}"/>{spark(14, 16, 6)}',
+    'soldout': f'<ellipse cx="40" cy="58" rx="28" ry="6" fill="{U}"/><path d="M12 58h56c0 16-12 26-28 26S12 74 12 58z" fill="{P}"/><path d="M12 58c0 3 12 6 28 6s28-3 28-6"/>'
+               f'{limb("M50 50l22-18", P, 4)}<ellipse cx="76" cy="28" rx="7" ry="5" fill="{P}" transform="rotate(-40 76 28)"/>'
+               f'<g transform="rotate(160 30 26)"><path d="M18 18h24v16H18z" fill="{WT}"/><path d="M18 18l-4-6h24l4 6" fill="{WT}"/></g><g fill="{E}" stroke="none"><circle cx="48" cy="20" r="1.8"/><circle cx="54" cy="26" r="1.6"/></g>{drop(86, 52, 1)}{drop(8, 40, .8)}',
+    'delivery': f'<path d="M8 46h14m-18 12h16m-12 12h12" stroke="{B}"/><rect x="26" y="54" width="38" height="30" rx="3" fill="{WT}"/><path d="M45 54v12" stroke="{DEEP}"/><rect x="32" y="28" width="28" height="26" rx="3" fill="{WT}"/><path d="M46 28v10" stroke="{DEEP}"/>'
+                f'<path d="M64 52h22l2 32H62z" fill="{P}"/><path d="M69 52c0-9 12-9 12 0"/>{heart(75, 62, .8, R)}{spark(80, 22, 6)}',
+    'savior': f'<ellipse cx="48" cy="12" rx="13" ry="4.5" stroke-width="7"/><ellipse cx="48" cy="12" rx="13" ry="4.5" stroke="{GOLD}" stroke-width="3.5"/><path d="M20 88c0-16 12-26 28-26s28 10 28 26z" fill="{MINT}"/><path d="M38 66h20v22H38z" fill="{P}"/><path d="M43 76h10" stroke="{B}"/>'
+              f'<circle cx="48" cy="38" r="15" fill="{SK}"/>{hair(48, 36, 15)}<path d="M40 41l3-3 3 3m4 0l3-3 3 3"/><path d="M43 47q5 4 10 0"/>{blush(39, 57, 46)}'
+              f'<path d="M72 70c-4 0-6-2-6-6v-4c0-3 2-5 5-5h2l1-7c0-3 5-3 5 0l-1 7h2c3 0 4 3 3 5l-2 6c-1 3-3 4-6 4z" fill="{SK}"/>{spark(16, 20, 6)}{spark(84, 30, 5)}',
+    'punk': f'<rect x="14" y="18" width="32" height="54" rx="7" fill="{P}"/><rect x="19" y="26" width="22" height="34" rx="3" fill="{LAV}"/><path d="M24 36l12 12m0-12L24 48" stroke="{R}" stroke-width="4"/><path d="M8 26l-4-3m4 14H3m5 12l-4 3m48-30l4-3m-4 14h5" stroke="{B}"/>'
+            f'<path d="M70 8v8"/><path d="M62 30c0-12 16-12 16 0"/><path d="M60 30h20l-2 10 6 4v40H56V44l6-4z" fill="{A}"/><rect x="63" y="58" width="14" height="10" rx="2" fill="{P}"/>{drop(52, 16, 1)}{drop(88, 66, .8)}',
+    'clean': f'{limb("M16 10l24 44", DEEP, 4)}<path d="M30 52l18-8 12 24-14 12z" fill="{GOLD}"/><path d="M40 52l8 20m-14-14l8 18" stroke="{DEEP}"/>'
+             f'<path d="M54 54h30l-4 32H58z" fill="{MINT}"/><ellipse cx="69" cy="54" rx="15" ry="4" fill="{P}"/><circle cx="62" cy="44" r="6" fill="{P}"/><circle cx="74" cy="40" r="8" fill="{P}"/><circle cx="84" cy="48" r="4" fill="{P}"/>{spark(14, 74, 7)}{spark(86, 18, 5)}',
+    'tax': f'<path d="M34 8h22v46l-4-3-3.5 3-3.5-3-3.5 3-3.5-3-4 3z" fill="{P}"/><path d="M40 18h10m-10 8h10m-10 8h6" stroke="{B}"/>'
+           f'<rect x="8" y="40" width="30" height="46" rx="5" fill="{P}"/><rect x="13" y="46" width="20" height="10" rx="2" fill="{MINT}"/><g fill="{E}" stroke="none"><circle cx="16" cy="64" r="2.2"/><circle cx="23" cy="64" r="2.2"/><circle cx="30" cy="64" r="2.2"/><circle cx="16" cy="72" r="2.2"/><circle cx="23" cy="72" r="2.2"/><circle cx="30" cy="72" r="2.2"/><circle cx="16" cy="80" r="2.2"/><circle cx="23" cy="80" r="2.2"/></g>'
+           f'<circle cx="66" cy="64" r="20" fill="{SK}"/><circle cx="58" cy="60" r="6" fill="{P}"/><circle cx="74" cy="60" r="6" fill="{P}"/><path d="M64 60h4"/>{dot(58, 61, 1.8)}{dot(74, 61, 1.8)}<path d="M58 75c3-3 5 2 8 0s5-3 8 0"/>{drop(86, 44, 1)}',
+    'rain': f'<path d="M12 48c0-18 16-30 36-30s36 12 36 30c-3-4-9-4-12 0-3-4-9-4-12 0-3-4-9-4-12 0-3-4-9-4-12 0-3-4-9-4-12 0-3-4-9-4-12 0z" fill="{P}"/><path d="M48 18c-6 6-10 18-12 30 3-4 9-4 12 0 3-4 9-4 12 0-2-12-6-24-12-30zM48 18c-14 4-24 16-24 30 3-4 9-4 12 0-2-12 2-22 12-30z" fill="{A}"/>'
+            f'{limb("M48 48v30c0 6-9 6-9 0", B, 3)}<path d="M18 86c0-3 9-5 22-5s22 2 22 5-9 4-22 4-22-1-22-4z" fill="{LAV}"/>{drop(10, 64, 1)}{drop(84, 62, 1)}{drop(70, 82, .8)}{drop(26, 70, .8)}',
+    'rest': f'<ellipse cx="26" cy="60" rx="18" ry="10" fill="{P}"/><circle cx="32" cy="50" r="13" fill="{SK}"/><path d="M25 50q3 3 6 0m5 0q3 3 6 0"/>'
+            f'<path d="M30 64c12-6 30-8 56-4v26H10V72c4-6 12-8 20-8z" fill="{LAV}"/><g fill="{P}" stroke="none"><circle cx="50" cy="74" r="2.6"/><circle cx="64" cy="70" r="2.6"/><circle cx="76" cy="78" r="2.6"/></g>'
+            f'<path d="M48 24h10l-10 10h10" stroke="{B}" stroke-width="3"/><path d="M62 12h7l-7 7h7" stroke="{B}" stroke-width="2.6"/><path d="M82 8a12 12 0 1 0 8 20a10 10 0 1 1-8-20z" fill="{GOLD}"/>',
+    'regular': f'<path d="M18 88c0-14 10-24 24-24s24 10 24 24z" fill="{PINK}"/>{limb("M60 72l12-26", SK, 6)}<circle cx="73" cy="42" r="6.5" fill="{SK}"/><path d="M82 32l4-3m-2 12h5" stroke="{B}"/>'
+               f'<circle cx="42" cy="44" r="15" fill="{SK}"/>{hair(42, 42, 15, B)}{dot(37, 47, 2)}{dot(48, 47, 2)}<path d="M37 53q5 4 10 0"/>{blush(32, 53, 51)}{heart(14, 12, 1.1, R)}'
+               f'<path d="M68 8a9 9 0 1 1-9 9"/><path d="M55 13l4 4 4-5"/>{spark(14, 66, 5)}',
+    'stars': star(14, 52, 9) + star(30, 30, 10) + star(48, 20, 11) + star(66, 30, 10) + star(82, 52, 9) + heart(48, 56, 2.1, R) + spark(84, 14, 4) + spark(12, 14, 4),
+    'solo': f'{limb("M40 66L22 44", SK, 5)}{limb("M56 66l18-22", SK, 5)}{limb("M38 74l-18 4", SK, 5)}{limb("M58 74l18 4", SK, 5)}<path d="M30 88c0-14 8-26 18-26s18 12 18 26z" fill="{A}"/>'
+            f'<circle cx="48" cy="44" r="13" fill="{SK}"/>{hair(48, 42, 13)}{dot(43, 47, 2)}{dot(53, 47, 2)}<path d="M45 53h6"/>'
+            f'<path d="M22 44l-6-8" stroke-width="4"/><ellipse cx="13" cy="31" rx="9" ry="6" fill="{DEEP}"/><rect x="70" y="24" width="14" height="22" rx="3" fill="{P}"/><path d="M88 26l4-3" stroke="{B}"/>'
+            f'<path d="M8 76h14l2 14H6z" fill="{P}"/><path d="M11 76c0-6 8-6 8 0"/><path d="M76 74h12v12c0 3-2 4-6 4s-6-1-6-4z" fill="{MINT}"/>{drop(70, 14, .8)}',
+    'quiet': f'<path d="M14 26h68l-5 12H19z" fill="{P}"/><path d="M28 26l-2 12m16-12v12m14-12l2 12m12-12l4 12" stroke="{A}" stroke-width="4"/><path d="M14 26h68l-5 12H19z"/><rect x="18" y="38" width="60" height="42" rx="3" fill="{U}"/><path d="M48 38v42M18 56h60" stroke="{B}"/>'
+             f'<circle cx="33" cy="72" r="9" fill="{SK}"/>{dot(30, 72, 1.6)}{dot(36, 72, 1.6)}<path d="M30 77q3-2 6 0"/><path d="M8 86h80"/>'
+             f'<path d="M78 80c-8 0-10-8-6-12 6-2 10 4 6 12z" fill="{GOLD}"/><path d="M60 72h-6m8 6h-8" stroke="{B}"/>',
+    'closed': f'<rect x="12" y="24" width="64" height="12" rx="3" fill="{B}"/><rect x="16" y="36" width="56" height="48" fill="{P}"/><path d="M16 46h56m-56 10h56m-56 10h56m-56 10h56" stroke="{B}" stroke-width="2"/><rect x="16" y="36" width="56" height="48"/>'
+              f'<path d="M30 54l4-4 4 4m12 0l4-4 4 4"/><path d="M38 62q6 5 12 0"/><path d="M40 72c0-6 8-6 8 0" stroke-width="3"/><rect x="37" y="72" width="14" height="11" rx="2" fill="{GOLD}"/>'
+              f'<path d="M80 6a10 10 0 1 0 9 16a8 8 0 1 1-9-16z" fill="{GOLD}"/>{spark(86, 40, 5)}{spark(10, 12, 4)}',
+    'coffee': f'<path d="M18 42h48v22c0 12-10 20-24 20S18 76 18 64z" fill="{MINT}"/><path d="M66 48h4c6 0 9 4 9 8s-3 8-9 8h-5"/><path d="M12 88h62" stroke="{B}"/><path d="M29 58q3 3 6 0m14 0q3 3 6 0"/><path d="M38 66q4 3 8 0"/>{blush(28, 56, 64)}'
+              f'<path d="M36 34c-3-4 3-6 0-10m12 10c-3-4 3-6 0-10" stroke="{B}"/>{heart(42, 6, 1.1, A)}',
+    'group': f'<path d="M4 88c0-12 8-20 20-20s20 8 20 20z" fill="{LAV}"/><path d="M52 88c0-12 8-20 20-20s20 8 20 20z" fill="{MINT}"/><circle cx="24" cy="54" r="11" fill="{SK}"/><circle cx="72" cy="54" r="11" fill="{SK}"/>{hair(24, 52, 11, B)}{hair(72, 52, 11)}'
+             f'<path d="M26 88c0-14 10-24 22-24s22 10 22 24z" fill="{A}"/><circle cx="48" cy="48" r="13" fill="{SK}"/>{hair(48, 46, 13)}'
+             f'{dot(21, 56, 1.7)}{dot(27, 56, 1.7)}{dot(69, 56, 1.7)}{dot(75, 56, 1.7)}{dot(43, 51, 1.9)}{dot(53, 51, 1.9)}<path d="M44 56q4 3 8 0"/>'
+             f'<g transform="rotate(10 78 18)"><rect x="68" y="4" width="20" height="26" rx="2" fill="{P}"/><path d="M72 12h12m-12 6h12m-12 6h7" stroke="{B}"/></g><g stroke="none"><rect x="16" y="20" width="6" height="4" fill="{R}" transform="rotate(30 19 22)"/><rect x="34" y="12" width="6" height="4" fill="{GOLD}"/><rect x="50" y="22" width="6" height="4" fill="{A}" transform="rotate(-25 53 24)"/><circle cx="10" cy="36" r="2.5" fill="{GOLD}"/></g>',
+    'feast': f'<path d="M8 86h80"/><rect x="14" y="62" width="14" height="24" rx="2" fill="{MINT}"/><rect x="34" y="46" width="14" height="40" rx="2" fill="{A}"/><rect x="54" y="28" width="14" height="58" rx="2" fill="{GOLD}"/>'
+             f'<circle cx="80" cy="70" r="9" fill="{GOLD}"/><circle cx="80" cy="70" r="4.5" stroke="{DEEP}" stroke-width="2"/>'
+             f'<path d="M22 22v-10m0 20v10M12 32h-8m28 0h-10m-17-7l4 4m-4 10l4-4m22-10l-4 4" stroke="{R}" stroke-width="3"/><circle cx="22" cy="32" r="4" fill="{GOLD}"/>{spark(82, 22, 7)}',
+}
+for k, v in FEEL.items():
+    STK['feel-' + k] = v
 
 out = os.path.join(os.path.dirname(__file__), '..', 'stickers', 'premium')
 os.makedirs(out, exist_ok=True)
