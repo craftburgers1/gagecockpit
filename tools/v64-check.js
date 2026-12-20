@@ -334,7 +334,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const AG = fs.readFileSync(path.join(ROOT, 'ai-agent.txt'), 'utf8'), D2 = fs.readFileSync(path.join(ROOT, '2d.html'), 'utf8'), PK = fs.readFileSync(path.join(ROOT, 'soloPickle.js'), 'utf8');
       ok('cardsales.or.kr 가 ai-agent.txt · 2d.html · soloPickle.js 어디에도 없음', ![AG, D2, PK].some((t) => t.includes('cardsales.or.kr')) && !/카드매출조회/.test(AG + D2 + PK));
       const emb = (/<script type="text\/plain" id="ai-agent-instructions">([\s\S]*?)<\/script>/.exec(D2) || [])[1] || '';
-      ok('ai-agent.txt 머리 v61 · 2026-12-20 · 2d.html 사본과 똑같음', AG.includes('(v61 · 2026-12-20 ·') && emb.trim() === AG.trim());
+      ok('ai-agent.txt 머리 v62 · 2026-12-20 · 2d.html 사본과 똑같음', AG.includes('(v62 · 2026-12-20 ·') && emb.trim() === AG.trim());
       const need = ['사장님용 웹 대시보드', '시간대별 판매량 / 매장 관리 / 매장 상품 관리 / 매출(기간별·상품별) / 정산(결제수단·입금처)', '카드사별 입금 예정액·정산 예정 메뉴는 없고, 여신금융협회 연동도 없다',
         '카드/홀 +2~3영업일, 주말·공휴일 제외', '① 배달앱 개별 연결', '② 이메일 정산서·주문 메일', '③ 안드로이드 문자·알림 도우미', '④ 마감표·영수증 사진 1장 공유', 'POS 내 정산 메뉴 또는 카드 매출 + 평일·공휴일 영업일 주기로 내일 입금 예정액을 추정',
         '포스·카드사 앱·가맹점 계약서로 확인하고, 모르면 "확인 필요"', '취소 메일이 오지 않는 한 일일이 묻지 않고 자동 등록', '완전히 같은 중복 건이 이미 들어가 있으면 묻지 않고 1건만 남기고',

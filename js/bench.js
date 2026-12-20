@@ -186,7 +186,7 @@
   }
   function get(t) {
     const S = GC.store.S; const useDoc = S && !S.demo && !/[?&]testgate=1(&|$)/.test(location.search);
-    return (useDoc && fromDoc(docVal, t)) || diagnose(S.config, GC.store.actual(S.ledger), t);
+    return (useDoc && !(docVal && docVal.basis === 'pocket') && fromDoc(docVal, t)) || diagnose(S.config, GC.store.actual(S.ledger), t);
   }
   function html(t) {
     const r = get(t); const esc = u.esc;

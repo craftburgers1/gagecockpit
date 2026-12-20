@@ -677,3 +677,13 @@ html[data-typeface="gowun-dodum"], html[data-typeface="ssurround-air"], html[dat
 .bn-tr.me { background: var(--gold-soft); font-weight: 700; } .bn-tr.me b { font-weight: 700; }
 .bn-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .bn-links a { font-size: .84rem; color: var(--gold-ink); text-decoration: underline; min-height: 44px; display: inline-flex; align-items: center; }
+/* v64.14 용돈기입장 「이번 달 용돈 브리핑」 — 현황 카드 결 그대로, 한 줄 솔루션만 살짝 황동 */
+.pkb-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pkb-h span { font-size: .74rem; color: var(--mute); }
+.pkb-l { word-break: keep-all; }
+.pkb .meter.pkb-m { margin: 8px 0 4px; }
+.pkb .meter.pkb-m i { transition: none; }
+.pkb-tip { margin-top: 12px; padding: 10px 12px; border-radius: var(--r-s); background: var(--gold-soft); word-break: keep-all; }
+.pkb-tip b { display: block; font-size: .74rem; font-weight: 600; letter-spacing: .04em; color: var(--gold-ink); margin-bottom: 2px; }
+.pkb-tip p { margin: 0; font-size: .88rem; line-height: 1.5; color: var(--ink); }
+.pkb-tip p + p { margin-top: 4px; }

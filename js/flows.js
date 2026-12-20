@@ -156,7 +156,7 @@
     const box = '<div id="newCatBox" hidden style="margin-top:16px"><input class="iv-in" data-k="newcat" maxlength="20" placeholder="새 항목 이름, ' + (f.kind === 'in' ? (pocket ? '예) 세뱃돈' : '예) 단체 도시락') : '예) 꽃값') + '"></div>';
     if (f.kind === 'in') return '<div class="pills grid2">' + c.sales.map((x) => p('sales', 'store', x)).join('') + nw('sales', 'store') + '</div>' + box;
     if (pocket) return '<div class="sec-label">자주 쓰는 곳</div><div class="pills">' + c.variable.map((x) => p('variable', 'store', x)).join('') + nw('variable', 'store') + '</div>' +
-      '<div class="sec-label">매달 나가는 돈</div><div class="pills">' + c.fixed.map((x) => p('fixed', 'store', x)).join('') + nw('fixed', 'store') + '</div>' + box;
+      '<div class="sec-label">매달 나가는 돈</div><div class="pills">' + (GC.pocket ? GC.pocket.fixedList(c) : c.fixed).map((x) => p('fixed', 'store', x)).join('') + nw('fixed', 'store') + '</div>' + box;
     return '<div class="sec-label">가게 · 그때그때 쓰는 돈</div><div class="pills">' + c.variable.map((x) => p('variable', 'store', x)).join('') + nw('variable', 'store') + '</div>' +
       '<div class="sec-label">가게 · 매달 나가는 돈</div><div class="pills">' + c.fixed.map((x) => p('fixed', 'store', x)).join('') + nw('fixed', 'store') + '</div>' +
       '<div class="sec-label">개인 · 집 살림</div><div class="pills">' + c.personal.map((x) => p('variable', 'personal', x)).join('') + nw('variable', 'personal') + '</div>' + box;
@@ -250,15 +250,16 @@
 
   // ───────── 월세 · 고정비 금액 (경영 진단용, v64.12) ─────────
   function fixedAmounts() {
-    const c = st.S.config; const items = (c.fixed || []).slice(); const old = c.fixedAmt || {};
-    if (!items.length) { ui.toast('먼저 항목 정리에서 고정비 항목을 더해 주세요'); return; }
+    const c = st.S.config; const pk = c.mode === 'pocket' && GC.pocket; const W = pk ? '매달 나가는 돈' : '고정비';
+    const items = pk ? GC.pocket.fixedList(c) : (c.fixed || []).slice(); const old = c.fixedAmt || {}; // v64.14 용돈기입장은 「매달 나가는 돈」 목록
+    if (!items.length) { ui.toast('먼저 항목 정리에서 ' + W + ' 항목을 더해 주세요'); return; }
     const f = {}; items.forEach((x, i) => { f['a' + i] = old[x] || 0; });
     const steps = items.map((x, i) => ({ name: x, q: "'" + esc(x) + "'" + u.josa(x, '은', '는').slice(x.length) + '<br>한 달에 얼마예요?', lead: '모르는 것은 나중에 넣어도 돼요.', skip: '나중에', skipKeys: ['a' + i], next: () => '다음',
       body: (f) => ui.amountPad(f, 'a' + i) }));
-    ui.ask({ name: '고정비 금액', form: f, noAsk: true, last: '저장하기', steps, finish: (f) => {
-      const fa = {}; items.forEach((x, i) => { if (f['a' + i] > 0) fa[x] = Math.round(f['a' + i]); });
+    ui.ask({ name: W + ' 금액', form: f, noAsk: true, last: '저장하기', steps, finish: (f) => {
+      const fa = pk ? Object.assign({}, old) : {}; items.forEach((x, i) => { delete fa[x]; if (f['a' + i] > 0) fa[x] = Math.round(f['a' + i]); });
       if (Object.keys(fa).length) c.fixedAmt = fa; else delete c.fixedAmt;
-      st.save(); ui.toast(Object.keys(fa).length ? '고정비 금액을 넣었어요. 경영 진단에 바로 반영했어요' : '넣은 금액이 없어요'); ui.refresh();
+      st.save(); ui.toast(!Object.keys(fa).length ? '넣은 금액이 없어요' : pk ? '매달 나가는 돈을 넣었어요. 용돈 브리핑에 바로 반영했어요' : '고정비 금액을 넣었어요. 경영 진단에 바로 반영했어요'); ui.refresh();
     } });
   }
 

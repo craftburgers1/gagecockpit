@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://craftburgers1.github.io/gagecockpit/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.14 — 용돈기입장: 호칭(사장님 대신 닉네임 · 회원님) · 첫 인터뷰(호칭 · 한 달 예산 · 매달 나가는 돈) · 홈 「이번 달 용돈 브리핑」과 한 줄 솔루션 · 셸에 js/pocket.js 추가
 // v64.13 — 무료 스티커 팩 「장사 공감」 24종(stickers/premium/feel-*.svg) 추가 · 프리미엄 스티커 64개 캐시
 // v64.12 — 홈 경영 진단 · [판단 기준](2025년 외식업체 경영실태조사 17행 · 배달앱 사용료 · 비외식업 참고치) · 피클 브리핑 지침 v61 · 이번 주 달력 맨 위 · 이익률 추정 · 셸에 js/bench.js 추가
 // v64.11 — 글씨체 고르기: 설정 「화면 · 글씨」 · 상업용 무료 한글 글씨체 17종(기본 포함) · 고를 때만 불러옴 · 계정에 함께 저장 · 셸에 js/typeface.js 추가
@@ -24,11 +25,11 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.13';
+const VERSION = 'v64.14';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
-  'js/backfill.js', 'js/screens.js', 'js/tools.js', 'js/sms.js', 'js/auto.js', 'js/extras.js', 'js/bridge.js', 'js/kok.js', 'js/rank.js', 'js/deposit.js', 'js/bench.js', 'js/typeface.js', 'js/app.js',
+  'js/backfill.js', 'js/screens.js', 'js/tools.js', 'js/sms.js', 'js/auto.js', 'js/extras.js', 'js/bridge.js', 'js/kok.js', 'js/rank.js', 'js/deposit.js', 'js/bench.js', 'js/pocket.js', 'js/typeface.js', 'js/app.js',
   'soloAuth.js', 'soloBoard.js', 'soloBook.js', 'soloHolidays.js', 'soloI18n.js', 'soloI18n.en.js', 'soloI18n.ja.js',
   'soloInstall.js', 'soloLegal.js', 'soloTour.js', 'soloPickle.js', 'soloStretch.js', 'soloStickers.js', 'soloTheme.js', 'soloCal.js', 'soloSearch.js', 'soloChannel.js', 'soloInvite.js', 'ai-agent.txt',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png',

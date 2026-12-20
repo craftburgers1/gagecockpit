@@ -15,6 +15,7 @@
   screens.welcome = {
     title: '', render: () => {
       const cloud = GC.cloud && GC.cloud.on();
+      if (pocketEntry()) return welcomePocket(cloud); // v64.14 용돈기입장으로 처음 열면 사장님 없이
       return '<section class="splash"><div class="mono fade" style="--d:0s">콕</div>' +
       '<h1>' + u.reveal('사장님, 어서 오세요.') + '<br>' + u.reveal('장부는 제가 도와드릴게요.', 4) + '</h1>' +
       '<p class="lead fade" style="--d:1.1s">물어보는 대로 답만 하시면 돼요.<br>한 번에 한 가지씩, 천천히 여쭐게요.</p>' +
@@ -25,6 +26,19 @@
       '<p class="fine fade" style="--d:1.6s">' + (cloud ? '지금 가게콕핏을 쓰시던 구글 계정이면<br>적어 두신 장부가 그대로 이어져요.' : '로그인 없이 쓰면 적으신 내용은<br>이 기기 안에만 남아요.') + '</p></section>' + (GC.auto && GC.auto.byPickle ? GC.auto.guideHtml() : ''); // v64.4 피클이 로그인 전에도 할 일을 읽게
     }
   };
+
+  // v64.14 용돈기입장 첫 화면: ?mode=pocket 으로 열었거나 용돈기입장 모양일 때
+  function pocketEntry() { let pk = false; try { pk = sessionStorage.getItem('gcc.mode') === 'pocket'; } catch (e) { /* 무시 */ } return pk || pocket(); }
+  function welcomePocket(cloud) {
+    return '<section class="splash"><div class="mono fade" style="--d:0s">콕</div>' +
+      '<h1>' + u.reveal('용돈기입장,') + '<br>' + u.reveal('가볍게 시작해요.', 1) + '</h1>' +
+      '<p class="lead fade" style="--d:1.1s">몇 가지만 여쭤보고<br>이번 달 쓸 수 있는 돈을 알려 드릴게요.</p>' +
+      '<div class="fade" style="--d:1.4s">' +
+      (cloud ? '<button class="btn pri block" data-act="login">구글 계정으로 시작하기</button>' : '<button class="btn pri block" data-act="pk-setup">용돈기입장 시작하기</button>') +
+      '<button class="btn ghost block" data-act="demo">견본 용돈기입장으로 먼저 둘러보기</button></div>' +
+      (cloud && GC.cloud.err ? '<p class="err">' + esc(GC.cloud.err) + '</p>' : '') +
+      '<p class="fine fade" style="--d:1.6s">' + (cloud ? '쓰시던 구글 계정이면<br>적어 두신 용돈기입장이 그대로 이어져요.' : '로그인 없이 쓰면 적으신 내용은<br>이 기기 안에만 남아요.') + '</p></section>' + (GC.auto && GC.auto.byPickle ? GC.auto.guideHtml() : '');
+  }
 
   // ───────── 처음 화면 ─────────
   // 첫 화면 숫자 세 개와 예정 · 월말 예상 한 줄 (지금 앱 대시보드에 있던 것)
@@ -81,10 +95,11 @@
       if (yOk) nudges.push({ id: 'yday', cls: 'warn', icon: 'sun', text: '어제 <b>' + esc(y.missing.join(', ')) + '</b>' + u.josa(y.missing[y.missing.length - 1], '이', '가').slice(y.missing[y.missing.length - 1].length) + ' 아직 비어 있어요.', acts: [['yday-fill', '지금 적기', 'pri'], ['yday-off', '어제는 쉬었어요', 'ghost'], ['yday', '어제 매출 보기', 'ghost']] });
       if (GC.backfill.worthAsking()) nudges.push({ id: 'backfill', icon: 'book', text: st.S.ledger.length < 40 ? '아직 장부가 가벼워요. <b>지난 내역도 함께 채워</b> 볼까요?' : '<b>지난 내역도 채워</b> 두면 지난해와 견줄 수 있어요.', acts: [['backfill', '함께 채우기', 'pri'], ['nudge-later', '나중에', 'ghost']] });
       if (due.length) nudges.push({ id: 'fixed', icon: 'receipt', text: '이번 달 <b>' + esc(due.slice(0, 2).map((d) => d.category).join(', ')) + (due.length > 2 ? ' 등 ' + due.length + '건' : '') + '</b>, 지난달처럼 적을까요?', acts: [['fixed-all', '네, 적어 주세요', 'pri'], ['nudge-later', '나중에', 'ghost']] });
+      const pn = GC.pocket.nudge(); if (pn) nudges.unshift(pn); // v64.14 호칭 · 예산이 비었으면 먼저
       const hide = S().seen['nudge-' + t] || [];
       const shown = nudges.filter((n) => !hide.includes(n.id)).slice(0, 2);
       return GC.rank.topHtml(c.name, S().demo) +
-        '<h1 class="hello">' + u.reveal(u.greet() + ',') + '<br>' + '<em>' + u.reveal('사장님.', 2) + '</em></h1>' +
+        '<h1 class="hello">' + u.reveal(u.greet() + ',') + '<br>' + '<em>' + u.reveal(pocket() ? GC.pocket.callName() + '.' : '사장님.', 2) + '</em></h1>' +
         '<p class="date-line fade" style="--d:.3s">' + esc(u.longDate(t)) + '</p>' + weekHtml(t) +
         GC.auto.reportHtml() +
         '<section class="brief fade" style="--d:.5s"><div class="eyebrow">이번 달 ' + l.net + '</div>' +
@@ -92,7 +107,7 @@
         '<p class="say">' + say + '</p>' +
         (!pocket() && m.sales ? homeNums(m, k, t) : '') + (!pocket() ? GC.bench.html(t) + GC.deposit.html(t) : '') +
         (goal ? '<div class="meter"><i style="--w:' + Math.min(100, u.pct(pocket() ? Math.max(0, netNow) : m.sales, goal)) + '%"></i></div><div class="meter-l"><span>' + (pocket() ? '모을 돈 ' : '목표 ') + u.man(goal) + '</span><span>' + u.pct(pocket() ? Math.max(0, netNow) : m.sales, goal) + '%</span></div>' : '') +
-        '</section>' +
+        '</section>' + GC.pocket.html(t) +
         shown.map((n, i) => '<div class="nudge fade ' + (n.cls || '') + '" style="--d:' + (.6 + i * .1) + 's"><div class="dot">' + ic(n.icon) + '</div><div><p>' + n.text + '</p><div class="acts">' +
           n.acts.map(([a, lb, cls]) => '<button class="btn sm ' + cls + '" data-act="' + a + '" data-n="' + n.id + '">' + lb + '</button>').join('') + '</div></div></div>').join('') +
         '<h2 class="ask-title fade" style="--d:.7s">무엇을 도와드릴까요?</h2>' +
@@ -434,10 +449,10 @@
         '<button class="switch tf-open" data-act="typeface"><span>글씨체</span><span class="tf-now"><b>' + esc(GC.typeface.name(pr.typeface)) + '</b>' + ic('chev') + '</span></button>' +
         '<div class="switch"><span>화면 밝기</span>' + seg('theme', [['light', '밝게'], ['dark', '어둡게']], pr.theme === 'dark' ? 'dark' : 'light') + '</div>' +
         '<div class="switch"><span>움직이는 효과</span>' + seg('motion', [[true, '켜기'], [false, '끄기']], pr.motion) + '</div></div>' +
-        '<div class="panel"><h3>가게</h3>' +
-        '<button class="item" data-act="setup-edit"><div class="it"><b>가게 정보 바꾸기</b><span>' + esc(c.name + ' · ' + c.industryName) + '</span></div>' + ic('chev') + '</button>' +
+        (pocket() ? pocketPanel(c) : '<div class="panel"><h3>가게</h3>' +
+        '<button class="item" data-act="setup-edit"><div class="it"><b>가게 정보 바꾸기</b><span>' + esc(c.name + ' · ' + c.industryName) + '</span></div>' + ic('chev') + '</button>') +
         '<button class="item" data-act="goal"><div class="it"><b>' + (pocket() ? '모을 돈 정하기' : '매출 목표 정하기') + '</b><span>' + (c.goal ? u.man(c.goal) : '아직 정하지 않았어요') + '</span></div>' + ic('chev') + '</button>' +
-        '<button class="item" data-act="go" data-to="cats"><div class="it"><b>항목 정리</b><span>매출 ' + c.sales.length + ' · 고정비 ' + c.fixed.length + ' · 변동비 ' + c.variable.length + '가지</span></div>' + ic('chev') + '</button>' +
+        '<button class="item" data-act="go" data-to="cats"><div class="it"><b>항목 정리</b><span>' + (pocket() ? '들어온 돈 ' + c.sales.length + ' · 매달 나가는 돈 ' + GC.pocket.fixedList(c).length + ' · 자주 쓰는 곳 ' + c.variable.length : '매출 ' + c.sales.length + ' · 고정비 ' + c.fixed.length + ' · 변동비 ' + c.variable.length) + '가지</span></div>' + ic('chev') + '</button>' +
         '<div class="switch"><span>장부 방식</span><div class="seg"><button data-act="mode" data-v="pro" aria-pressed="' + (c.mode !== 'pocket') + '">가게 장부</button><button data-act="mode" data-v="pocket" aria-pressed="' + (c.mode === 'pocket') + '">용돈기입장</button></div></div></div>' +
         '<div class="panel"><h3>데이터</h3>' +
         '<button class="item" data-act="export-xlsx"><div class="it"><b>엑셀로 받기</b><span>장부 전체를 엑셀 파일로</span></div>' + ic('download') + '</button>' +
@@ -453,6 +468,16 @@
         '<p class="foot">가게콕핏 새 버전 1.0<br>' + (S().cloud ? '장부는 구글 계정에 저장돼요' : S().demo ? '견본 가게예요. 적으신 내용은 이 기기 안에만 남아요' : '적으신 내용은 이 기기 안에만 남아요') + '</p>';
     }
   };
+
+  // v64.14 용돈기입장 설정: 호칭 · 한 달 예산 · 매달 나가는 돈 · 인터뷰 다시 하기
+  function pocketPanel(c) {
+    const P = GC.pocket; const fa = P.fixedAmtSum(c); const it = (act, b, sp) => '<button class="item" data-act="' + act + '"><div class="it"><b>' + b + '</b><span>' + esc(sp) + '</span></div>' + ic('chev') + '</button>';
+    return '<div class="panel pk-set"><h3>내 용돈기입장</h3>' +
+      it('pk-nick', '호칭', P.nick(c) ? P.callName(c) : '아직 없어요 · 지금은 회원님') +
+      it('pk-budget', '한 달 예산', c.budget ? u.man(c.budget) : '아직 정하지 않았어요') +
+      it('pk-fixed', '매달 나가는 돈', fa ? Object.keys(c.fixedAmt).length + '가지 · ' + u.won(fa) : '금액 넣기') +
+      it('pk-redo', '용돈기입장 인터뷰 다시 하기', '호칭 · 예산 · 매달 나가는 돈을 한 번에');
+  }
 
   // ───────── 사용 설명서 ─────────
   screens.help = {
@@ -495,8 +520,13 @@
       case 'setup': return GC.flows.setup();
       case 'login': return GC.app.login();
       case 'logout': return ui.confirmBox('로그아웃할까요? 이 기기의 사본만 지우고 계정 장부는 그대로 둬요.', '로그아웃', '그대로 두기', () => GC.app.logout());
-      case 'setup-edit': return GC.flows.setup({ edit: true });
-      case 'demo': st.startDemo(); GC.auto.primeDemo(); GC.app.applyPrefs(); ui.home(); setTimeout(() => ui.toast('견본 가게예요. 마음껏 눌러 보세요'), 600); return;
+      case 'setup-edit': return pocket() ? GC.flows.pocketSetup({ edit: true }) : GC.flows.setup({ edit: true });
+      case 'pk-setup': return GC.flows.pocketSetup();
+      case 'pk-redo': return GC.flows.pocketSetup({ edit: true });
+      case 'pk-nick': return GC.pocket.editNick();
+      case 'pk-budget': return GC.pocket.editBudget();
+      case 'pk-fixed': return GC.flows.fixedAmounts();
+      case 'demo': st.startDemo(); GC.auto.primeDemo(); GC.app.applyPrefs(); ui.home(); setTimeout(() => ui.toast(pocket() ? '견본 용돈기입장이에요. 마음껏 눌러 보세요' : '견본 가게예요. 마음껏 눌러 보세요'), 600); return;
       case 'write': return GC.flows.write({});
       case 'more': return moreSheet();
       case 'backfill': return GC.backfill.start();
@@ -536,7 +566,9 @@
       case 'bench': return GC.bench.openSheet();
       case 'fixed-amt': return GC.flows.fixedAmounts();
       case 'pref': { const v = b.dataset.v; S().prefs[b.dataset.k] = v === 'true' ? true : v === 'false' ? false : v; st.save(); GC.app.applyPrefs(); return ui.refresh(); }
-      case 'mode': cfg().mode = b.dataset.v; st.save(); ui.toast(b.dataset.v === 'pocket' ? '용돈기입장 모양으로 바꿨어요' : '가게 장부 모양으로 바꿨어요'); return ui.refresh();
+      case 'mode': cfg().mode = b.dataset.v; st.save(); ui.toast(b.dataset.v === 'pocket' ? '용돈기입장 모양으로 바꿨어요' : '가게 장부 모양으로 바꿨어요'); ui.refresh();
+        if (b.dataset.v === 'pocket' && !S().demo && GC.pocket.needsSetup()) GC.flows.pocketSetup(); // v64.14 처음 고르면 인터뷰
+        return;
       case 'export-xlsx': return GC.tools.exportPick();
       case 'redemo': return ui.confirmBox('지금 적힌 것을 지우고 견본 가게로 다시 채울까요?', '다시 채우기', '그대로 두기', () => { st.startDemo(); ui.home(); ui.toast('견본 데이터를 다시 채웠어요'); });
       case 'wipe': return ui.confirmBox('이 기기에 적은 것을 모두 지울까요? 되돌릴 수 없어요.', '모두 지우기', '그대로 두기', () => { st.reset(); GC.app.start(); }, true);

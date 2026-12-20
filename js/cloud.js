@@ -120,9 +120,10 @@
     let remoteCfg = cfgSnap.exists() ? cfgSnap.data() : null;
     let ext = extSnap.exists() ? extSnap.data() : {};
     C.pocketOnly = urlPocket() && !(remoteCfg && remoteCfg.industryKey === 'pocket');
+    let psNone = false; C.pocketNew = false;
     C.extDoc = C.pocketOnly ? 'concierge_pocket' : 'concierge';
     if (C.pocketOnly) { // 가게 설정 대신 용돈기입장 견본 항목 + 따로 둔 이 앱 설정
-      const ps = await F.getDoc(F.doc(db, ...P(), 'settings', 'concierge_pocket')); ext = ps.exists() ? ps.data() : {};
+      const ps = await F.getDoc(F.doc(db, ...P(), 'settings', 'concierge_pocket')); ext = ps.exists() ? ps.data() : {}; psNone = !ps.exists();
       remoteCfg = { industryKey: 'pocket', name: (ext.config && ext.config.name) || '내 용돈기입장' };
     }
     if (!remoteCfg) return { found: false, rows: 0 };
@@ -144,6 +145,7 @@
     if (!S.setupAt) S.setupAt = u.today();
     st.replace(S, true);
     remember();
+    C.pocketNew = C.pocketOnly && psNone && !rows.length; // v64.14 가게 계정이 용돈기입장을 처음 열었음 → 열고 나서 인터뷰
     return { found: true, rows: rows.length };
   }
   function remember() {
@@ -241,6 +243,6 @@
 
   function who() { if (!C.user) return null; return { uid: C.user.uid, name: C.user.displayName || '', email: C.user.email || '' }; }
 
-  GC.cloud = { on, boot, signIn, signOut, signedIn, afterLogin, adopt, push, schedule, listen, who, flushRefresh, get err() { return C.err; }, set err(v) { C.err = v; },
+  GC.cloud = { on, boot, signIn, signOut, signedIn, afterLogin, adopt, push, schedule, listen, who, flushRefresh, get err() { return C.err; }, get pocketNew() { return !!C.pocketNew; }, set err(v) { C.err = v; },
     _sdk: null, _C: C, _toRemote: toRemote, _fromRemote: fromRemote };
 })(window.GC);
