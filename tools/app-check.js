@@ -50,7 +50,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const intro = await p.evaluate(() => ({ h1: [...document.querySelectorAll('.hero h1 > span')].map((s) => s.textContent).join('|'), kok: !!document.querySelector('svg.kok, .kok'),
       paper: getComputedStyle(document.body).backgroundColor, over: document.documentElement.scrollWidth - innerWidth,
       pro: [...document.querySelectorAll('a')].filter((a) => /무료로 가게콕핏 시작하기/.test(a.textContent)).map((a) => a.getAttribute('href')),
-      pocket: [...document.querySelectorAll('a')].filter((a) => /용돈기입장/.test(a.textContent)).map((a) => a.getAttribute('href')) }));
+      pocket: [...document.querySelectorAll('a')].filter((a) => a.getClientRects().length && /용돈기입장/.test(a.textContent)) /* v64.15 보완: 숨은 용돈기입장 인트로 제외 */.map((a) => a.getAttribute('href')) }));
     ok('소개 = 원래 인트로(3줄 제목 · 콕냥 · 종이색 · 가로 넘침 0)', intro.h1 === '완전자동 딸깍|가계부, 근태앱|가게콕핏' && intro.kok && intro.paper === 'rgb(244, 241, 236)' && intro.over === 0, intro);
     ok('소개 버튼: PRO → app.html?mode=pro&start=1&intro=1 · 용돈기입장 → app.html?mode=pocket&start=1', intro.pro.length === 2 && intro.pro.every((h) => h === 'app.html?mode=pro&start=1&intro=1') && intro.pocket.every((h) => h === 'app.html?mode=pocket&start=1'), intro);
     await shot(p, '1-intro');

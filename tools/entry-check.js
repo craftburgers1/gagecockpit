@@ -208,6 +208,44 @@ const page = s => s.replace(BASE, '/');
     }
     await c.close();
 
+    // v64.15 보완: ?mode=pocket(대소문자 무시) → 같은 index.html 안에서 용돈기입장 인트로만 · 가게 이야기 0건 · 기본 주소는 그대로
+    c = await ctx(); ({ p } = await open(c, 'index.html', 300)); const pkErr = [];
+    p.on('pageerror', e => pkErr.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) pkErr.push(m.text()); });
+    await p.goto(BASE + 'index.html?mode=pocket', { waitUntil: 'load' }); await p.waitForTimeout(400);
+    const BAN = /자영업자|가게|사장님|식자재비|가겟세|근태|알바|직원|POS|배민|쿠팡이츠|요기요|매출|거래처|영업이익|경영진단|3D 일터/;
+    for (const w of [360, 390, 320]) {
+      await p.setViewportSize({ width: w, height: 844 }); await p.waitForTimeout(150);
+      const t = await p.evaluate(re => {
+        const vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden', P = document.getElementById('pocketIntro'), q = s => P.querySelector(s);
+        const e = q('.hero-know .eyebrow'), cs = getComputedStyle(e), btns = [...P.querySelectorAll('.pk-actions a.btn')];
+        return { ban: (document.body.innerText.match(new RegExp(re, 'g')) || []), url: location.search, title: document.title, desc: document.querySelector('meta[name="description"]').content,
+          hidden: ['body > header.nav', 'body > main', 'body > footer'].every(s => !vis(document.querySelector(s))), h1: vis(q('h1')) && q('h1').textContent, eyebrow: vis(e) && e.textContent,
+          items: [...P.querySelectorAll('.hero-know li')].filter(vis).map(li => li.textContent), btns: btns.filter(vis).map(a => a.textContent.trim() + '→' + a.getAttribute('href')),
+          appLinks: [...P.querySelectorAll('a[href^="app.html"]')].every(a => /mode=pocket/.test(a.getAttribute('href'))), cta: q('.nav-cta').getAttribute('href'), mark: q('.wordmark').textContent,
+          fs: parseFloat(cs.fontSize), fw: +cs.fontWeight, color: cs.color, lines: Math.round(e.getBoundingClientRect().height / parseFloat(cs.lineHeight)), over: document.documentElement.scrollWidth - innerWidth,
+          markR: q('.wordmark').getBoundingClientRect().right, ctaL: q('.nav-cta').getBoundingClientRect().left };
+      }, BAN.source);
+      ok(`v64.15 보완 ?mode=pocket ${w}px: 화면 글자에 가게·자영업 이야기 0건 · 가게 헤더·본문·푸터 숨김 · 주소 유지`, t.ban.length === 0 && t.hidden && t.url === '?mode=pocket', t.ban.join(',') || t.url);
+      ok(`v64.15 보완 ?mode=pocket ${w}px: 가로 넘침 0 · 워드마크·알약 안 겹침`, t.over <= 0 && t.markR < t.ctaL, `넘침 ${t.over} · ${t.markR.toFixed(1)} < ${t.ctaL.toFixed(1)}`);
+      if (w === 320) continue;
+      ok(`v64.15 보완 ?mode=pocket ${w}px: 워드마크·히어로·카드 제목·4항목·버튼 2개(mode=pocket)`, t.mark.startsWith('내 용돈기입장') && t.h1 === '내 용돈기입장말로 찍고,영수증만 보내면 끝' && t.eyebrow === '이 시대 용돈 관리, 이것만 보면 돼요' &&
+        t.items.join('|') === '첫째,이번 달 남은 돈과 목표 예산 페이스|둘째,내가 제일 많이 쓰는 곳(카페·식비·쇼핑)|셋째,매달 나가는 고정 지출(구독·통신비)|넷째,AI 비서 피클의 한 줄 소비 솔루션' &&
+        t.btns.join(' , ') === '용돈기입장 시작하기→app.html?mode=pocket&start=1 , 샘플 용돈기입장 둘러보기→app.html?mode=pocket&start=1' && t.appLinks && t.cta === 'app.html?mode=pocket&start=1', JSON.stringify({ h1: t.h1, items: t.items.length, btns: t.btns }));
+      ok(`v64.15 보완 ?mode=pocket ${w}px: 카드 제목 18~20px · ≥700 · rgb(30, 28, 24) · 1~2줄`, t.fs >= 18 && t.fs <= 20 && t.fw >= 700 && t.color === 'rgb(30, 28, 24)' && t.lines >= 1 && t.lines <= 2, `${t.fs}px · ${t.fw} · ${t.color} · ${t.lines}줄`);
+      if (w === 360) ok('v64.15 보완 ?mode=pocket: 탭 제목·설명 용돈기입장용', /용돈기입장/.test(t.title) && !BAN.test(t.title) && /용돈기입장/.test(t.desc) && !/가게|사장님|자영업/.test(t.desc), t.title);
+    }
+    const pkFaq = await p.evaluate(() => { const it = document.querySelector('#pocketIntro .faq-item'); it.querySelector('.faq-q').click(); return it.classList.contains('open'); });
+    ok('v64.15 보완 ?mode=pocket: 자주 묻는 것 펼치기 · 콘솔 에러 0', pkFaq && pkErr.length === 0, pkErr.join(' | '));
+    await p.goto(BASE + 'index.html?mode=POCKET', { waitUntil: 'load' });
+    ok('v64.15 보완 ?mode=POCKET(대문자)도 용돈기입장 인트로', await p.evaluate(() => document.documentElement.classList.contains('pocket-mode') && getComputedStyle(document.getElementById('pocketIntro')).display === 'block'));
+    for (const u of ['index.html', 'index.html?mode=pro', './']) {
+      await p.goto(BASE + (u === './' ? '' : u), { waitUntil: 'load' });
+      const d = await p.evaluate(() => ({ pk: getComputedStyle(document.getElementById('pocketIntro')).display, main: getComputedStyle(document.querySelector('body > main')).display, title: document.title,
+        eyebrow: document.querySelector('.hero-know .eyebrow').textContent, cls: document.documentElement.classList.contains('pocket-mode') }));
+      ok(`v64.15 보완 기본 주소(${u}) → 가게 인트로 그대로 · 용돈기입장 인트로 숨김`, d.pk === 'none' && d.main !== 'none' && !d.cls && d.title === '가게콕핏 — 스마트 가계부' && d.eyebrow === '이 시대 자영업자가 꼭 알아야 하는 것,', JSON.stringify(d));
+    }
+    await c.close();
+
     // 피클 설치 확인 화면(?intro=1): 로고 → 글자 하나씩 → 두 버튼 → 바로 입장 / 스토어 선택
     c = await ctx({ dpr: SHOTS ? 2 : 1, cdn: !!SHOTS }); // 스크린샷은 화면 CSS(Tailwind)까지 불러 실제처럼
     const shot = async (pp, n) => { if (SHOTS) await pp.screenshot({ path: path.join(SHOTS, n + '.png') }); };
