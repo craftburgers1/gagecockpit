@@ -687,3 +687,16 @@ html[data-typeface="gowun-dodum"], html[data-typeface="ssurround-air"], html[dat
 .pkb-tip b { display: block; font-size: .74rem; font-weight: 600; letter-spacing: .04em; color: var(--gold-ink); margin-bottom: 2px; }
 .pkb-tip p { margin: 0; font-size: .88rem; line-height: 1.5; color: var(--ink); }
 .pkb-tip p + p { margin-top: 4px; }
+/* v64.17 [판단 기준]: 지금 우리 가게 기준(사장님 인건비) · 지역 참고 카드 */
+.bn-own, .bn-rg { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); padding: 14px 16px; }
+.bn-own p { margin: 0 0 6px; font-size: .9rem; line-height: 1.55; }
+.bn-rg p { margin: 8px 0 0; }
+.bn-warn { color: var(--warn); font-weight: 600; }
+.bn-rk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bn-rk div { display: grid; gap: 2px; min-width: 0; background: var(--bg2); border-radius: var(--r-s); padding: 8px 12px; }
+.bn-rk span { font-size: .78rem; color: var(--sub); }
+.bn-rk b { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bn-own .btn, .bn-rg .btn { margin-top: 10px; }
+/* v64.17 홈 이익률 기준 한 줄 · 적기 바로 아래 「📷 영수증 사진으로 넣기」 */
+.mctx-o { margin: 0 0 4px; font-size: .84rem; font-weight: 600; color: var(--ink); }
+.qr-photo { min-height: 52px; margin: -4px 0 16px; background: var(--deep); color: var(--on-deep); }

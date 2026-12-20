@@ -1,4 +1,4 @@
-/* 가게콕핏 컨시어지 — 경영 진단 · 판단 기준 (v64.12)
+/* 가게콕핏 컨시어지 — 경영 진단 · 판단 기준 (v64.12 · v64.17 권역별 지역 참고 · 사장님 인건비 기준)
    판단 기준: 농림축산식품부 · 한국농촌경제연구원 「2025년 외식업체 경영실태조사」(국가승인통계 제114054호, 2024년 실적)
    업종별 매출액 대비 비율(%). 수치는 조사 원표 그대로 옮긴 것 — 고치거나 지어내지 않는다(매년 3~4월 새 조사로 바꿈).
    diagnose() 는 순수 함수: 설정 · 장부 줄 · 오늘 날짜만 받아 진단 줄을 돌려준다(tools 에서 그대로 검증).
@@ -48,9 +48,38 @@
     pub: '보고서 2026년 2월 28일 · 보도자료 2026년 3월 29일 · 국가통계포털 2026년 4월 14일 갱신',
     kosis: 'https://kosis.kr/statHtml/statHtml.do?orgId=114&tblId=DT_114054_028',
     mafra: 'https://www.mafra.go.kr/bbs/home/798/577154/artclView.do',
-    krei: 'https://www.krei.re.kr/foodInfo/page/352'
+    krei: 'https://www.krei.re.kr/foodInfo/page/352',
+    region: '지역 참고도 같은 표(KOSIS DT_114054_028 지역별 · 외식업 전체 · 6개 권역)예요'
   };
-  const REGION = '충청권(대전 포함) 외식업 전체: 식재료비 36.0% · 직원 인건비 16.9% · 임차료 8.2% · 영업이익률 8.0%';
+  // v64.17 권역별 외식업 전체 — 같은 조사 · 같은 표(DT_114054_028 지역별). 공표는 6개 권역뿐이고 권역×업종 수치는 없다(업종별 기준은 전국 값 그대로)
+  // [키, 권역, 지역, 식재료비, 고용인 인건비, 가족 인건비, 대표자 인건비, 임차료, 세금과공과, 기타, 영업이익률, 표본 수, 연평균 매출(만원)]
+  const RRAW = [
+    ['seoul', '서울권', '서울', 39.3, 14.7, 3.8, 13.7, 8.5, 6.6, 6.5, 7.0, 491, 31063],
+    ['metro', '수도권', '인천 · 경기', 37.8, 13.3, 4.0, 13.5, 9.3, 6.5, 7.1, 8.4, 595, 24420],
+    ['chungcheong', '충청권', '대전 · 세종 · 충북 · 충남', 36.0, 16.9, 1.7, 15.2, 8.2, 7.3, 6.7, 8.0, 581, 23307],
+    ['honam', '호남권', '광주 · 전북 · 전남 · 제주', 45.8, 16.1, 1.7, 9.8, 6.9, 5.7, 2.6, 11.3, 467, 21710],
+    ['gyeongnam', '경남권', '부산 · 울산 · 경남', 45.3, 13.0, 3.0, 12.7, 7.2, 4.8, 6.0, 8.0, 611, 26990],
+    ['gyeongbuk', '경북권', '대구 · 강원 · 경북', 39.2, 12.0, 6.3, 14.8, 5.2, 4.4, 7.1, 11.0, 393, 26444]
+  ];
+  const REGIONS = RRAW.map((r) => ({ key: r[0], name: r[1], sub: r[2], food: r[3], emp: r[4], family: r[5], owner: r[6], rent: r[7], tax: r[8], etc: r[9], op: r[10], n: r[11], avg: r[12] }));
+  const regionOf = (k) => REGIONS.find((r) => r.key === k) || null;
+  const regionLabel = (k) => { const r = regionOf(k); return r ? r.name + '(' + r.sub + ')' : ''; };
+  // v64.17 사장님(대표자) 인건비: 장부에 사장님 급여를 지출로 적는지(include) 안 적는지(exclude). 정하지 않았으면 장부 항목 이름으로 감지
+  const OWNER_RE = /대표자\s*(급여|인건비)|사장님\s*(급여|인건비)|사장\s*(급여|월급)|점주\s*급여|오너\s*급여|내\s*(급여|월급)/;
+  function ownerPayInfo(cfg, rows) {
+    cfg = cfg || {};
+    const cats = Array.from(new Set((rows || []).filter((e) => e.type !== 'sales' && e.scope !== 'personal' && OWNER_RE.test(String(e.category || ''))).map((e) => e.category)));
+    const set = cfg.ownerPay === 'include' || cfg.ownerPay === 'exclude';
+    return { mode: set ? cfg.ownerPay : cats.length ? 'include' : 'exclude', how: set ? 'set' : 'auto', detected: cats.length > 0, cats };
+  }
+  const OWN_EX = '사장님 인건비 빼기 전 기준(사장님 몫 포함)', OWN_IN = '사장님 인건비 뺀 뒤 순수 영업이익률 기준';
+  // 견줄 평균: 빼기 전이면 영업이익률 + 대표자 + 가족, 뺀 뒤면 영업이익률
+  const ownerAvg = (ind, mode) => ind ? r1(mode === 'include' ? ind.op : ind.op + ind.owner + ind.family) : null;
+  // 홈 이익률 아래 한 줄
+  function ownerLine(cfg, rows) {
+    const o = ownerPayInfo(cfg, rows), a = ownerAvg(rowFor((cfg || {}).industryKey), o.mode);
+    return '이익률은 ' + (o.mode === 'include' ? OWN_IN : OWN_EX) + '이에요' + (a == null ? '' : ' · 평균 ' + p1(a));
+  }
 
   // 지출 대분류 (지금 앱 soloCal v62.6 과 같은 규칙 — 지출 분석 「크게 나눠 보면」과 함께 씀)
   const GROUPS = [['인건비', /인건비|급여|월급|알바|아르바이트|4대\s*보험|퇴직|상여|주휴/], ['배달·광고', /배달|배민|쿠팡\s*이츠|요기요|땡겨요|라이더|광고|마케팅|홍보/],
@@ -103,7 +132,7 @@
     const prevTo = sums(rows, pk + '-01', pk + '-' + u.pad(Math.min(day, u.daysIn(py, pm))));
     const goal = Math.round(+cfg.goal || 0);
     const fa = cfg.fixedAmt || {}; const faSum = Object.values(fa).reduce((a, v) => a + (+v > 0 ? +v : 0), 0);
-    const lines = []; let hint = '';
+    const lines = []; let hint = ''; const own = ownerPayInfo(cfg, rows).mode;
     if (cur.sales > 0 || prevAll.sales > 0) {
       // 1) 이번 달 매출
       const d = prevTo.sales > 0 ? Math.round((cur.sales - prevTo.sales) / prevTo.sales * 100) : null;
@@ -131,7 +160,7 @@
           const W = rentOnly ? '월세' : '임대·관리·공과';
           const text = rentOnly ? ['월세 비율은 적정 수준이에요', '월세가 매출에 비해 높아요', '월세가 매출에 비해 많이 높아요'][b] : ['임대·관리·공과 비율은 적정 수준이에요', '임대·관리·공과가 매출에 비해 높아요', '임대·관리·공과가 매출에 비해 많이 높아요'][b];
           lines.push({ k: 'rent', text, value: p1(v), note: (b ? '적정 ' + p1(ind.rent) + ' · 월 ' + u.man(fair) : '적정 ' + p1(ind.rent) + ' 이하 · 월 ' + u.man(fair) + '까지') + (rentOnly && grpR > rentOnly ? ' · 관리비·공과 포함 ' + p1(grpR / bs * 100) : ''), tone: b ? 'warn' : 'good', label: W }); }
-        const lab = sumBy(B.byE, (c) => groupOf(c) === '인건비');
+        const lab = sumBy(B.byE, (c) => groupOf(c) === '인건비' && !OWNER_RE.test(c)); // 공식 '고용인 인건비'는 사장님 · 가족 제외
         if (lab > 0) { const v = lab / bs * 100, b = band(v, ind.emp);
           lines.push({ k: 'labor', text: ['직원 인건비 비율은 적정 수준이에요', '직원 인건비 비율이 조금 높아요', '직원 인건비 비율이 높아요'][b], value: p1(v), note: v < ind.emp ? '기준 ' + p1(ind.emp) + '보다 낮아요' : '기준 ' + p1(ind.emp), tone: b ? 'warn' : 'good' }); }
       }
@@ -142,11 +171,11 @@
           const avg = ind && ind.dc != null ? '평균 ' + p1(ind.dc) + (ind.ds != null ? '(배달 비중 ' + p1(ind.ds) + ' 기준)' : '') : '배달 매출 비중 ' + p1(sh);
           lines.push({ k: 'delivery', text: hi ? '배달 수수료·배달비 비중이 높아요' : '배달 수수료·배달비는 매출의 ' + p1(cr) + '예요', value: hi ? p1(cr) : '',
             note: (B.deliv > 0 ? '배달 매출의 ' + p1(dv / B.deliv * 100) + ' · ' : '') + avg, tone: hi ? 'warn' : '' }); }
-        if (ind) { const mg = (bs - B.store) / bs * 100, adj = r1(ind.op + ind.owner + ind.family);
+        if (ind) { const mg = (bs - B.store) / bs * 100, adj = ownerAvg(ind, own);
           const t = hint ? ['지금 장부로는 남은 돈이 많아 보여요', ''] : mg - adj > 2 ? ['내 손에 남은 돈은 평균보다 많아요', 'good'] : mg - adj >= -2 ? ['내 손에 남은 돈은 평균과 비슷해요', ''] : ['내 손에 남은 돈은 평균보다 적어요', 'warn'];
-          lines.push({ k: 'profit', text: t[0], value: p1(mg), note: '사장님 급여 포함 평균 ' + p1(adj), tone: t[1] }); }
+          lines.push({ k: 'profit', text: t[0], value: p1(mg), note: own === 'include' ? OWN_IN + ' · 평균 ' + p1(adj) : '사장님 인건비 빼기 전 기준 · 평균 ' + p1(adj) + '(사장님 몫 포함)', tone: t[1] }); }
       }
-      return { mode: 'ledger', basis, lines: lines.slice(0, 6), hint, foot: ind ? '' : (iname || '이 업종') + '은 공식 업종 기준이 없어 매출 흐름만 진단해요', needAmt: false };
+      return { mode: 'ledger', basis, lines: lines.slice(0, 6), hint, foot: ind ? '' : (iname || '이 업종') + '은 공식 업종 기준이 없어 매출 흐름만 진단해요', needAmt: false, ownerPay: own };
     }
     if (goal > 0 || faSum > 0) {
       const rentAmt = Object.keys(fa).reduce((a, n) => a + (isRent(n) && +fa[n] > 0 ? +fa[n] : 0), 0);
@@ -159,9 +188,9 @@
       // 장부에 지출만 적혀 있고 식자재비가 목표 매출 기준 평균의 절반(오늘까지 일할)도 안 되면 빠진 내역 확인
       const foodNow = sumBy(cur.byE, (c) => groupOf(c) === '식자재·소모품');
       if (ind && goal > 0 && foodNow > 0 && foodNow < goal * ind.food / 100 * day / dim / 2) hint = CHECK;
-      return { mode: 'setup', basis: '처음 입력한 값 기준', lines, hint, foot: '아직 장부가 없어 목표 매출과 처음 입력한 고정비로 진단했어요', needAmt: faSum <= 0 };
+      return { mode: 'setup', basis: '처음 입력한 값 기준', lines, hint, foot: '아직 장부가 없어 목표 매출과 처음 입력한 고정비로 진단했어요', needAmt: faSum <= 0, ownerPay: own };
     }
-    return { mode: 'none', basis: '', lines: [], hint: '', foot: '', needAmt: false };
+    return { mode: 'none', basis: '', lines: [], hint: '', foot: '', needAmt: false, ownerPay: own };
   }
 
   // ── 피클이 쓴 진단(users/{uid}/settings/briefing) ──
@@ -214,18 +243,35 @@
       (NEAR[c.industryKey] ? '<p class="muted small">' + esc(NEAR[c.industryKey]) + '</p>' : '') + '</section>'
       : '<section class="bn-me"><div class="eyebrow">' + esc(c.industryName || '이 업종') + '</div><p>미용 · 일반 가게처럼 음식점이 아닌 업종은 공식적인 비용 항목별 기준이 없어요. 아래 참고치는 방향만 보는 데 써 주세요.</p>' +
         '<ul class="bn-ul small">' + NONFOOD.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></section>';
-    return mine +
+    // v64.17 지금 우리 가게 이익률 기준(사장님 인건비 빼기 전 / 뺀 뒤)
+    const o = ownerPayInfo(c, GC.store.actual(GC.store.S.ledger || [])), ex = ind || BY.all, avg = ownerAvg(ind, o.mode);
+    const own = '<section class="bn-s bn-own"><h3>지금 우리 가게 기준</h3><p>' + (o.mode === 'include'
+      ? '지금은 <b>' + OWN_IN + '</b>이에요. 장부에 사장님 급여를 지출로 적고 있어요.' + (ind ? ' 평균 ' + p1(avg) + '와 견줘요.' : '')
+      : '지금은 <b>' + OWN_EX + '</b>이에요. 장부에 사장님 급여가 없어 남은 돈에 사장님 몫이 들어 있어요.' + (ind ? ' 평균 ' + p1(avg) + '(영업이익률 ' + p1(ind.op) + ' + 대표자 ' + p1(ind.owner) + ' + 가족 ' + p1(ind.family) + ')와 견줘요.' : '')) + '</p>' +
+      (!ind ? '<p class="muted small">이 업종은 공식 이익률 평균이 없어 기준만 알려 드려요.</p>' : '') +
+      (o.detected && o.how === 'set' && o.mode === 'exclude' ? '<p class="bn-warn">장부에 \'' + esc(o.cats[0]) + '\' 항목이 있는데 지금은 빼기 전 기준으로 되어 있어요. 기준을 바꿀까요?</p>' : '') +
+      (o.how === 'auto' ? '<p class="muted small">' + (o.detected ? '장부에 \'' + esc(o.cats[0]) + '\' 항목이 있어 자동으로 골랐어요.' : '아직 정하지 않아 장부에 사장님 급여 항목이 없는 것으로 봤어요.') + '</p>' : '') +
+      '<button class="btn sm soft" data-act="owner-pay">기준 바꾸기</button></section>';
+    // v64.17 지역 참고 — 고른 권역(없으면 전국) 외식업 전체 값. 업종별 판정 기준과 섞지 않는다
+    const rg = regionOf(c.region), R = rg || BY.all;
+    const region = '<section class="bn-s bn-rg"><h3>' + esc('지역 참고 — ' + (rg ? regionLabel(rg.key) + ' 외식업 전체' : '전국 평균(외식업 전체)')) + '</h3><div class="bn-rk">' +
+      [['식재료비', R.food], ['직원 인건비', R.emp], ['임차료', R.rent], ['영업이익률', R.op]].map(([n, v]) => '<div><span>' + n + '</span><b>' + f1(v) + '%</b></div>').join('') + '</div>' +
+      '<p class="muted small">대표자·가족 인건비 ' + f1(r1(R.owner + R.family)) + '%(대표자 ' + f1(R.owner) + ' · 가족 ' + f1(R.family) + ') · 세금과공과 ' + f1(R.tax) + '% · 기타 ' + f1(R.etc) + '% · ' + R.n.toLocaleString('ko-KR') + '곳 · 연평균 매출 ' + u.man(R.avg * 10000) + '</p>' +
+      (rg ? '' : '<p class="small">설정 → 가게 정보에서 지역을 고르면 그 권역 기준을 보여 드려요</p>') +
+      '<p class="muted small">업종별 기준은 전국 업종 평균이에요. 지역 참고는 같은 조사의 권역별 외식업 전체 값이에요(권역×업종 수치는 공표되지 않아요).</p>' +
+      '<button class="btn sm soft" data-act="region-pick">' + (rg ? '지역 바꾸기' : '지역 고르기') + '</button></section>';
+    return mine + own +
       '<section class="bn-s"><h3>어떻게 판단하나요</h3><ul class="bn-ul">' +
       '<li>기준과 견줘 <b>±2%p 안</b>이면 적정, <b>2~5%p 높으면</b> 조금 높음, <b>5%p 넘게 높으면</b> 높음이에요.</li>' +
       '<li>비용은 낮을수록 좋고, 남는 돈(이익률)은 높을수록 좋아요.</li>' +
-      '<li>장부에는 사장님 급여가 없어서, 남는 돈은 영업이익률에 대표자 · 가족 인건비를 더한 값과 견줘요.</li>' +
+      '<li><b>사장님 인건비 빼기 전 기준(사장님 몫 포함)</b>: 장부에 사장님 급여를 안 적은 경우. 남는 돈에 사장님 · 가족 몫이 들어 있어서 [영업이익률 + 대표자 인건비 + 가족 인건비](' + esc(ex.name) + '면 ' + f1(ex.op) + ' + ' + f1(ex.owner) + ' + ' + f1(ex.family) + ' = ' + p1(ex.op + ex.owner + ex.family) + ')와 견줘요.</li>' +
+      '<li><b>사장님 인건비 뺀 뒤 순수 영업이익률 기준</b>: 장부에 사장님 급여를 지출로 적은 경우. 공식 영업이익률(' + esc(ex.name) + '면 ' + p1(ex.op) + ')과 견줘요.</li>' +
       '<li>식자재 · 소모품에는 포장재 · 소모품이 섞여 있어 조금 높게 나올 수 있어요. 월세에 관리비 · 공과가 섞이면 괄호로 따로 적어요.</li>' +
       '<li>배달은 우리 가게 배달 매출 비중이 업종 평균보다 높거나, 배달 수수료 · 배달비가 업종 배달앱 사용료 평균보다 높으면 「비중이 높아요」라고 해요.</li>' +
       '<li>비율은 지난달 장부로 셈하고, 지난달 장부가 없으면 이번 달 오늘까지, 장부가 아예 없으면 목표 매출로 셈해요.</li></ul></section>' +
-      '<section class="bn-s"><h3>업종별 기준 (매출 대비 %)</h3><div class="bn-t"><div class="bn-tr bn-th"><span>업종</span><b>식재료</b><b>직원</b><b>임차료</b><b>이익률</b></div>' + ROWS.map(tr).join('') + '</div>' +
-      '<p class="muted small">지역 참고 — ' + esc(REGION) + '</p></section>' +
+      '<section class="bn-s"><h3>업종별 기준 (매출 대비 %)</h3><div class="bn-t"><div class="bn-tr bn-th"><span>업종</span><b>식재료</b><b>직원</b><b>임차료</b><b>이익률</b></div>' + ROWS.map(tr).join('') + '</div></section>' + region +
       '<section class="bn-s"><h3>음식점이 아닌 업종</h3><p class="muted small">미용실 · 공방 · 소매 같은 업종은 나라에서 낸 비용 항목별 기준이 없어요. 매출 흐름과 남는 돈만 보시고, 아래 참고치와 견줘 보세요.</p><ul class="bn-ul small">' + NONFOOD.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></section>' +
-      '<section class="bn-s"><h3>출처와 한계</h3><p class="small">' + esc(SRC.org) + ' 「' + esc(SRC.title) + '」 · ' + esc(SRC.stat) + ' · ' + esc(SRC.year) + '. ' + esc(SRC.pub) + '.</p>' +
+      '<section class="bn-s"><h3>출처와 한계</h3><p class="small">' + esc(SRC.org) + ' 「' + esc(SRC.title) + '」 · ' + esc(SRC.stat) + ' · ' + esc(SRC.year) + '. ' + esc(SRC.pub) + '.</p>' + '<p class="small">' + esc(SRC.region) + '.</p>' +
       '<p class="bn-links"><a href="' + SRC.kosis + '" target="_blank" rel="noopener">국가통계포털 원표</a><a href="' + SRC.mafra + '" target="_blank" rel="noopener">농림축산식품부 보도자료</a><a href="' + SRC.krei + '" target="_blank" rel="noopener">한국농촌경제연구원 조사</a></p>' +
       '<ul class="bn-ul small"><li>공정거래위원회 가맹사업 현황 통계(정보공개서, 2026년 4월 13일 발표)는 가맹점 평균 매출 · 차액가맹금만 있고 식자재비 · 인건비 · 임차료 같은 항목별 비율은 없어요.</li>' +
       '<li>통계청 국가통계포털 · 서비스업조사는 업종 매출과 영업비용 합계만 있어요.</li>' +
@@ -236,6 +282,6 @@
   }
   function openSheet() { return GC.ui.sheet(sheet(), { title: '판단 기준' }); }
 
-  GC.bench = { ROWS, MAP, NEAR, NONFOOD, SRC, rowFor, GROUPS, groupOf, isRent, diagnose, estMargin, CHECK, fromDoc, get, html, sheet, openSheet, load,
+  GC.bench = { ROWS, MAP, NEAR, NONFOOD, SRC, rowFor, REGIONS, regionOf, regionLabel, OWNER_RE, ownerPayInfo, ownerLine, ownerAvg, GROUPS, groupOf, isRent, diagnose, estMargin, CHECK, fromDoc, get, html, sheet, openSheet, load,
     set _doc(v) { docVal = v; }, get _doc() { return docVal; } };
 })(window.GC = window.GC || {});
