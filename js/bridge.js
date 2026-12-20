@@ -120,13 +120,13 @@
 
   GC.screens.origin = {
     title: '더 많은 기능',
-    render: () => '<p class="muted" style="margin:6px 4px 14px">원래 가게콕핏에 있던 기능이에요. 장부는 같은 계정이라 어디서 열어도 그대로예요.</p>' +
+    render: () => '<p class="muted" style="margin:8px 4px 16px">원래 가게콕핏에 있던 기능이에요. 장부는 같은 계정이라 어디서 열어도 그대로예요.</p>' +
       '<div class="more-list">' + rowsHtml('data-act') + '</div>' +
       '<div class="panel"><h3>약관 · 개인정보</h3>' +
       '<button class="item" data-act="legal:terms"><div class="it"><b>이용약관</b></div>' + ic('chev') + '</button>' +
       '<button class="item" data-act="legal:privacy"><div class="it"><b>개인정보 처리방침</b></div>' + ic('chev') + '</button>' +
       '<a class="item" href="account-delete.html" target="_blank" rel="noopener"><div class="it"><b>계정 · 데이터 삭제</b></div>' + ic('chev') + '</a></div>' +
-      (isAdmin() ? '<button class="btn soft block" data-act="conncheck" style="margin-top:14px">🛠 연결 점검 (관리자)</button>' : ''),
+      (isAdmin() ? '<button class="btn soft block" data-act="conncheck" style="margin-top:16px">' + ic('gear') + ' 연결 점검 (관리자)</button>' : ''),
     mount: () => repaint()
   };
 

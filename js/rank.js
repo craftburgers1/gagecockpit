@@ -87,8 +87,8 @@
     else if (more > 0) ui.toast('친구 ' + more + '명이 들어왔어요 · 무료 기간 +' + (7 * more) + '일');
   }
   function celebrate(idx, name, msg) {
-    ui.sheet('<div class="rk-cele">' + ins(idx, 112) + '<p><span class="rk-stamp">진급</span></p><h2>🎉 ' + esc(ro(name)) + ' 진급했어요!</h2><p class="muted">' + esc(msg) + '</p>' +
-      '<button class="btn pri block" data-act="sheet-close" style="margin-top:18px">고마워요</button></div>');
+    ui.sheet('<div class="rk-cele">' + ins(idx, 112) + '<p><span class="rk-stamp">진급</span></p><h2>' + esc(ro(name)) + ' 진급했어요</h2><p class="muted">' + esc(msg) + '</p>' +
+      '<button class="btn pri block" data-act="sheet-close" style="margin-top:20px">고마워요</button></div>');
   }
 
   // ── 「내 계급」 화면 ──
@@ -109,14 +109,14 @@
         const line = life ? '평생 무료로 쓰고 계세요' : s.pocket ? '용돈기입장은 계속 무료예요' : fu > Date.now() ? inv.fmtDate(fu) + '까지 무료예요' : '무료 기간이 끝났어요 · 친구 1명만 초대하면 7일이 늘어나요';
         const code = preview ? 'KOK-TEST' : inv.myCode;
         h += '<div class="rk-plancard"><span class="rk-plan" data-kind="' + x.kind + '">' + esc(x.pb.text) + '</span><p>' + esc(line) + '</p></div>' +
-          '<button class="btn apr block" data-rk="share"' + (code ? '' : ' disabled') + '>📤 카톡·문자로 친구 초대하기</button>' +
+          '<button class="btn apr block" data-rk="share"' + (code ? '' : ' disabled') + '>' + ic('people') + ' 카톡·문자로 친구 초대하기</button>' +
           '<p class="muted small" style="text-align:center;margin:8px 0 0">친구가 링크로 들어와 시작하면 둘 다 7일씩 더 받아요</p>' +
           '<div class="rk-code"><span>내 초대 코드</span>' + (code ? '<b>' + esc(code) + '</b><button class="btn sm ghost" data-rk="copy">복사</button>' : '<b class="rk-wait">코드 준비 중이에요</b>') + '</div>' +
           '<details class="rk-have"><summary>코드가 있어요</summary><div class="rk-in"><input id="rkCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: COCKPIT2612" aria-label="코드 입력"><button class="btn sm pri" data-rk="reg">등록</button></div></details>' +
           '<div class="rk-life">' + (life ? '<p><b>👑 평생 이용 중이에요</b></p>' : '<p><b>👑 평생이용 9,900원</b> · 바로 대통령 진급</p>' + '<p class="rk-terms">' + esc(inv.LIFETIME_TERMS || '') + '</p>' +
             (inv.canBuy() ? '<button class="btn pri block" data-rk="buy">9,900원 결제하기</button>' : '<p class="muted small">Play 스토어 앱에서 열면 결제할 수 있어요</p>')) +
-          '<p class="small" style="margin:10px 0 0"><button class="link" data-rk="restore">구매 복원</button> <span class="muted">· 근태앱 이용권은 따로예요</span></p></div>';
-      } else if (s.kind === 'local') h += '<button class="btn pri block" data-rk="login" style="margin-top:18px">구글로 로그인하기</button>';
+          '<p class="small" style="margin:12px 0 0"><button class="link" data-rk="restore">구매 복원</button> <span class="muted">· 근태앱 이용권은 따로예요</span></p></div>';
+      } else if (s.kind === 'local') h += '<button class="btn pri block" data-rk="login" style="margin-top:20px">구글로 로그인하기</button>';
       if (inv.test) h += '<div class="rk-test"><div class="sec-label">미리보기 · 저장 안 해요</div><div class="rk-tests">' + TESTS.map((t, i) => '<button data-rk="t" data-i="' + i + '" aria-pressed="' + (preview && preview.key === i ? 'true' : 'false') + '">' + t[0] + '</button>').join('') +
         '<button data-rk="t" data-i="-1">실제 상태</button></div><button class="btn sm ghost" data-rk="gate">잠금 화면 미리보기</button></div>';
       return h;

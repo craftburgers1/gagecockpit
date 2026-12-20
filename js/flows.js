@@ -99,7 +99,7 @@
         body: (f) => ui.amountPad(f, 'amount'), check: (f) => f.amount > 0 ? '' : '금액을 눌러 주세요.' },
       { name: '언제', q: '언제 일이에요?', auto: (f, k, v) => v !== 'other',
         body: (f) => '<div class="pills">' + ui.pill('when', 'today', '오늘', f.when, u.dateLabel(u.today()) === '오늘' ? shortDate(u.today()) : '') + ui.pill('when', 'yday', '어제', f.when, shortDate(u.addDays(u.today(), -1))) + ui.pill('when', 'other', '다른 날', f.when) + '</div>' +
-          '<div id="otherDate" ' + (f.when === 'other' ? '' : 'hidden') + ' style="margin-top:14px"><input class="iv-in" type="date" data-k="date" value="' + esc(f.date) + '"></div>',
+          '<div id="otherDate" ' + (f.when === 'other' ? '' : 'hidden') + ' style="margin-top:16px"><input class="iv-in" type="date" data-k="date" value="' + esc(f.date) + '"></div>',
         onPick: (f, k, v) => { if (v === 'today') f.date = u.today(); if (v === 'yday') f.date = u.addDays(u.today(), -1);
           if (v === 'other') { document.getElementById('otherDate').hidden = false; } },
         check: (f) => (f.when && f.date) ? '' : '날짜를 골라 주세요.' },
@@ -111,7 +111,7 @@
           r('항목', f.category, 1) + r('날짜', u.dateLabel(f.date) + (u.dateLabel(f.date).includes('월') ? '' : ' · ' + shortDate(f.date)), 3) +
           (String(f.memo || '').trim() ? r('메모', f.memo.trim(), 4) : '') +
           '<div class="r total"><span>금액</span><b>' + u.won(f.amount) + '<button type="button" data-goto="2">고치기</button></b></div></div>' +
-          '<p class="muted small" style="margin-top:14px;text-align:center">' + esc(u.readWon(f.amount)) + '</p>',
+          '<p class="muted small" style="margin-top:16px;text-align:center">' + esc(u.readWon(f.amount)) + '</p>',
         click: (e, f) => { const b = e.target.closest('[data-goto]'); if (!b) return; const want = ['무엇을', '어디서', '얼마', '언제', '메모'][+b.dataset.goto];
           const idx = steps.filter((s) => !s.when || s.when(f)).findIndex((s) => s.name === want); if (idx >= 0) ui.ivGo(idx); } }
     ];
@@ -138,7 +138,7 @@
   function recallBox() {
     const list = st.S.ledger.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).filter((e, i, arr) => arr.findIndex((x) => x.category === e.category && x.amount === e.amount) === i).slice(0, 3);
     if (!list.length) return '';
-    return '<div class="sec-label" style="margin-top:30px">지난번처럼 적기</div><div class="recall">' + list.map((e) =>
+    return '<div class="sec-label" style="margin-top:32px">지난번처럼 적기</div><div class="recall">' + list.map((e) =>
       '<button type="button" data-recall="' + esc(e.id) + '"><div><b>' + esc(e.category) + '</b><span> ' + esc(e.memo || (e.type === 'sales' ? '매출' : '지출')) + '</span></div><em>' + u.won(e.amount) + '</em></button>').join('') + '</div>';
   }
   function catBody(f) {
@@ -146,7 +146,7 @@
     const cur = f.category ? f.type + '|' + (f.type === 'sales' ? 'store' : f.scope) + '|' + f.category : '';
     const p = (t, sc, cat, sub) => ui.pill('pickcat', t + '|' + sc + '|' + cat, cat, cur, sub);
     const nw = (t, sc) => ui.pill('pickcat', 'new|' + t + '|' + sc, '＋ 직접 적기', '');
-    const box = '<div id="newCatBox" hidden style="margin-top:14px"><input class="iv-in" data-k="newcat" maxlength="20" placeholder="새 항목 이름, ' + (f.kind === 'in' ? (pocket ? '예) 세뱃돈' : '예) 단체 도시락') : '예) 꽃값') + '"></div>';
+    const box = '<div id="newCatBox" hidden style="margin-top:16px"><input class="iv-in" data-k="newcat" maxlength="20" placeholder="새 항목 이름, ' + (f.kind === 'in' ? (pocket ? '예) 세뱃돈' : '예) 단체 도시락') : '예) 꽃값') + '"></div>';
     if (f.kind === 'in') return '<div class="pills grid2">' + c.sales.map((x) => p('sales', 'store', x)).join('') + nw('sales', 'store') + '</div>' + box;
     if (pocket) return '<div class="sec-label">자주 쓰는 곳</div><div class="pills">' + c.variable.map((x) => p('variable', 'store', x)).join('') + nw('variable', 'store') + '</div>' +
       '<div class="sec-label">매달 나가는 돈</div><div class="pills">' + c.fixed.map((x) => p('fixed', 'store', x)).join('') + nw('fixed', 'store') + '</div>' + box;
@@ -181,7 +181,7 @@
     const el = ui.sheet('<div class="done"><div class="seal">' + ui.ic('check') + '</div>' +
       '<h2 class="iv-q" style="font-size:1.4rem">' + u.reveal('장부에 적었어요.') + '</h2>' +
       '<p class="muted fade" style="--d:.4s">' + esc(row.category) + ' ' + u.won(row.amount) + '<br>' + esc(line) + '</p></div>' +
-      '<div class="fade" style="--d:.6s;display:grid;gap:10px;margin-top:18px">' +
+      '<div class="fade" style="--d:.6s;display:grid;gap:12px;margin-top:20px">' +
       (pre.next ? '<button class="btn pri block" data-d="next">' + esc(pre.next.label) + '</button>' : '<button class="btn pri block" data-d="more">하나 더 적기</button>') +
       '<div class="row2"><button class="btn ghost" data-d="photo">' + ui.ic('camera') + ' 영수증 붙이기</button><button class="btn ghost" data-d="home">처음으로</button></div></div>');
     el.addEventListener('click', (e) => {
@@ -249,7 +249,7 @@
     ui.ask({ name: '목표', form: f, keep: ['goal'], noAsk: true, last: '정하기', steps: [
       { name: '목표', q: pocket ? '한 달에 얼마를 모으고 싶으세요?' : '이번 달 매출 목표를 정해 볼까요?',
         lead: prev.sales ? '지난달 매출은 ' + u.man(prev.sales) + '이었어요.' : '대략으로 정하셔도 괜찮아요.',
-        body: (f) => ui.amountPad(f, 'goal') + (prev.sales && !pocket ? '<div class="pills" style="margin-top:14px">' +
+        body: (f) => ui.amountPad(f, 'goal') + (prev.sales && !pocket ? '<div class="pills" style="margin-top:16px">' +
           [1, 1.05, 1.1].map((k) => { const v = Math.round(prev.sales * k / 1e5) * 1e5; return '<button type="button" class="pill" data-kp-set="' + v + '"><span>' + (k === 1 ? '지난달만큼' : '지난달보다 ' + Math.round((k - 1) * 100) + '%') + '</span><small>' + u.man(v) + '</small></button>'; }).join('') + '</div>' : ''),
         click: (e, f) => { const b = e.target.closest('[data-kp-set]'); if (!b) return; f.goal = +b.dataset.kpSet; document.getElementById('kpN').textContent = u.comma(f.goal); document.getElementById('kpR').textContent = u.readWon(f.goal); },
         check: (f) => f.goal > 0 ? '' : '금액을 눌러 주세요.' }

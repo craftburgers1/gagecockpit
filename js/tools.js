@@ -39,7 +39,7 @@
     const e = st.get(id); if (!e) return;
     const inc = e.type === 'sales';
     const kind = inc ? (pocket() ? '들어온 돈' : '매출') : (e.type === 'fixed' ? '고정비' : pocket() ? '나간 돈' : '변동비') + (inc || pocket() ? '' : e.scope === 'personal' ? ' · 개인' : ' · 가게');
-    const html = '<div style="text-align:center;padding:8px 0 18px"><div class="muted small">' + esc(kind) + '</div>' +
+    const html = '<div style="text-align:center;padding:8px 0 20px"><div class="muted small">' + esc(kind) + '</div>' +
       '<div class="amt-n ' + (inc ? 'up' : '') + '" style="font-size:2.2rem">' + u.won(e.amount) + '</div><div class="muted">' + esc(e.category) + '</div></div>' +
       '<div class="receipt"><div class="r"><span>날짜</span><b>' + esc(u.longDate(e.date)) + '</b></div>' +
       (e.memo ? '<div class="r"><span>메모</span><b>' + esc(e.memo) + '</b></div>' : '') +
@@ -48,9 +48,9 @@
       (e.copiedFromMonth ? '<div class="r"><span>가져온 곳</span><b>' + esc(u.monthLabel(e.copiedFromMonth)) + ' 고정비</b></div>' : '') + '</div>' +
       (e.receipts && e.receipts.length ? '<div class="sec-label" style="margin-top:20px">붙인 영수증</div><div class="thumbs">' + e.receipts.map((r, i) => '<button data-view="' + i + '"><img src="' + r.thumb + '" alt="영수증"></button>').join('') + '</div>' : '') +
       shopLink(e) +
-      '<div style="display:grid;gap:10px;margin-top:22px"><button class="btn pri block" data-d="edit">' + ic('pen') + ' 고치기</button>' +
+      '<div style="display:grid;gap:12px;margin-top:24px"><button class="btn pri block" data-d="edit">' + ic('pen') + ' 고치기</button>' +
       '<div class="row2"><button class="btn ghost" data-d="photo">' + ic('camera') + ' 영수증 붙이기</button><button class="btn ghost" data-d="link">' + ic('copy') + ' 주소 연결</button></div>' +
-      '<button class="btn ghost block" data-d="sticker">' + (e.sticker ? GC.bridge.stickerHtml(e.sticker, 22) + ' 스티커 바꾸기' : '✦ 이 내역에 스티커 붙이기') + '</button>' +
+      '<button class="btn ghost block" data-d="sticker">' + (e.sticker ? GC.bridge.stickerHtml(e.sticker, 22) + ' 스티커 바꾸기' : '이 내역에 스티커 붙이기') + '</button>' +
       '<div class="row2"><button class="btn ghost" data-d="dup">같은 것 또 적기</button><button class="btn ghost" data-d="del" style="color:var(--warn)">지우기</button></div></div>';
     const el = ui.sheet(html, { title: '한 건 보기' });
     el.addEventListener('click', (ev) => {
@@ -70,7 +70,7 @@
     const ss = window.soloSearch; if (!ss || e.type === 'sales' || !ss.isShopping(e)) return '';
     // 견본 · 자동 입력 메모는 '가게 · 품목' 꼴이라 가운뎃점 뒤만 검색어로 쓴다
     const memo = String(e.memo || ''); const q = ss.itemKeyword(memo.includes(' · ') ? Object.assign({}, e, { memo: memo.split(' · ').slice(1).join(' ') }) : e); if (!q) return '';
-    return '<a class="btn soft block" style="margin-top:14px" target="_blank" rel="noopener" href="https://search.shopping.naver.com/search/all?query=' + encodeURIComponent(q) + '">' + ic('search') + ' "' + esc(q) + '" 최저가 찾아보기</a>';
+    return '<a class="btn soft block" style="margin-top:16px" target="_blank" rel="noopener" href="https://search.shopping.naver.com/search/all?query=' + encodeURIComponent(q) + '">' + ic('search') + ' "' + esc(q) + '" 최저가 찾아보기</a>';
   }
   function safeUrl(x) { return /^https?:\/\//i.test(x) ? x : 'https://' + x; }
   function viewImg(src) { ui.sheet('<img src="' + src + '" alt="영수증" style="width:100%;border-radius:16px;display:block">', { title: '영수증' }); }
@@ -143,9 +143,9 @@
   }
   function receiptSheet(files, text, data) {
     const urls = files.map((f) => URL.createObjectURL(f));
-    const el = ui.sheet('<div class="thumbs" style="margin-bottom:14px">' + urls.map((s) => '<div><img src="' + s + '" alt="고른 영수증"></div>').join('') + '</div>' +
+    const el = ui.sheet('<div class="thumbs" style="margin-bottom:16px">' + urls.map((s) => '<div><img src="' + s + '" alt="고른 영수증"></div>').join('') + '</div>' +
       (data
-        ? '<button class="btn pri block" data-rp="share" style="font-size:1.05rem;padding:16px">🤖 피클에 바로 보내기</button><p class="muted small" style="margin-top:10px">피클을 고르면 사진과 지시문이 함께 가요. 지시문은 복사도 해 두었어요.</p>'
+        ? '<button class="btn pri block" data-rp="share" style="font-size:1.05rem;padding:16px">🤖 피클에 바로 보내기</button><p class="muted small" style="margin-top:12px">피클을 고르면 사진과 지시문이 함께 가요. 지시문은 복사도 해 두었어요.</p>'
         : '<p>피클 지시문을 클립보드에 복사했어요. 피클 앱에 사진을 보내고 붙여 넣어 주세요.</p><button class="btn soft block" data-rp="copy" style="margin-top:12px">' + ic('copy') + ' 다시 복사</button>'),
       { title: '영수증 ' + files.length + '장' });
     const free = () => urls.forEach((s) => URL.revokeObjectURL(s));
@@ -160,7 +160,7 @@
 
   // ───────── 넣기 고르기 ─────────
   function intake() {
-    const el = ui.sheet('<p class="cf-msg serif" style="font-size:1.3rem;font-weight:300;margin-top:6px">' + u.reveal('무엇을 넣으실까요?') + '</p><div class="choices">' +
+    const el = ui.sheet('<p class="cf-msg serif" style="font-size:1.3rem;font-weight:300;margin-top:8px">' + u.reveal('무엇을 넣으실까요?') + '</p><div class="choices">' +
       GC.screensUtil.choice('in-photo', 'camera', '영수증 사진', '찍거나 고르면 피클에게 바로 보내 장부에 적어요') +
       GC.screensUtil.choice('in-excel', 'upload', '카드 · 홈택스 엑셀 파일', '여러 건을 한 번에 지출로 옮겨요') +
       GC.screensUtil.choice('go:receipts', 'receipt', '영수증함 보기', '붙여 둔 영수증을 모아 봐요') + '</div>');
@@ -294,9 +294,9 @@
     const tot = p.shots.length;
     const html = '<img src="' + x.r.thumb + '" alt="영수증" style="width:100%;border-radius:16px;display:block">' +
       '<p style="text-align:center;margin:12px 0 4px"><b>' + esc(x.e.category) + ' · ' + esc(u.won(x.e.amount)) + '</b><br><span class="muted small">' + esc(u.longDate(x.e.date)) + (x.e.memo ? ' · ' + esc(x.e.memo) : '') + '</span></p>' +
-      '<div class="row2" style="margin-top:10px"><button class="btn ghost" data-v="prev"' + (n <= 0 ? ' disabled' : '') + '>' + ic('back') + ' 앞 장</button><button class="btn ghost" data-v="next"' + (n >= tot - 1 ? ' disabled' : '') + '>뒷 장 ' + ic('back', 'flip') + '</button></div>' +
-      '<div class="row2" style="margin-top:10px"><button class="btn ghost" data-v="open">이 내역 보기</button><button class="btn ghost" data-v="share">' + ic('download') + ' 보내기 · 저장</button></div>' +
-      '<p class="muted small" style="text-align:center;margin-top:10px">' + (n + 1) + ' / ' + tot + '</p>';
+      '<div class="row2" style="margin-top:12px"><button class="btn ghost" data-v="prev"' + (n <= 0 ? ' disabled' : '') + '>' + ic('back') + ' 앞 장</button><button class="btn ghost" data-v="next"' + (n >= tot - 1 ? ' disabled' : '') + '>뒷 장 ' + ic('back', 'flip') + '</button></div>' +
+      '<div class="row2" style="margin-top:12px"><button class="btn ghost" data-v="open">이 내역 보기</button><button class="btn ghost" data-v="share">' + ic('download') + ' 보내기 · 저장</button></div>' +
+      '<p class="muted small" style="text-align:center;margin-top:12px">' + (n + 1) + ' / ' + tot + '</p>';
     const el = ui.sheet(html, { title: '영수증' });
     el.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-v]'); if (!b || b.disabled) return;
@@ -377,7 +377,7 @@
       const drawing = all.filter((x) => x.dr.startsWith('인출금')).reduce((s, x) => s + x.amt, 0);
       let body = '';
       if (p.tab === 'pnl') {
-        const sec = (t, o, tot) => '<tr><td colspan="2" style="font-weight:600;padding-top:16px">' + t + '</td></tr>' + Object.entries(o).sort((x, y) => y[1] - x[1]).map(([k, v]) => '<tr><td style="padding-left:14px">' + esc(k) + '</td><td class="n">' + u.comma(v) + '</td></tr>').join('') + '<tr class="tot"><td>' + t + ' 합계</td><td class="n">' + u.comma(tot) + '</td></tr>';
+        const sec = (t, o, tot) => '<tr><td colspan="2" style="font-weight:600;padding-top:16px">' + t + '</td></tr>' + Object.entries(o).sort((x, y) => y[1] - x[1]).map(([k, v]) => '<tr><td style="padding-left:16px">' + esc(k) + '</td><td class="n">' + u.comma(v) + '</td></tr>').join('') + '<tr class="tot"><td>' + t + ' 합계</td><td class="n">' + u.comma(tot) + '</td></tr>';
         body = '<table class="tb">' + sec('매출', P.g.sales, P.sales) + sec('매출원가', P.g.cogs, P.cogs) +
           '<tr class="tot"><td>매출총이익</td><td class="n">' + u.comma(P.gross) + '</td></tr>' + sec('판매비와 관리비', P.g.sga, P.sga) +
           '<tr class="tot"><td>영업이익</td><td class="n" style="color:' + (P.op >= 0 ? 'var(--good)' : 'var(--warn)') + '">' + u.comma(P.op) + '</td></tr>' +
@@ -388,12 +388,12 @@
           '<tr class="tot"><td>합계</td><td class="n">' + u.comma(td) + '</td><td class="n">' + u.comma(tc) + '</td></tr></table><p class="muted small">차변과 대변 합계가 같으면 장부가 맞게 적힌 거예요.</p>';
       } else {
         body = '<table class="tb"><tr><th>날짜</th><th>차변 / 대변</th><th class="n">금액</th></tr>' + j.slice(-p.n).reverse().map((x) => '<tr><td>' + (+x.date.slice(5, 7)) + '/' + (+x.date.slice(8)) + '</td><td>' + esc(x.dr) + '<br><span class="muted small">' + esc(x.cr) + '</span></td><td class="n">' + u.comma(x.amt) + '</td></tr>').join('') + '</table>' +
-          (j.length > p.n ? '<button class="btn soft block" data-act="lg-more" style="margin-top:10px">앞의 ' + Math.min(80, j.length - p.n) + '건 더 보기 <span class="muted small">(모두 ' + j.length + '건)</span></button>' : '');
+          (j.length > p.n ? '<button class="btn soft block" data-act="lg-more" style="margin-top:12px">앞의 ' + Math.min(80, j.length - p.n) + '건 더 보기 <span class="muted small">(모두 ' + j.length + '건)</span></button>' : '');
       }
       return '<div class="mnav"><button data-act="lg-m" data-d="-1" aria-label="이전">' + ic('back') + '</button><b data-act="mpick" data-y="1" role="button" tabindex="0">' + esc(u.monthLabel(p.k)) + '</b><button data-act="lg-m" data-d="1" aria-label="다음 달">' + ic('back', 'flip') + '</button></div>' +
         '<div class="seg">' + [['pnl', '손익계산서'], ['tb', '시산표'], ['jr', '분개장']].map(([v, l]) => '<button data-act="lg-tab" data-v="' + v + '" aria-pressed="' + (p.tab === v) + '">' + l + '</button>').join('') + '</div>' +
         (drawing ? '<div class="seg" style="margin-top:-4px">' + [['store', '가게 것만'], ['all', '개인 지출도 함께']].map(([v, l]) => '<button data-act="lg-sc" data-v="' + v + '" aria-pressed="' + (p.sc === v) + '">' + l + '</button>').join('') + '</div>' : '') +
-        '<div class="panel" style="padding:8px 16px 14px">' + (j.length ? body : '<p class="empty">이 달에는 적은 것이 없어요.</p>') + '</div>' +
+        '<div class="panel" style="padding:8px 16px 16px">' + (j.length ? body : '<p class="empty">이 달에는 적은 것이 없어요.</p>') + '</div>' +
         '<button class="btn pri block" data-act="export-xlsx">' + ic('download') + ' 세무사님께 드릴 엑셀 받기</button>' +
         '<p class="muted small" style="text-align:center;margin-top:12px">따로 공부하지 않으셔도, 적으신 장부로 복식부기 표를 자동으로 만들어 드려요.</p>';
     }
@@ -448,7 +448,7 @@
     render() {
       const list = st.channelStatus();
       const word = { ok: '잘 들어오고 있어요', late: '한동안 기록이 없어요', none: '아직 기록이 없어요' };
-      return '<p class="muted" style="margin:6px 4px 16px">어디서 번 돈이 장부에 잘 들어오는지 봐 드려요. 매일 쓰는 곳은 이틀, 나머지는 한 달 남짓 기록이 없으면 알려 드려요.</p>' +
+      return '<p class="muted" style="margin:8px 4px 16px">어디서 번 돈이 장부에 잘 들어오는지 봐 드려요. 매일 쓰는 곳은 이틀, 나머지는 한 달 남짓 기록이 없으면 알려 드려요.</p>' +
         '<div class="panel">' + list.map((c) => '<div class="item"><span class="status-dot ' + c.st + '"></span><div class="it"><b>' + esc(c.n) + '</b><span>' + word[c.st] + (c.last ? ' · 마지막 ' + esc(u.dateLabel(c.last)) : '') + '</span></div>' +
           (c.st !== 'ok' ? '<button class="btn sm ghost" data-act="ch-ok" data-k="' + c.k + '">확인했어요</button>' : '') + '</div>').join('') + '</div>' +
         '<div class="nudge"><div class="dot">' + ic('spark') + '</div><div><p>매일 아침 포스와 배달앱 매출을 AI 비서가 대신 적게 할 수도 있어요.</p><div class="acts"><button class="btn sm pri" data-act="go" data-to="ai">AI 비서 알아보기</button></div></div></div>';
@@ -461,11 +461,11 @@
   GC.screens.ai = {
     title: 'AI 비서',
     render() {
-      return '<div class="prose"><h3 style="margin-top:6px">AI 비서가 대신 적어 드려요</h3>' +
+      return '<div class="prose"><h3 style="margin-top:8px">AI 비서가 대신 적어 드려요</h3>' +
         '<p>지금 가게콕핏은 "피클"이라는 AI 비서와 이어져서, 새벽마다 포스와 배달앱 매출을 장부에 채워 넣을 수 있어요. AI가 적은 줄에는 <span class="tag ai">AI</span> 표시가 붙어요.</p>' +
         '<p>더보기 → 자동 입력에서 피클에게 보낼 글을 한 번에 복사하고 공유할 수 있어요.</p>' +
         '<h3>AI 비서에게 보낼 말</h3><div class="prompt">' + esc(aiPrompt()) + '</div></div>' +
-        '<button class="btn pri block" data-act="ai-copy" style="margin-top:14px">' + ic('copy') + ' 이 말 복사하기</button>';
+        '<button class="btn pri block" data-act="ai-copy" style="margin-top:16px">' + ic('copy') + ' 이 말 복사하기</button>';
     }
   };
 
@@ -477,8 +477,8 @@
     title: '항목 정리',
     render() {
       const c = cfg();
-      return '<p class="muted" style="margin:6px 4px 16px">돈을 적을 때 나오는 항목이에요. 누르면 이름을 바꾸거나 뺄 수 있어요.</p>' +
-        GROUPS().map(([g, t]) => '<div class="panel" style="padding-bottom:14px"><h3>' + t + '</h3><div class="pills" style="margin-top:10px">' +
+      return '<p class="muted" style="margin:8px 4px 16px">돈을 적을 때 나오는 항목이에요. 누르면 이름을 바꾸거나 뺄 수 있어요.</p>' +
+        GROUPS().map(([g, t]) => '<div class="panel" style="padding-bottom:16px"><h3>' + t + '</h3><div class="pills" style="margin-top:12px">' +
           c[g].map((x, i) => '<button class="pill" data-act="cat-edit" data-g="' + g + '" data-i="' + i + '"><span>' + esc(x) + '</span></button>').join('') +
           '<button class="pill" data-act="cat-add" data-g="' + g + '" style="border-style:dashed;color:var(--gold-ink)"><span>+ 더하기</span></button></div></div>').join('');
     }
@@ -492,7 +492,7 @@
   }
   function catEdit(g, i) {
     const name = cfg()[g][i]; const used = S().ledger.filter((e) => e.category === name).length;
-    const el = ui.sheet('<p class="cf-msg"><b>' + esc(name) + '</b><br><span class="muted small">장부에 ' + used + '건 적혀 있어요.</span></p><div style="display:grid;gap:10px"><button class="btn pri block" data-d="ren">이름 바꾸기</button><button class="btn ghost block" data-d="del" style="color:var(--warn)">목록에서 빼기</button></div>');
+    const el = ui.sheet('<p class="cf-msg"><b>' + esc(name) + '</b><br><span class="muted small">장부에 ' + used + '건 적혀 있어요.</span></p><div style="display:grid;gap:12px"><button class="btn pri block" data-d="ren">이름 바꾸기</button><button class="btn ghost block" data-d="del" style="color:var(--warn)">목록에서 빼기</button></div>');
     el.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-d]'); if (!b) return; ui.closeSheet(el);
       if (b.dataset.d === 'ren') {

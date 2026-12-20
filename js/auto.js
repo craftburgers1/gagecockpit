@@ -225,7 +225,7 @@
     const el = ui.sheet('<p class="cf-msg serif" style="font-size:1.25rem;font-weight:300">' + u.reveal('자동으로 들어온 내역이에요.') + '</p>' +
       '<div class="panel">' + rows.map((e) => '<button class="item" data-act="detail" data-id="' + esc(e.id) + '"><div class="it"><b>' + esc(e.category) + ' ' + tag(e) + (e.scope === 'personal' ? ' <span class="tag p">개인</span>' : '') + '</b><span>' + esc((e.date === t ? '오늘 ' : '어제 ') + (e.time ? e.time + ' ' : '') + (e.memo || '')) + '</span></div><span class="ia' + (e.type === 'sales' ? ' gain' : '') + '">' + esc(u.won(e.amount)) + '</span></button>').join('') + '</div>' +
       '<p class="muted small">틀린 줄은 눌러서 고치시면 돼요. 같은 가게는 다음부터 고치신 항목으로 들어가요.</p>' +
-      '<div style="display:grid;gap:10px;margin-top:12px"><button class="btn pri block" data-d="ok">확인했어요</button>' +
+      '<div style="display:grid;gap:12px;margin-top:12px"><button class="btn pri block" data-d="ok">확인했어요</button>' +
       (r.batch ? '<button class="btn ghost block" data-d="undo">' + (r.batch.source === 'sms' ? '이번에 들어온 카드 문자 되돌리기' : '피클이 넣은 것 모두 되돌리기') + '</button>' : '') + '</div>');
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-d],[data-act="detail"]'); if (!b) return; ui.closeSheet(el);
@@ -271,17 +271,17 @@
     }
   }
   function showPrompt() {
-    ui.sheet('<div class="prompt">' + esc(prompt()) + '</div><p class="muted small" style="margin:8px 2px 0">자세한 안내는 피클이 앱에 들어오면 스스로 읽어요.</p><button class="btn pri block" data-act="pickle-share" style="margin-top:14px">' + ic('copy') + ' 복사하고 피클로 공유하기</button>', { title: '피클에게 보낼 글' });
+    ui.sheet('<div class="prompt">' + esc(prompt()) + '</div><p class="muted small" style="margin:8px 2px 0">자세한 안내는 피클이 앱에 들어오면 스스로 읽어요.</p><button class="btn pri block" data-act="pickle-share" style="margin-top:16px">' + ic('copy') + ' 복사하고 피클로 공유하기</button>', { title: '피클에게 보낼 글' });
   }
 
   // ── 피클 입력 창 (피클 브라우저에서 ?by=pickle 로 열었을 때 첫 화면 맨 위) ──
   function pickleInboxHtml() {
     return '<section class="panel pk-in" id="pickleInbox" aria-label="피클 입력 창"><h3>피클 입력 창</h3>' +
-      '<p class="muted small" style="margin:4px 0 10px">"' + HEAD + '"로 시작하는 글을 붙여 넣고 「장부에 넣기」를 누르세요.</p>' +
+      '<p class="muted small" style="margin:4px 0 12px">"' + HEAD + '"로 시작하는 글을 붙여 넣고 「장부에 넣기」를 누르세요.</p>' +
       '<textarea id="pickleText" class="ta" rows="6" aria-label="피클 입력 창 내용" placeholder="' + esc(HEAD + '\n' + u.addDays(u.today(), -1) + ' | 매출 | 홀 매출 | 1284000 | 토스포스') + '"></textarea>' +
-      '<button class="btn pri block" id="pickleGo" data-act="pickle-in" style="margin-top:10px">장부에 넣기</button>' +
+      '<button class="btn pri block" id="pickleGo" data-act="pickle-in" style="margin-top:12px">장부에 넣기</button>' +
       '<p id="pickleResult" role="status" class="xlive"></p>' +
-      '<p class="small" style="margin:10px 0 0">피클은 이 페이지와 ai-agent.txt의 지침을 먼저 읽어 주세요. <a href="#pickleGuide">아래 「피클이 읽을 안내」</a> · <a href="ai-agent.txt" target="_blank" rel="noopener">🤖 피클이 읽을 안내 (AI 지침 전문)</a></p></section>' +
+      '<p class="small" style="margin:12px 0 0">피클은 이 페이지와 ai-agent.txt의 지침을 먼저 읽어 주세요. <a href="#pickleGuide">아래 「피클이 읽을 안내」</a> · <a href="ai-agent.txt" target="_blank" rel="noopener">🤖 피클이 읽을 안내 (AI 지침 전문)</a></p></section>' +
       guideHtml();
   }
   // v64.4 피클이 읽을 안내 — 공유 글을 짧게 줄인 대신, 피클이 앱에 들어와 여기서 할 일을 읽는다 (로그인 전 시작 화면에도 보임)
@@ -344,7 +344,7 @@
     ui.ask({ name: '붙여 넣기', form: f, last: '장부에 넣기', steps: [
       { name: '붙여 넣기', q: '복사한 글을<br>붙여 넣어 주세요.', lead: '카드 문자도, 피클이 보낸 글도 돼요. 여러 개를 한꺼번에 넣으셔도 나눠서 읽어요.',
         body: (f) => '<textarea class="iv-in ta" data-k="txt" rows="8" placeholder="' + esc('[Web발신]\n신한카드(1234)승인 홍*동\n45,000원 일시불\n12/18 13:45 베스트코 세종점') + '">' + esc(f.txt) + '</textarea>' +
-          (navigator.clipboard && navigator.clipboard.readText ? '<button class="btn soft block" data-pastebtn="1" style="margin-top:10px">복사한 것 바로 넣기</button>' : '') + '<p class="xlive" id="xLive"></p>',
+          (navigator.clipboard && navigator.clipboard.readText ? '<button class="btn soft block" data-pastebtn="1" style="margin-top:12px">복사한 것 바로 넣기</button>' : '') + '<p class="xlive" id="xLive"></p>',
         live: (body, f) => {
           const pb = body.querySelector('[data-pastebtn]');
           if (pb && !pb.__b) { pb.__b = 1; pb.onclick = async (ev) => { ev.preventDefault(); try { const t = await navigator.clipboard.readText(); const ta = body.querySelector('textarea'); ta.value = t; f.txt = t; ta.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { ui.toast('복사한 글을 읽지 못했어요. 칸을 길게 눌러 붙여 넣어 주세요'); } }; }
@@ -387,13 +387,13 @@
       const cards = GC.sms ? GC.sms.cards() : [];
       const cloud = GC.cloud && GC.cloud.on(); const signed = cloud && GC.cloud.signedIn();
       const statusRow = (b, none) => '<div class="item"><div class="it"><b>' + (b ? esc(whenAt(b.at)) + ' ' + b.n + '건 들어왔어요' : none) + '</b><span>' + (b ? esc((b.sales ? '매출 ' + u.man(b.sales) + ' · ' : '') + '지출 ' + u.man(b.out)) : '') + '</span></div>' + (b ? '<button class="btn sm ghost" data-act="inlet-undo" data-id="' + esc(b.id) + '">되돌리기</button>' : '') + '</div>';
-      return '<p class="muted" style="margin:6px 4px 16px">한 번 연결해 두시면 매출과 지출이 저절로 들어오고, 첫 화면에서 "자동으로 등록됐어요"라고만 알려 드려요. 다시 여쭙지 않아요.</p>' +
-        (cloud && !signed ? '<div class="panel"><h3>먼저 로그인</h3><p style="margin:6px 0 12px">로그인해 두셔야 피클이 넣은 것이 이 휴대폰에도 들어와요.</p><button class="btn pri block" data-act="login">구글 계정으로 로그인</button></div>' : '') +
+      return '<p class="muted" style="margin:8px 4px 16px">한 번 연결해 두시면 매출과 지출이 저절로 들어오고, 첫 화면에서 "자동으로 등록됐어요"라고만 알려 드려요. 다시 여쭙지 않아요.</p>' +
+        (cloud && !signed ? '<div class="panel"><h3>먼저 로그인</h3><p style="margin:8px 0 12px">로그인해 두셔야 피클이 넣은 것이 이 휴대폰에도 들어와요.</p><button class="btn pri block" data-act="login">구글 계정으로 로그인</button></div>' : '') +
         '<div class="panel"><h3>' + ic('mail') + ' 포스 · 배달앱 · 메일은 피클이</h3>' +
         '<ol class="steps-ol"><li>아래 버튼을 누르면 피클에게 보낼 글이 <b>복사</b>되고 <b>공유 창</b>이 열려요.</li><li>공유 창에서 <b>피클</b>을 눌러 주세요.</li><li>피클이 묻는 대로 답하시고, 로그인할 때만 직접 해 주세요.</li></ol>' +
         statusRow(pk, S().seen.pickleAt ? '피클에게 보냈어요. 내일 아침부터 들어와요' : '아직 연결하지 않았어요') +
         '<button class="btn pri block" data-act="pickle-share" style="margin-top:12px">' + ic('spark') + ' 복사하고 피클로 공유하기</button>' +
-        '<p class="muted small" style="margin:12px 2px 6px">피클에게 가는 글은 이것뿐이에요</p><div class="prompt">' + esc(prompt()) + '</div>' +
+        '<p class="muted small" style="margin:12px 2px 8px">피클에게 가는 글은 이것뿐이에요</p><div class="prompt">' + esc(prompt()) + '</div>' +
         '<p class="muted small" style="margin:8px 2px 4px">자세한 안내는 피클이 앱에 들어오면 스스로 읽어요.</p></div>' +
         '<div class="panel"><h3>' + ic('phone') + ' 카드 문자는 휴대폰에서 바로</h3>' +
         statusRow(sm, '아직 들어온 카드 문자가 없어요') +

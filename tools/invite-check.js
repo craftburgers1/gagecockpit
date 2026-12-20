@@ -140,7 +140,7 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('2D attach 에 pocket 어댑터(v24IsPocket)', /pocket:/.test(at2) && /v24IsPocket/.test(at2));
   ok('3D attach 에 pocket 어댑터', /pocket:/.test(at3));
   ok('2D 무료 배지 CSS', d2.includes('#v48Plan[data-kind="free"]'));
-  ok('버전 세 곳 v64.8', d2.includes("window.APP_VERSION = 'v64.8'") && d3.includes("const APP_VERSION = 'v64.8'") && src('sw.js').includes("const VERSION = 'v64.8'"));
+  ok('버전 세 곳 v64.9', d2.includes("window.APP_VERSION = 'v64.9'") && d3.includes("const APP_VERSION = 'v64.9'") && src('sw.js').includes("const VERSION = 'v64.9'"));
   // v63 통합판: 안쪽 화면(app.html · js/bridge.js)도 같은 모듈을 붙인다 — 용돈기입장 무료 어댑터 · 로그인 · Firestore 함수
   const br = src('js/bridge.js'), ap = src('app.html');
   ok('app.html 이 soloInvite.js 를 bridge.js 보다 먼저 읽음', ap.indexOf('soloInvite.js') > 0 && ap.indexOf('soloInvite.js') < ap.indexOf('js/bridge.js'));

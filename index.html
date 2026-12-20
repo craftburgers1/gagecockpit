@@ -49,7 +49,7 @@
 <style>
   :root {
     --paper:#f4f1ec; --cream:#eae6df; --espresso:#1e1c18; --well:#2c2a25; --brass:#b89a6a;
-    --ink:#1e1c18; --muted:#8a857c; --on-dark:#f4f1ec; --closing:#c9c6bf;
+    --ink:#1e1c18; --muted:#6b665d; /* v64.9 종이 위 흐린 글씨 4.5:1 이상(예전 #8a857c 3.3:1) — 어두운 판 안은 아래에서 예전 값 */ --on-dark:#f4f1ec; --closing:#c9c6bf;
     --rule:#e3e0d9; --rule-light:#ddd9d1; --rule-dark:#3a3731;
     --apricot:#e7a17a; --sage:#93a98b; --butter:#f7e9d2;
     --serif:'Noto Serif KR', Georgia, serif;
@@ -133,6 +133,8 @@
 
   /* 대시보드 무대 */
   .stage-wrap { margin-top:120px; padding:0 24px; }
+  .stage, .icard.rich, .rcard.dark, .closing { --muted:#8a857c; }
+  .eyebrow, .hero-know .eyebrow { --brass:#7d6136; } /* v64.9 종이 위 작은 금빛 글씨 대비 */
   .stage { position:relative; max-width:var(--stage); margin:0 auto; background:var(--espresso); color:var(--on-dark); border-radius:24px; padding:48px 56px 0; }
   .stage-cat { position:absolute; top:-92px; right:72px; width:112px; color:var(--ink); }
   .stage-top { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }

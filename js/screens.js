@@ -102,8 +102,8 @@
         (pocket() ? tile2('go:list', 'list', '적은 내역', '찾고 고치기') : tile2('yday', 'sun', '어제 매출', y && y.missing.length ? '빠진 곳 ' + y.missing.length + '군데' : u.man(y.total) + ' 벌었어요')) +
         tile2('intake', 'receipt', '영수증 · 카드', '사진이나 엑셀로') + tile2('go:calendar', 'cal', '달력', '스티커도 붙여요') + '</div>' +
         '<div class="sec-label fade" style="--d:.95s">자주 찾는 곳</div><div class="chips fade" style="--d:.95s">' +
-        (pocket() ? [] : [['alba', '직원관리']]).concat([['go:list', '장부 내역'], ['go:analysis', '지출 분석'], pocket() ? ['go:jobs', '내 알바비'] : ['go:ledger', '복식장부'], ['go:receipts', '영수증함'], ['stk-shop', '✦ 스티커 샵'], ['board', '게시판']]).map(([a, n]) => '<button class="chip' + (a === 'stk-shop' ? ' shop' : '') + '" data-act="' + a + '">' + esc(n) + '</button>').join('') + '</div>' +
-        '<div class="choices fade" style="--d:1s;margin-top:14px">' + choice('more', 'grid', '다른 일 보기', '설정, 자동 입력, 더 많은 기능') + '</div>' +
+        (pocket() ? [] : [['alba', '직원관리']]).concat([['go:list', '장부 내역'], ['go:analysis', '지출 분석'], pocket() ? ['go:jobs', '내 알바비'] : ['go:ledger', '복식장부'], ['go:receipts', '영수증함'], ['stk-shop', '스티커 샵'], ['board', '게시판']]).map(([a, n]) => '<button class="chip' + (a === 'stk-shop' ? ' shop' : '') + '" data-act="' + a + '">' + esc(n) + '</button>').join('') + '</div>' +
+        '<div class="choices fade" style="--d:1s;margin-top:16px">' + choice('more', 'grid', '다른 일 보기', '설정, 자동 입력, 더 많은 기능') + '</div>' +
         '<p class="foot">' + (S().demo ? '견본 가게예요 · 적으신 내용은 이 기기 안에만 남아요' : S().cloud ? '장부는 구글 계정에 저장돼요 · 예전 화면 · 3D 가게와 같은 장부예요' : '적으신 내용은 이 기기 안에만 남아요') + '</p>';
     },
     mount(el) {
@@ -198,7 +198,7 @@
     // 3. 나간 돈
     const be = Object.entries(s.byE).sort((a, b) => b[1] - a[1]);
     if (be.length) cards.push({ eyebrow: pocket() ? l.out : '가게에서 나간 돈', h: (pocket() ? l.out : '가게 지출') + '은<br><b>' + esc(u.man(s.store)) + '</b>이에요.', body: bars(be.slice(0, 4), s.store, true) +
-      (pocket() ? '' : '<div class="kv" style="margin-top:14px"><span>매달 나가는 돈 (고정비)</span><b>' + u.won(s.fixed) + '</b><span>그때그때 쓰는 돈 (변동비)</span><b>' + u.won(s.variable) + '</b></div>'),
+      (pocket() ? '' : '<div class="kv" style="margin-top:16px"><span>매달 나가는 돈 (고정비)</span><b>' + u.won(s.fixed) + '</b><span>그때그때 쓰는 돈 (변동비)</span><b>' + u.won(s.variable) + '</b></div>'),
       note: be[0] ? esc(be[0][0]) + '에 가장 많이 썼어요.' : '' });
     // 4. 배달앱 수수료
     if (!pocket() && s.deliv) {
@@ -288,9 +288,9 @@
       return '<div class="mnav"><button data-act="cal-m" data-d="-1" aria-label="지난달">' + ic('back') + '</button><b data-act="mpick" role="button" tabindex="0">' + esc(u.monthLabel(k)) + '</b><button data-act="cal-m" data-d="1" aria-label="다음 달">' + ic('back', 'flip') + '</button></div>' +
         '<div class="sum3"><div><span>' + L().sales + '</span><b>' + u.man(s.sales) + '</b></div><div><span>' + L().out + '</span><b>' + u.man(s.store) + '</b></div><div><span>' + L().net + '</span><b>' + u.man(pocket() ? s.sales - s.store : s.net) + '</b></div></div>' +
         '<div class="cal-tools"><div class="seg2" role="group" aria-label="달력 보기">' + [['money', '금액'], ['sticker', '스티커']].map(([v, n]) => '<button data-act="cal-view" data-v="' + v + '" aria-pressed="' + (calView() === v) + '">' + n + '</button>').join('') + '</div>' +
-        '<button class="chip shop" data-act="stk-shop">✦ 스티커 샵</button></div>' +
+        '<button class="chip shop" data-act="stk-shop">스티커 샵</button></div>' +
         '<div class="cal' + (sv ? ' sv' : '') + '">' + u.WD.map((w, i) => '<div class="wd ' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</div>').join('') + cells + '</div>' +
-        '<p class="muted small" style="text-align:center;margin-top:14px">날짜를 누르시면 그날 적은 것, 스티커, 일기를 볼 수 있어요. 초록 숫자는 ' + L().sales + '(만 원)이에요.</p>';
+        '<p class="muted small" style="text-align:center;margin-top:16px">날짜를 누르시면 그날 적은 것, 스티커, 일기를 볼 수 있어요. 초록 숫자는 ' + L().sales + '(만 원)이에요.</p>';
     }
   };
   const calView = () => { try { return localStorage.getItem('gcc.calView') === 'sticker' ? 'sticker' : 'money'; } catch (e) { return 'money'; } };
@@ -301,12 +301,12 @@
     const cur = GC.bridge.dayGet(d);
     const html = '<div class="day-stk"><button class="day-stk-b" data-ds="pick" aria-label="' + (cur ? '이 날의 스티커 바꾸기' : '이 날에 스티커 붙이기') + '">' + (cur ? GC.bridge.stickerHtml(cur, 52) : '<span class="plus">+</span>') + '</button>' +
       '<div class="day-stk-t"><b>이 날의 스티커</b><div class="day-stk-a">' + (cur ? '<button class="btn sm ghost" data-ds="pick">바꾸기</button><button class="btn sm ghost" data-ds="del">떼기</button>' : '<button class="btn sm soft" data-ds="pick">스티커 붙이기</button>') + '</div>' +
-      '<button class="link" data-ds="shop">✦ 스티커 샵 ' + ic('chev') + '</button></div></div>' +
+      '<button class="link" data-ds="shop">스티커 샵 ' + ic('chev') + '</button></div></div>' +
       (hol(d) ? '<p class="muted" style="margin-top:0">' + esc(hol(d)) + '</p>' : '') +
       '<div class="sum3" style="grid-template-columns:1fr 1fr"><div><span>' + L().sales + '</span><b>' + u.won(sum.s) + '</b></div><div><span>' + L().out + '</span><b>' + u.won(sum.x) + '</b></div></div>' +
       (rows.length ? '<div class="panel">' + rows.map(itemRow).join('') + '</div>' : '<p class="empty">이 날은 아직 적은 것이 없어요.</p>') +
       '<button class="btn pri block" data-act="write-on" data-date="' + d + '">' + ic('pen') + ' 이 날 돈 적기</button>' +
-      '<div class="field" style="margin-top:22px"><label>이 날의 일기 (300자까지)</label><textarea class="ta" id="diary" rows="4" maxlength="300" placeholder="예) 비가 와서 배달이 많았어요.">' + esc(S().diaries[d] || '') + '</textarea></div>' +
+      '<div class="field" style="margin-top:24px"><label>이 날의 일기 (300자까지)</label><textarea class="ta" id="diary" rows="4" maxlength="300" placeholder="예) 비가 와서 배달이 많았어요.">' + esc(S().diaries[d] || '') + '</textarea></div>' +
       '<button class="btn soft block" id="diarySave">일기 남기기</button>';
     const el = ui.sheet(html, { title: u.longDate(d) });
     const again = () => { ui.closeSheet(el); setTimeout(() => daySheet(d), 280); };
@@ -372,7 +372,7 @@
     const rows = st.actual(st.inRange(a, b)).filter((e) => e.type !== 'sales' && e.category === cat && (p.sc === 'personal' ? e.scope === 'personal' : e.scope !== 'personal'));
     const g = {}; rows.forEach((e) => { const m = String(e.memo || '').split(' · ').pop().trim() || '메모 없음'; (g[m] = g[m] || { v: 0, n: 0 }); g[m].v += e.amount; g[m].n++; });
     const list = Object.entries(g).sort((x, y) => y[1].v - x[1].v); const tot = rows.reduce((s, e) => s + e.amount, 0); const top = list.length ? list[0][1].v : 1;
-    ui.sheet('<p class="muted">' + esc(u.monthLabel(p.k)) + ' · ' + rows.length + '건 · ' + u.won(tot) + '</p><div class="bars" style="margin-top:14px">' +
+    ui.sheet('<p class="muted">' + esc(u.monthLabel(p.k)) + ' · ' + rows.length + '건 · ' + u.won(tot) + '</p><div class="bars" style="margin-top:16px">' +
       list.slice(0, 10).map(([m, o]) => '<div class="bar-r alt"><div class="bl"><span>' + esc(m) + ' <small class="muted">' + o.n + '건</small></span><b>' + u.man(o.v) + ' · ' + u.pct(o.v, tot) + '%</b></div><div class="bt"><i style="width:' + Math.max(2, o.v / top * 100) + '%"></i></div></div>').join('') + '</div>' +
       (list.length > 10 ? '<p class="muted small">그 밖에 ' + (list.length - 10) + '곳이 더 있어요.</p>' : '') +
       '<button class="btn soft block" data-act="go-list-q" data-q="' + esc(cat) + '" data-k="' + esc(p.k) + '" style="margin-top:16px">' + esc(cat) + ' 내역 모두 보기</button>', { title: cat });
@@ -400,14 +400,14 @@
       if (rows.length > 3) {
         const gr = {}; rows.forEach(([n, v]) => { const g = groupOf(n); gr[g] = (gr[g] || 0) + v; });
         const gl = Object.entries(gr).sort((x, y) => y[1] - x[1]);
-        if (gl.length > 1) html += '<section class="panel" style="margin-top:14px;padding-bottom:12px"><h3>크게 나눠 보면</h3><div class="bars" style="margin-top:12px">' + gl.map(([n, v]) => '<div class="bar-r alt"><div class="bl"><span>' + esc(n) + '</span><b>' + u.man(v) + ' · ' + u.pct(v, total) + '%</b></div><div class="bt"><i data-w="' + Math.max(2, v / gl[0][1] * 100) + '"></i></div></div>').join('') + '</div></section>';
+        if (gl.length > 1) html += '<section class="panel" style="margin-top:16px;padding-bottom:12px"><h3>크게 나눠 보면</h3><div class="bars" style="margin-top:12px">' + gl.map(([n, v]) => '<div class="bar-r alt"><div class="bl"><span>' + esc(n) + '</span><b>' + u.man(v) + ' · ' + u.pct(v, total) + '%</b></div><div class="bt"><i data-w="' + Math.max(2, v / gl[0][1] * 100) + '"></i></div></div>').join('') + '</div></section>';
       }
       if (p.sc === 'store') {
         const [a, b] = st.monthRange(p.k);
         const food = st.actual(st.inRange(a, b)).filter((e) => e.type !== 'sales' && e.scope !== 'personal' && /식자재|재료|육류|원두|수산/.test(e.category));
         if (food.length) {
           const g = st.itemGroups(food);
-          html += '<section class="panel" style="margin-top:14px;padding-bottom:12px"><h3>재료비를 메모로 나눠 보면</h3><div class="bars" style="margin-top:12px">' + g.slice(0, 7).map(([n, v]) => '<div class="bar-r alt"><div class="bl"><span>' + esc(n) + '</span><b>' + u.man(v) + '</b></div><div class="bt"><i data-w="' + Math.max(2, v / g[0][1] * 100) + '"></i></div></div>').join('') + '</div>' +
+          html += '<section class="panel" style="margin-top:16px;padding-bottom:12px"><h3>재료비를 메모로 나눠 보면</h3><div class="bars" style="margin-top:12px">' + g.slice(0, 7).map(([n, v]) => '<div class="bar-r alt"><div class="bl"><span>' + esc(n) + '</span><b>' + u.man(v) + '</b></div><div class="bt"><i data-w="' + Math.max(2, v / g[0][1] * 100) + '"></i></div></div>').join('') + '</div>' +
             '<p class="muted small">메모에 "감자튀김", "치즈"처럼 적어 두시면 이렇게 나눠 드려요.</p></section>';
         }
       }
@@ -427,9 +427,9 @@
       const cloud = GC.cloud && GC.cloud.on(); const me = cloud && GC.cloud.who();
       const acct = !cloud ? '' : '<div class="panel"><h3>계정</h3>' + (me
         ? '<div class="item"><div class="acct"><span class="av">' + esc((me.name || me.email || '나').slice(0, 1)) + '</span><div class="it"><b>' + esc(me.name || '내 계정') + '</b><span>' + esc(me.email) + '</span></div></div></div>' +
-          '<p class="muted small" style="margin:8px 0 10px">장부가 계정에 저장돼요. 휴대폰 · 컴퓨터 · 피클이 같은 장부를 봐요.</p>' +
+          '<p class="muted small" style="margin:8px 0 12px">장부가 계정에 저장돼요. 휴대폰 · 컴퓨터 · 피클이 같은 장부를 봐요.</p>' +
           '<button class="item" data-act="logout"><div class="it"><b>로그아웃</b><span>이 기기의 사본만 지우고, 계정 장부는 그대로 둬요</span></div>' + ic('chev') + '</button>'
-        : '<p style="margin:6px 0 12px">로그인하시면 장부가 계정에 저장돼서, 휴대폰을 바꿔도 그대로예요.</p><button class="btn pri block" data-act="login" style="margin-bottom:14px">구글 계정으로 로그인</button>') + '</div>';
+        : '<p style="margin:8px 0 12px">로그인하시면 장부가 계정에 저장돼서, 휴대폰을 바꿔도 그대로예요.</p><button class="btn pri block" data-act="login" style="margin-bottom:16px">구글 계정으로 로그인</button>') + '</div>';
       return acct + '<div class="panel"><h3>보기</h3>' +
         '<div class="switch"><span>글씨 크기</span>' + seg('font', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']], pr.font) + '</div>' +
         '<div class="switch"><span>화면 밝기</span>' + seg('theme', [['light', '밝게'], ['dark', '어둡게']], pr.theme === 'dark' ? 'dark' : 'light') + '</div>' +

@@ -54,7 +54,7 @@
       '<p class="xnote">' + esc(tip) + '</p>' +
       (both ? '<p class="xnote">' + esc((r.fee.from === 'ledger' ? '장부를 보니 배달앱 수수료가 배달 매출의 ' + pct(r.fee.r) + '쯤이에요. ' : '배달앱 수수료는 보통 매출의 30% 안팎이라 그렇게 셈했어요. ') +
         '배달앱 값을 ' + u.comma(r.dSuggest) + '원쯤으로 하시면 수수료를 내고도 원가율이 33% 안쪽이에요.') + '</p>' : '') +
-      '<p class="muted small" style="text-align:center;margin-top:10px">인건비, 월세 같은 고정비는 뺀 값이에요.</p>';
+      '<p class="muted small" style="text-align:center;margin-top:12px">인건비, 월세 같은 고정비는 뺀 값이에요.</p>';
   }
   function menuFlow(edit) {
     const e = edit || null;
@@ -64,7 +64,7 @@
     ui.ask({ name: '메뉴 원가', form: f, last: '저장하기', steps: [
       { name: '메뉴', q: '어떤 메뉴를 셈해 볼까요?', lead: '메뉴 하나씩 셈해 드려요.',
         body: (f) => '<input class="iv-in" data-k="name" maxlength="20" placeholder="예) 클래식 버거" value="' + esc(f.name) + '">' +
-          (S().demo && !names.length ? '<div class="pills" style="margin-top:14px">' + ['클래식 버거', '치즈 버거', '감자튀김'].map((n) => '<button type="button" class="pill" data-mn="' + esc(n) + '"><span>' + esc(n) + '</span></button>').join('') + '</div>' : ''),
+          (S().demo && !names.length ? '<div class="pills" style="margin-top:16px">' + ['클래식 버거', '치즈 버거', '감자튀김'].map((n) => '<button type="button" class="pill" data-mn="' + esc(n) + '"><span>' + esc(n) + '</span></button>').join('') + '</div>' : ''),
         click: (ev, f) => { const b = ev.target.closest('[data-mn]'); if (!b) return; f.name = b.dataset.mn; ui.ivNext(false); },
         check: (f) => String(f.name).trim() ? '' : '메뉴 이름을 적어 주세요.' },
       { name: '판매가', q: (f) => String(f.name).trim() + ',<br>얼마에 파세요?', lead: '홀에서 받는 값으로 알려주세요.',
@@ -75,7 +75,7 @@
           for (let i = 0; i < f.n; i++) h += '<div class="xrow"><input class="iv-in sm" data-k="in' + i + '" maxlength="12" placeholder="재료" value="' + esc(f['in' + i] || '') + '">' +
             '<input class="iv-in sm num" data-k="ic' + i + '" data-num inputmode="numeric" placeholder="0" value="' + (f['ic' + i] ? u.comma(f['ic' + i]) : '') + '"><span>원</span></div>';
           h += '</div><button type="button" class="btn soft sm" data-xadd>+ 재료 더하기</button>';
-          if (S().demo) h += '<div class="sec-label" style="margin-top:18px">견본 재료값</div><div class="pills">' + DEMO_ITEMS.map(([n, c]) => '<button type="button" class="pill" data-xi="' + esc(n) + '" data-xc="' + c + '"><span>' + esc(n) + '</span><small>' + u.comma(c) + '원</small></button>').join('') + '</div>';
+          if (S().demo) h += '<div class="sec-label" style="margin-top:20px">견본 재료값</div><div class="pills">' + DEMO_ITEMS.map(([n, c]) => '<button type="button" class="pill" data-xi="' + esc(n) + '" data-xc="' + c + '"><span>' + esc(n) + '</span><small>' + u.comma(c) + '원</small></button>').join('') + '</div>';
           return h + '<p class="xlive" id="xLive"></p>';
         },
         live: (body, f) => { const c = rowsOf(f).reduce((s, x) => s + x.c, 0); const el = body.querySelector('#xLive'); if (el) el.textContent = c ? '재료값 ' + u.won(c) + ' · 원가율 ' + pct(c / f.price) : ''; },
@@ -105,8 +105,8 @@
     render() {
       const list = menus();
       if (!list.length) return '<div class="empty"><p class="serif" style="font-size:1.25rem">' + u.reveal('메뉴 하나를 고르시면 얼마 남는지 셈해 드려요.') + '</p>' +
-        '<p class="muted">판매가와 재료값만 알려 주시면 돼요.</p><button class="btn pri block" data-act="menu-new" style="margin-top:18px">메뉴 셈하기</button></div>';
-      return '<p class="muted" style="margin:6px 4px 14px">누르시면 자세히 보거나 고칠 수 있어요.</p><div class="panel">' +
+        '<p class="muted">판매가와 재료값만 알려 주시면 돼요.</p><button class="btn pri block" data-act="menu-new" style="margin-top:20px">메뉴 셈하기</button></div>';
+      return '<p class="muted" style="margin:8px 4px 16px">누르시면 자세히 보거나 고칠 수 있어요.</p><div class="panel">' +
         list.map((m) => { const r = calc(m); return '<button class="item" data-act="menu-open" data-id="' + esc(m.id) + '"><div class="it"><b>' + esc(m.name) + '</b><span>원가율 ' + pct(r.ratio) + ' · 한 개 ' + esc(u.won(r.margin)) + ' 남아요</span></div><span class="ia">' + esc(u.won(m.price)) + '</span>' + ic('chev') + '</button>'; }).join('') +
         '</div><button class="btn pri block" data-act="menu-new">다른 메뉴 셈하기</button>';
     }
@@ -114,7 +114,7 @@
   function menuOpen(id) {
     const m = menus().find((x) => x.id === id); if (!m) return;
     const el = ui.sheet('<p class="cf-msg serif" style="font-size:1.3rem;font-weight:300">' + esc(m.name) + '</p>' + resultHtml(m) +
-      '<div style="display:grid;gap:10px;margin-top:16px"><button class="btn pri block" data-d="edit">값 고치기</button><button class="btn ghost block" data-d="del" style="color:var(--warn)">목록에서 빼기</button></div>');
+      '<div style="display:grid;gap:12px;margin-top:16px"><button class="btn pri block" data-d="edit">값 고치기</button><button class="btn ghost block" data-d="del" style="color:var(--warn)">목록에서 빼기</button></div>');
     el.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-d]'); if (!b) return; ui.closeSheet(el);
       if (b.dataset.d === 'edit') { menuFlow(m); return; }
@@ -141,20 +141,20 @@
     ui.ask({ name: '알바비 적기', form: f, keep: ['wage', 'date', 'place', 's', 'e', 'brk'], last: '적어 두기', steps: [
       { name: '어디서', q: '어디서 일하셨어요?',
         body: (f) => '<input class="iv-in" data-k="place" maxlength="20" placeholder="예) 동네 편의점" value="' + esc(f.place) + '">' +
-          (places.length ? '<div class="pills" style="margin-top:14px">' + places.map((p) => '<button type="button" class="pill" data-xp="' + esc(p) + '"><span>' + esc(p) + '</span></button>').join('') + '</div>' : ''),
+          (places.length ? '<div class="pills" style="margin-top:16px">' + places.map((p) => '<button type="button" class="pill" data-xp="' + esc(p) + '"><span>' + esc(p) + '</span></button>').join('') + '</div>' : ''),
         click: (ev, f) => { const b = ev.target.closest('[data-xp]'); if (!b) return; f.place = b.dataset.xp; ui.ivNext(false); },
         check: (f) => String(f.place).trim() ? '' : '일한 곳을 적어 주세요.' },
       { name: '시급', q: '시급은 얼마예요?', lead: '2026년 최저시급은 10,320원이에요.',
-        body: (f) => ui.amountPad(f, 'wage') + '<div class="pills" style="margin-top:14px"><button type="button" class="pill" data-xw="' + MIN_WAGE + '"><span>최저시급</span><small>10,320원</small></button></div>',
+        body: (f) => ui.amountPad(f, 'wage') + '<div class="pills" style="margin-top:16px"><button type="button" class="pill" data-xw="' + MIN_WAGE + '"><span>최저시급</span><small>10,320원</small></button></div>',
         click: (ev, f) => { const b = ev.target.closest('[data-xw]'); if (!b) return; f.wage = +b.dataset.xw; document.getElementById('kpN').textContent = u.comma(f.wage); document.getElementById('kpR').textContent = u.readWon(f.wage); },
         check: (f) => f.wage <= 0 ? '시급을 눌러 주세요.' : f.wage < MIN_WAGE ? '' : '' },
       { name: '언제', q: '언제 일하셨어요?', auto: (f, k) => k === 'date',
         body: (f) => '<div class="pills">' + [[0, '오늘'], [1, '어제'], [2, '그제']].map(([n, l]) => ui.pill('date', back(n), l, f.date)).join('') + '</div>' +
-          '<input class="iv-in" type="date" data-k="date" value="' + esc(f.date) + '" style="margin-top:14px">',
+          '<input class="iv-in" type="date" data-k="date" value="' + esc(f.date) + '" style="margin-top:16px">',
         check: (f) => f.date ? '' : '날짜를 골라 주세요.' },
       { name: '몇 시부터', q: '몇 시부터 몇 시까지<br>일하셨어요?', lead: '밤을 넘기셨어도 그대로 적으시면 돼요.',
         body: (f) => '<div class="xtime"><label><span>시작</span><input class="iv-in" type="time" data-k="s" value="' + esc(f.s) + '"></label><label><span>끝</span><input class="iv-in" type="time" data-k="e" value="' + esc(f.e) + '"></label></div>' +
-          '<div class="sec-label" style="margin-top:18px">쉬는 시간</div><div class="pills">' + [['0', '없었어요'], ['30', '30분'], ['60', '1시간']].map(([v, l]) => ui.pill('brk', v, l, f.brk)).join('') + '</div><p class="xlive" id="xLive"></p>',
+          '<div class="sec-label" style="margin-top:20px">쉬는 시간</div><div class="pills">' + [['0', '없었어요'], ['30', '30분'], ['60', '1시간']].map(([v, l]) => ui.pill('brk', v, l, f.brk)).join('') + '</div><p class="xlive" id="xLive"></p>',
         live: (body, f) => { const el = body.querySelector('#xLive'); const m = workMin(f); if (el) el.textContent = m ? hm(m) + ' 일했어요 · ' + u.won(payOf(f)) : ''; },
         check: (f) => !f.s || !f.e ? '시작과 끝 시간을 골라 주세요.' : f.brk === '' ? '쉬는 시간을 골라 주세요.' : workMin(f) <= 0 ? '시간을 다시 봐 주세요.' : '' },
       { name: '확인', q: (f) => u.dateLabel(f.date) + ' 알바비는<br>' + u.won(payOf(f)) + '이에요.',
@@ -162,7 +162,7 @@
           '<div class="r"><span>쉬는 시간 빼고</span><b>' + esc(hm(workMin(f))) + '</b></div><div class="r"><span>시급</span><b>' + esc(u.won(f.wage)) + '</b></div>' +
           '<div class="r total"><span>받을 돈</span><b>' + esc(u.won(payOf(f))) + '</b></div></div>' +
           (f.wage < MIN_WAGE ? '<p class="xnote">시급이 2026년 최저시급 10,320원보다 적어요. 한 번 확인해 보세요.</p>' : '') +
-          '<p class="muted small" style="text-align:center;margin-top:10px">받으시면 목록에서 받았다고 표시해 주세요.</p>' }
+          '<p class="muted small" style="text-align:center;margin-top:12px">받으시면 목록에서 받았다고 표시해 주세요.</p>' }
     ], finish: (f) => {
       jobs().push({ id: uid(), place: String(f.place).trim(), wage: f.wage, date: f.date, s: f.s, e: f.e, brk: +f.brk || 0, min: workMin(f), pay: payOf(f), paid: false, booked: '' });
       st.save(); ui.toast('알바비를 적어 두었어요');
@@ -178,7 +178,7 @@
       const min = list.reduce((s, j) => s + j.min, 0);
       return '<div class="mnav"><button class="bar-b" data-act="job-m" data-d="-1" aria-label="지난달">' + ic('back') + '</button><b>' + esc(u.monthLabel(k)) + '</b><button class="bar-b" data-act="job-m" data-d="1" aria-label="다음 달" style="transform:scaleX(-1)">' + ic('back') + '</button></div>' +
         '<div class="sum3"><div><span>번 돈</span><b>' + esc(u.man(sum)) + '</b></div><div><span>받은 돈</span><b>' + esc(u.man(got)) + '</b></div><div><span>아직 못 받음</span><b>' + esc(u.man(sum - got)) + '</b></div></div>' +
-        (list.length ? '<p class="muted small" style="margin:0 4px 10px">모두 ' + list.length + '번, ' + esc(hm(min)) + ' 일하셨어요.</p><div class="panel">' + list.map((j) =>
+        (list.length ? '<p class="muted small" style="margin:0 4px 12px">모두 ' + list.length + '번, ' + esc(hm(min)) + ' 일하셨어요.</p><div class="panel">' + list.map((j) =>
           '<button class="item" data-act="job-open" data-id="' + esc(j.id) + '"><div class="it"><b>' + esc(j.place) + (j.paid ? ' <span class="tag ok">받음</span>' : '') + '</b><span>' + esc(u.dateLabel(j.date) + ' · ' + j.s + '~' + j.e + ' · ' + hm(j.min)) + '</span></div><span class="ia' + (j.paid ? ' gain' : '') + '">' + esc(u.won(j.pay)) + '</span></button>').join('') + '</div>'
           : '<div class="empty"><p class="muted">이 달에는 적은 알바비가 없어요.</p></div>') +
         '<button class="btn pri block" data-act="job-new">일한 날 적기</button>';
@@ -187,7 +187,7 @@
   function jobOpen(id) {
     const j = jobs().find((x) => x.id === id); if (!j) return;
     const c = cfg(); const cat = c.sales.includes('아르바이트') ? '아르바이트' : c.sales[0];
-    const el = ui.sheet('<p class="cf-msg"><b>' + esc(j.place) + '</b><br><span class="muted small">' + esc(u.dateLabel(j.date) + ' · ' + hm(j.min) + ' · ' + u.won(j.pay)) + '</span></p><div style="display:grid;gap:10px">' +
+    const el = ui.sheet('<p class="cf-msg"><b>' + esc(j.place) + '</b><br><span class="muted small">' + esc(u.dateLabel(j.date) + ' · ' + hm(j.min) + ' · ' + u.won(j.pay)) + '</span></p><div style="display:grid;gap:12px">' +
       (j.paid ? '<button class="btn ghost block" data-d="unpaid">아직 못 받았어요</button>' : '<button class="btn pri block" data-d="paid">받았어요</button>') +
       (j.booked ? '<p class="muted small" style="text-align:center">들어온 돈에 이미 적었어요.</p>' : '<button class="btn soft block" data-d="book">받고 들어온 돈에 적기</button>') +
       '<button class="btn ghost block" data-d="del" style="color:var(--warn)">지우기</button></div>');
