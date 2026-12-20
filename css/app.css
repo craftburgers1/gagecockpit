@@ -251,7 +251,7 @@ textarea.iv-in { padding: 16px 20px; min-height: 120px; resize: vertical; line-h
 .card-s .note { color: var(--sub); font-size: .92rem; margin-top: auto; padding-top: 20px; }
 .up { color: var(--good); } .down { color: var(--warn); }
 .bars { display: grid; gap: 12px; margin: 8px 0; }
-.bar-r .bl { display: flex; justify-content: space-between; font-size: .9rem; margin-bottom: 8px; }
+.bar-r .bl { display: flex; justify-content: space-between; gap: 8px; font-size: .9rem; margin-bottom: 8px; } /* v64.10 비교 문구와 금액 사이 */
 .bar-r .bl span { color: var(--sub); }
 .bar-r .bt { height: 10px; background: var(--bg2); border-radius: 99px; overflow: hidden; }
 .bar-r .bt i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--gold); transition: width 1s var(--ease) .2s; }
@@ -468,7 +468,7 @@ button.bar-r.tap:active { background: var(--bg2); }
 .rk-top { margin-top: calc(12px + env(safe-area-inset-top)); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow); padding: 8px 8px 8px 16px; }
 .rk-row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .rk-store { flex: 1; min-width: 0; font-size: .92rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rk-strip { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 2px 2px 0; border-top: 1px dashed var(--line); text-align: left; }
+.rk-strip { width: 100%; display: flex; align-items: center; gap: 8px; /* v64.10 견본 문구가 말줄임되지 않게 */ min-height: 56px; padding: 12px 2px 2px 0; border-top: 1px dashed var(--line); text-align: left; }
 .rk-strip > .ic:last-child, .rk-strip > svg:last-child { flex: none; color: var(--mute); width: 18px; height: 18px; }
 .rk-ins { flex: none; width: 44px; height: 44px; display: grid; place-items: center; filter: drop-shadow(0 4px 8px rgba(60, 45, 20, .18)); }
 .rk-ins.sk { border-radius: 50%; background: var(--bg2); filter: none; }
@@ -477,7 +477,7 @@ button.bar-r.tap:active { background: var(--bg2); }
 .rk-strip[data-tier="star"] .rk-name, .rk-strip[data-tier="pres"] .rk-name { color: var(--gold-ink); }
 .rk-bar { display: block; height: 6px; border-radius: 99px; background: var(--bg2); overflow: hidden; }
 .rk-bar i { display: block; height: 100%; width: var(--w, 0%); background: var(--apricot); border-radius: 99px; } /* v64.9 진행 막대는 단색 */
-.rk-next { font-size: .78rem; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-next { font-size: .78rem; line-height: 1.35; color: var(--sub); } /* v64.10 말줄임 대신 넘치면 줄바꿈(견본 문구가 다 보이게) */
 .rk-plan { flex: none; max-width: 40%; font-size: .8rem; font-weight: 700; padding: 8px 12px; border-radius: 999px; background: var(--bg2); color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rk-plan[data-kind="soon"], .rk-plan[data-kind="today"] { background: #fbe3d4; color: #9a4f2c; }
 .rk-plan[data-kind="expired"] { background: var(--warn-soft); color: var(--warn); }

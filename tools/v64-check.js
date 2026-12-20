@@ -624,6 +624,25 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await closeIv();
       await c.close();
     }
+    // ── 23) v64.10 v64.9 회귀 2곳: 계급 띠 견본 문구 다 보임 · 지출 분석 막대 비교 문구와 금액 사이 8px ──
+    {
+      ({ c, p } = await demoPage());
+      const rk = [];
+      const fits = (ff, tag) => p.evaluate(([ff, tag]) => { const e = document.querySelector('.rk-next'); return { f: ff, tag, t: e.textContent, sw: e.scrollWidth, cw: e.clientWidth, sh: e.scrollHeight, ch: e.clientHeight }; }, [ff, tag]);
+      for (const f of ['m', 'l', 'xl']) { await look(p, 'light', f); await p.evaluate(() => GC.ui.go('home')); await sleep(400);
+        rk.push(await fits(f, 'demo'));
+        // 실사용 상태 문구(가장 긴 경우): 「대통령까지 100명」+「만료 · 연장」, 「가장 높은 계급이에요」+「👑 평생 무료」
+        for (const [nx, pl] of [['대통령까지 100명', '만료 · 연장'], ['가장 높은 계급이에요', '👑 평생 무료']]) {
+          await p.evaluate(([nx, pl]) => { const s = document.querySelector('[data-rk-strip]'); s.querySelector('.rk-next').textContent = nx; s.querySelector('.rk-plan').textContent = pl; }, [nx, pl]);
+          rk.push(await fits(f, nx)); }
+      }
+      ok('홈 계급 띠: 견본 「로그인하면 내 계급이 생겨요」·실사용 문구 모두 말줄임 없이 다 보임 (보통 · 크게 · 아주 크게)', rk.filter((x) => x.tag === 'demo').every((x) => x.t === '로그인하면 내 계급이 생겨요') && rk.every((x) => x.sw <= x.cw && x.sh <= x.ch + 1), rk);
+      await look(p, 'light', 'm'); await p.evaluate(() => GC.ui.go('analysis')); await sleep(900);
+      const gaps = await p.evaluate(() => Array.from(document.querySelectorAll('.bar-r .bl')).filter((x) => x.offsetParent).map((x) => { const s = x.querySelector('span'), b = x.querySelector('b'); if (!s || !b) return null;
+        const r = document.createRange(); r.selectNodeContents(s); const sr = r.getBoundingClientRect(); return Math.round(b.getBoundingClientRect().left - sr.right); }).filter((v) => v !== null));
+      ok('지출 분석 막대: 비교 문구와 금액 사이 8px 이상(모든 줄)', gaps.length > 0 && gaps.every((g) => g >= 8), gaps);
+      await c.close();
+    }
 //__MORE__
   } catch (e) { ok('예외 없음', false, e.stack); }
   ok('콘솔 오류 0', errors.length === 0, errors);
