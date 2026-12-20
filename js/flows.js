@@ -9,6 +9,9 @@
     opt = opt || {};
     const old = st.S.config || {};
     const f = { name: old.name || '', industry: old.industryKey || '', apps: (old.apps || []).slice(), pos: old.pos || '', fixedPick: (old.fixed || []).slice(), goal: old.goal || 0 };
+    // v64.12 고른 고정비마다 금액 한 칸(나중에 가능): 고를 수 있는 모든 이름에 스텝을 미리 만들고 고른 것만 보여 줌
+    const FA = Array.from(new Set(st.BASE_FIXED.concat(...st.INDUSTRIES.map((x) => x.f || []), old.fixed || [])));
+    FA.forEach((x, i) => { f['fa' + i] = (old.fixedAmt || {})[x] || 0; });
     ui.ask({
       name: opt.edit ? '가게 정보 바꾸기' : '가게 준비', form: f, last: opt.edit ? '바꾸기' : '준비 끝내기', keep: ['apps', 'fixedPick', 'goal'],
       steps: [
@@ -31,6 +34,8 @@
         { name: '매달 나가는 돈', q: (f) => isPocket(f.industry) ? '매달 꼭 나가는 돈을 골라 주세요.' : '매달 꼭 나가는 돈을 골라 주세요.', lead: (f) => isPocket(f.industry) ? '고르신 것은 "매달 나가는 돈"으로 따로 모아서 보여 드려요.' : '고르신 것은 "고정비"로 따로 모아서 보여 드려요.',
           body: (f) => { const base = baseFixed(f); const all = Array.from(new Set(base.concat(f.fixedPick))); return '<div class="pills">' + all.map((x) => ui.multi('fixedPick', x, x, f.fixedPick)).join('') + '</div><div class="iv-hint">빠진 것은 나중에 <b>항목 정리</b>에서 더할 수 있어요.</div>'; },
         },
+        ...FA.map((x, i) => ({ name: '고정비 ' + x, when: (f) => !isPocket(f.industry) && f.fixedPick.includes(x), q: "'" + esc(x) + "'" + u.josa(x, '은', '는').slice(x.length) + '<br>한 달에 얼마예요?',
+          lead: '나중에 알게 되면 적어도 돼요. 지금 넣으면 바로 진단해 드려요.', skip: '나중에', skipKeys: ['fa' + i], body: (f) => ui.amountPad(f, 'fa' + i) })),
         { name: '목표', q: (f) => isPocket(f.industry) ? '한 달에 얼마를 모으고 싶으세요?' : '한 달 매출 목표가 있으세요?', lead: '몰라도 괜찮아요. 나중에 정해도 돼요.', skip: true, skipKeys: ['goal'],
           body: (f) => ui.amountPad(f, 'goal') },
         { name: '확인', q: '이렇게 준비했어요.', lead: '맞으면 아래 버튼을 눌러 주세요.',
@@ -49,6 +54,8 @@
         const keepVar = old.variable && old.industryKey === f.industry ? old.variable : t.variable;
         const keepSales = old.sales && old.industryKey === f.industry && sameApps(old.apps, f.apps) ? old.sales : t.sales;
         const cfg = Object.assign({}, old, t, { name: f.name.trim(), apps: f.apps, pos: f.pos, fixed: f.fixedPick.length ? f.fixedPick : t.fixed, goal: f.goal || 0, variable: keepVar, sales: keepSales, personal: old.personal || t.personal });
+        const fa = {}; FA.forEach((x, i) => { if (f.fixedPick.includes(x) && f['fa' + i] > 0) fa[x] = Math.round(f['fa' + i]); });
+        if (Object.keys(fa).length) cfg.fixedAmt = fa; else delete cfg.fixedAmt;
         st.S.config = cfg; st.S.setup = true; st.S.setupAt = u.today(); st.S.demo = false; st.save();
         if (GC.cloud && GC.cloud.signedIn() && !st.S.cloud) GC.cloud.adopt(); // 로그인한 채로 새 가게를 시작하면 계정에 저장
         if (opt.edit) { ui.toast('가게 정보를 바꿨어요'); ui.refresh(); return; }
@@ -241,6 +248,20 @@
     } });
   }
 
+  // ───────── 월세 · 고정비 금액 (경영 진단용, v64.12) ─────────
+  function fixedAmounts() {
+    const c = st.S.config; const items = (c.fixed || []).slice(); const old = c.fixedAmt || {};
+    if (!items.length) { ui.toast('먼저 항목 정리에서 고정비 항목을 더해 주세요'); return; }
+    const f = {}; items.forEach((x, i) => { f['a' + i] = old[x] || 0; });
+    const steps = items.map((x, i) => ({ name: x, q: "'" + esc(x) + "'" + u.josa(x, '은', '는').slice(x.length) + '<br>한 달에 얼마예요?', lead: '모르는 것은 나중에 넣어도 돼요.', skip: '나중에', skipKeys: ['a' + i], next: () => '다음',
+      body: (f) => ui.amountPad(f, 'a' + i) }));
+    ui.ask({ name: '고정비 금액', form: f, noAsk: true, last: '저장하기', steps, finish: (f) => {
+      const fa = {}; items.forEach((x, i) => { if (f['a' + i] > 0) fa[x] = Math.round(f['a' + i]); });
+      if (Object.keys(fa).length) c.fixedAmt = fa; else delete c.fixedAmt;
+      st.save(); ui.toast(Object.keys(fa).length ? '고정비 금액을 넣었어요. 경영 진단에 바로 반영했어요' : '넣은 금액이 없어요'); ui.refresh();
+    } });
+  }
+
   // ───────── 목표 ─────────
   function goal() {
     const c = st.S.config; const pocket = c.mode === 'pocket';
@@ -256,5 +277,5 @@
     ], finish: (f) => { c.goal = f.goal; st.save(); ui.toast('목표를 ' + u.josa(u.man(f.goal), '으로', '로') + ' 정했어요'); ui.refresh(); } });
   }
 
-  GC.flows = { setup, write, fillYesterday, fixedAll, goal, hintFor };
+  GC.flows = { setup, write, fillYesterday, fixedAll, fixedAmounts, goal, hintFor };
 })(window.GC);

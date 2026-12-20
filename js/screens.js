@@ -43,6 +43,10 @@
   function marginCtx(s, k, t) {
     const x = fixedMath(s, k, t); let h = '';
     if (x.mf > 0) h += '<p class="mctx-d">일할 반영 예상 이익률 <b>' + (x.dm == null ? '-' : x.dm + '%') + '</b></p><p class="mctx-s">※ 고정비를 이번 달 일수로 나눠 오늘까지 일할 환산한 추정치예요</p>';
+    // v64.12 지난달 원가율(변동비율 · 고정비)을 이번 달에 대 본 보조 추정치 — 월말 거래처 · 고정비가 아직 안 적혀 높게 보이는 이익률 보정
+    const est = k === u.ym(t) ? GC.bench.estMargin(cfg(), st.actual(S().ledger), t) : null;
+    if (est != null) h += '<p class="mctx-d mctx-e">지난달 원가율 기준 예상 실질 이익률 <b>약 ' + est + '%</b></p><p class="mctx-s">※ 지난달 장부의 원가 · 고정비 비율을 이번 달 매출에 대 본 추정치예요</p>';
+    if (s.sales > 0) h += '<p class="mctx-s mctx-m">※ 월말 거래처·고정비 등 미반영 지출에 따라 달라질 수 있어요</p>';
     if (x.low) h += '<p class="mctx">현재까지 입력된 기준 이익률은 ' + s.margin + '%예요. 아직 이번 달 가게 임대료·관리비나 월말 거래처 대금이 반영 전이라 실제 이익률은 낮아질 수 있어요.</p>' +
       '<button class="btn sm ghost mctx-b" data-act="fixed-in">고정비·예정 지출 넣기</button>';
     return h ? '<div class="mctx-w">' + h + '</div>' : '';
@@ -81,14 +85,14 @@
       const shown = nudges.filter((n) => !hide.includes(n.id)).slice(0, 2);
       return GC.rank.topHtml(c.name, S().demo) +
         '<h1 class="hello">' + u.reveal(u.greet() + ',') + '<br>' + '<em>' + u.reveal('사장님.', 2) + '</em></h1>' +
-        '<p class="date-line fade" style="--d:.3s">' + esc(u.longDate(t)) + '</p>' +
+        '<p class="date-line fade" style="--d:.3s">' + esc(u.longDate(t)) + '</p>' + weekHtml(t) +
         GC.auto.reportHtml() +
-        '<section class="brief fade" style="--d:.45s"><div class="eyebrow">이번 달 ' + l.net + '</div>' +
+        '<section class="brief fade" style="--d:.5s"><div class="eyebrow">이번 달 ' + l.net + '</div>' +
         '<div class="big"><span data-count="' + netNow + '">0</span><small>원</small></div>' +
         '<p class="say">' + say + '</p>' +
-        (!pocket() && m.sales ? homeNums(m, k, t) : '') + (!pocket() ? GC.deposit.html(t) : '') +
+        (!pocket() && m.sales ? homeNums(m, k, t) : '') + (!pocket() ? GC.bench.html(t) + GC.deposit.html(t) : '') +
         (goal ? '<div class="meter"><i style="--w:' + Math.min(100, u.pct(pocket() ? Math.max(0, netNow) : m.sales, goal)) + '%"></i></div><div class="meter-l"><span>' + (pocket() ? '모을 돈 ' : '목표 ') + u.man(goal) + '</span><span>' + u.pct(pocket() ? Math.max(0, netNow) : m.sales, goal) + '%</span></div>' : '') +
-        '</section>' + weekHtml(t) +
+        '</section>' +
         shown.map((n, i) => '<div class="nudge fade ' + (n.cls || '') + '" style="--d:' + (.6 + i * .1) + 's"><div class="dot">' + ic(n.icon) + '</div><div><p>' + n.text + '</p><div class="acts">' +
           n.acts.map(([a, lb, cls]) => '<button class="btn sm ' + cls + '" data-act="' + a + '" data-n="' + n.id + '">' + lb + '</button>').join('') + '</div></div></div>').join('') +
         '<h2 class="ask-title fade" style="--d:.7s">무엇을 도와드릴까요?</h2>' +
@@ -156,7 +160,7 @@
     const start = u.addDays(t, -u.parse(t).getDay()); const days = Array.from({ length: 7 }, (_, i) => u.addDays(start, i));
     const by = {}; st.actual(st.inRange(days[0], days[6])).forEach((e) => { if (e.type === 'sales') by[e.date] = (by[e.date] || 0) + e.amount; });
     const max = Math.max(1, ...days.map((d) => by[d] || 0));
-    return '<section class="week fade" style="--d:.5s"><div class="week-h"><b>이번 주</b><button class="link" data-act="go:calendar">달력 크게 ' + ic('chev') + '</button></div><div class="week-g">' +
+    return '<section class="week fade" style="--d:.4s"><div class="week-h"><b>이번 주</b><button class="link" data-act="go:calendar">달력 크게 ' + ic('chev') + '</button></div><div class="week-g">' +
       days.map((d, i) => { const v = GC.bridge.dayGet(d); const n = by[d] || 0;
         return '<button class="wk-d' + (d === t ? ' today' : '') + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '" data-act="day" data-date="' + d + '" aria-label="' + esc(u.longDate(d) + (n ? ', ' + L().sales + ' ' + u.won(n) : '') + (v ? ', 스티커 있음' : '')) + '">' +
           '<span class="wk-w">' + u.WD[i] + '</span><span class="wk-n">' + (+d.slice(8)) + '</span><span class="wk-s">' + (v ? GC.bridge.stickerHtml(v, 22) : d === t ? '<i class="wk-plus">+</i>' : '<i class="wk-dot"></i>') + '</span>' +
@@ -358,13 +362,8 @@
   };
 
   // ───────── 지출 분석 ─────────
-  // 지출 대분류 (지금 앱 soloCal v62.6과 같은 규칙)
-  const GROUPS = [['인건비', /인건비|급여|월급|알바|아르바이트|4대\s*보험|퇴직|상여|주휴/], ['배달·광고', /배달|배민|쿠팡\s*이츠|요기요|땡겨요|라이더|광고|마케팅|홍보/],
-    ['임대·관리·공과', /임대|월세|임차|관리비|공과|전기|가스|수도|광열|통신|인터넷|전화|정수기|렌탈|해충|방역|방제|세스코/],
-    ['수수료·세금', /수수료|세금|세무|회계|부가세|종소세|원천세|가맹|로열티|보험|이자|티오더|포스/],
-    ['식자재·소모품', /식자재|재료|소모품|비품|포장|용기|음료|주류|맥주|소주|정육|육류|고기|채소|야채|쌀|잡곡|원두|우유|시럽|베이커리|디저트|튀김|식용유|횟감|떡|어묵|순대|패티|버거번|파스타|컵|빨대|숯|마트|시장|장보기|코스트코|노브랜드|이마트|트레이더스|홈플러스|롯데마트|다이소|쿠팡|네이버|베스트코|생필품|생활용품|청소용품|주방용품|사무용품/]];
-    const GROUP_ORDER = GROUPS.map(g => g[0]).concat('기타');
-  const groupOf = (cat) => { for (const [n, re] of GROUPS) if (re.test(String(cat || ''))) return n; return '기타'; };
+  // 지출 대분류: js/bench.js 로 옮김(경영 진단과 같은 분류를 씀)
+  const groupOf = (cat) => GC.bench.groupOf(cat);
 
   // 항목 하나를 누르면: 그 안에서 어디에 썼는지 (메모·가게 이름으로 묶기)
   function catSheet(p, cat) {
@@ -534,6 +533,8 @@
       case 'an-cat': return catSheet(p, b.dataset.c);
       case 'go-list-q': ui.closeSheet(); return ui.go('list', { k: b.dataset.k.length === 4 ? u.ym(u.today()) : b.dataset.k, q: b.dataset.q });
       case 'typeface': return GC.typeface.open();
+      case 'bench': return GC.bench.openSheet();
+      case 'fixed-amt': return GC.flows.fixedAmounts();
       case 'pref': { const v = b.dataset.v; S().prefs[b.dataset.k] = v === 'true' ? true : v === 'false' ? false : v; st.save(); GC.app.applyPrefs(); return ui.refresh(); }
       case 'mode': cfg().mode = b.dataset.v; st.save(); ui.toast(b.dataset.v === 'pocket' ? '용돈기입장 모양으로 바꿨어요' : '가게 장부 모양으로 바꿨어요'); return ui.refresh();
       case 'export-xlsx': return GC.tools.exportPick();
