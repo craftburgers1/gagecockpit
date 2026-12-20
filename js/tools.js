@@ -106,6 +106,23 @@
       else copySheet(text, '공유 창을 열지 못했어요. 글은 복사해 두었으니 피클 앱을 열고 붙여 넣어 주세요');
     }
   }
+  // v64.19 어제 빠진 매출을 피클에게 부탁하는 글 — 첫 줄은 피클 연결 글과 같은 문장
+  function yesterdayPicklePrompt() {
+    const y = st.yesterday();
+    return GC.auto.prompt() + '\n어제(' + u.longDate(y.date) + ') 매출 중 아직 비어 있는 항목: ' + y.missing.join(', ') +
+      '\n어제 하루 매출을 피클이 채워 넣어 주세요. 포스·배달앱 정산·주문 내역을 확인해서 장부에 적어 주세요.';
+  }
+  async function shareYesterdayPickle() {
+    const text = yesterdayPicklePrompt();
+    const hide = () => { const k = 'nudge-' + u.today(); st.S.seen[k] = (st.S.seen[k] || []).concat('yday'); st.save(); ui.refresh(); };
+    try { navigator.clipboard.writeText(text).catch(() => {}); } catch (er) { /* 조용히 무시 */ }
+    if (!navigator.share) { hide(); copySheet(text, '피클 지시문을 클립보드에 복사했어요. 피클 앱에 붙여 넣어 주세요'); return; }
+    try { await navigator.share({ title: '가게콕핏 어제 매출', text }); hide(); ui.toast('피클에게 부탁했어요. 어제 매출을 채우면 장부에 적어 둘게요'); }
+    catch (er) {
+      if (er && er.name === 'AbortError') ui.toast('공유를 닫았어요. 글은 복사해 두었으니 피클에 붙여 넣으셔도 돼요');
+      else ui.copy(text, '복사했어요. 피클 앱을 열고 붙여 넣어 주세요');
+    }
+  }
   function copySheet(text, msg) {
     const el = ui.sheet('<p>' + esc(msg) + '</p><button class="btn soft block" data-cp="1" style="margin-top:12px">' + ic('copy') + ' 다시 복사</button>', { title: '피클에게 보낼 글' });
     el.addEventListener('click', (ev) => { if (ev.target.closest('[data-cp]')) ui.copy(text, '복사했어요. 피클 앱을 열고 붙여 넣어 주세요'); });
@@ -583,5 +600,5 @@
     return false;
   }
 
-  GC.tools = { guessCat, detail, attachPhoto, bestPricePrompt, intake, yesterdaySheet, importExcel, exportXlsx, exportPick, act, journal, pnl, trial };
+  GC.tools = { guessCat, detail, attachPhoto, bestPricePrompt, yesterdayPicklePrompt, shareYesterdayPickle, intake, yesterdaySheet, importExcel, exportXlsx, exportPick, act, journal, pnl, trial };
 })(window.GC);

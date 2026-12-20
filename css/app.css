@@ -702,3 +702,8 @@ html[data-typeface="gowun-dodum"], html[data-typeface="ssurround-air"], html[dat
 .qr-photo { min-height: 52px; margin: -4px 0 16px; background: var(--deep); color: var(--on-deep); }
 /* v64.18 최저가 비교: 피클 추천 배지 */
 .bp-rec { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--gold); color: var(--deep); font-style: normal; font-size: .72rem; font-weight: 700; vertical-align: 2px; }
+/* v64.19 어제 매출 배너 — 붉은 경고 대신 부드러운 금빛, 피클 부탁이 맨 위 한 줄 */
+.nudge.soft { background: var(--gold-soft); }
+.nudge .nudge-hint { display: block; margin-top: 6px; font-size: .84rem; line-height: 1.45; }
+.nudge.soft .acts { margin-left: -50px; } /* 아이콘(34) + 틈(16) 아래까지 써서 360px 에서도 피클 버튼 한 줄 */
+.nudge.soft .acts .btn.pri { flex: 1 1 100%; }
