@@ -160,6 +160,58 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.evaluate((id) => GC.tools.attachPhoto(id), rid); const a1 = await viaSource('cam', 1); const h1 = await have();
     await p.evaluate((id) => GC.tools.attachPhoto(id), rid); const a2 = await viaSource('album', 2); const h2 = await have();
     ok('영수증 붙이기 → 두 갈래 · 찍기(capture · 한 장) 1장 붙음 · 앨범(여러 장) 2장 더 붙음 · 장부 줄 수 그대로', !!rid && a1.btns.length === 2 && a1.capture === 'environment' && !a1.multi && h1 === 1 && a2.capture === null && a2.multi && h2 === 3 && (await p.evaluate(() => GC.store.S.ledger.length)) === n0, { a1, a2, h1, h2 });
+    // v64.18 「한 건 보기」 최저가 3갈래(피클 추천 / 쿠팡 / 네이버) · 「메모」 라벨 한 줄
+    const Q = '해쉬브라운감자 640g', MEMO = '해쉬브라운감자 640g 3개 (3,580원×3, 노브랜드, 신한카드 일시불)';
+    const hid = await p.evaluate((m) => { GC.ui.closeSheet(); return GC.store.add({ type: 'variable', scope: 'store', category: '식자재', amount: 10740, date: '2026-12-18', memo: m, by: 'pickle' }).id; }, MEMO);
+    const n18 = await p.evaluate(() => GC.store.S.ledger.length);
+    const openDetail = async () => { await p.evaluate((id) => { GC.ui.closeSheet(); GC.tools.detail(id); }, hid); await sleep(500); };
+    await openDetail();
+    const dv = await p.evaluate(() => { const el = document.querySelector('.sh-wrap:not(.closing)'); const rows = Array.from(el.querySelectorAll('.receipt .r')); const sp = rows.map((r) => r.firstElementChild);
+      const memo = sp.find((x) => x.textContent === '메모'), date = sp.find((x) => x.textContent === '날짜'), who = sp.find((x) => x.textContent === '적은 이'), lh = parseFloat(getComputedStyle(memo).lineHeight), sh = el.querySelector('.sh-body');
+      const btn = el.querySelector('[data-d="shop"]');
+      return { btn: btn && btn.textContent.trim(), tag: btn && btn.tagName, href: !!el.querySelector('a[href*="search.shopping.naver.com"]'), ws: getComputedStyle(memo).whiteSpace, ...(() => { const r = document.createRange(); r.selectNodeContents(memo); const rs = Array.from(r.getClientRects()); return { rects: new Set(rs.map((x) => Math.round(x.top))).size, mh: Math.round(r.getBoundingClientRect().height) }; })(), lh: Math.round(lh),
+        left: [date, memo, who].map((x) => Math.round(x.getBoundingClientRect().left)), memoVal: memo.nextElementSibling.textContent, over: Math.max(document.documentElement.scrollWidth - innerWidth, sh.scrollWidth - sh.clientWidth) }; });
+    ok('v64.18 한 건 보기: 「"해쉬브라운감자 640g" 최저가 비교하기」 버튼(네이버 바로가기 링크 없음)', dv.btn === '"' + Q + '" 최저가 비교하기' && dv.tag === 'BUTTON' && !dv.href, dv);
+    ok('v64.18 「메모」 라벨 한 줄(nowrap · 한 줄 높이) · 날짜/메모/적은 이 왼쪽 맞춤 · 메모 값 그대로 · 360px 넘침 0', dv.ws === 'nowrap' && dv.rects === 1 && dv.mh <= dv.lh + 1 && new Set(dv.left).size === 1 && dv.memoVal === MEMO && dv.over <= 0, dv);
+    await p.click('.sh-wrap:not(.closing) [data-d="shop"]'); await sleep(500);
+    const bp = await p.evaluate(() => { const el = document.querySelector('.sh-wrap:not(.closing)'); const cs = Array.from(el.querySelectorAll('[data-bp]'));
+      return { title: el.querySelector('.sh-head h2').textContent, keys: cs.map((x) => x.dataset.bp), t: cs.map((x) => x.querySelector('.ct b').textContent), sub: cs.map((x) => x.querySelector('.ct > span').textContent), main: cs[0].classList.contains('main'), mains: cs.filter((x) => x.classList.contains('main')).length, rec: (cs[0].querySelector('.bp-rec') || {}).textContent,
+        over: Math.max(document.documentElement.scrollWidth - innerWidth, ...cs.map((x) => x.scrollWidth - x.clientWidth)) }; });
+    ok('v64.18 최저가 비교 시트: 제목 「"해쉬브라운감자 640g" 최저가 비교」 · ①피클(강조 · 추천 배지) ②쿠팡 ③네이버 · 부제 · 넘침 0', bp.title === '"' + Q + '" 최저가 비교' && bp.keys.join() === 'pickle,coupang,naver' && bp.main && bp.mains === 1 && bp.rec === '추천' &&
+      bp.t.join('|') === '🤖 피클에게 진짜 최저가 찾게 하기 추천|🛒 쿠팡에서 바로 보기|🟢 네이버 쇼핑에서 바로 보기' && bp.sub.join('|') === '네이버 쇼핑 · 쿠팡 · 식자재몰을 배송비까지 비교해요|쿠팡 검색 결과를 새 창에서 열어요|네이버 쇼핑 검색 결과를 새 창에서 열어요' && bp.over <= 0, bp);
+    // 피클: 지시문 복사 + navigator.share({ title, text }) — 공유 성공 / 닫음 / 실패 / 미지원
+    const tmock = (mode) => p.evaluate((mode) => {
+      window.__sh = []; window.__clip = ''; window.__open = [];
+      window.open = (u, t, f) => { window.__open.push([u, t, f]); return null; };
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__clip = t; } } });
+      Object.defineProperty(navigator, 'share', { configurable: true, value: mode === 'none' ? undefined : async (d) => { window.__sh.push(d); if (mode === 'abort') throw new DOMException('x', 'AbortError'); if (mode === 'deny') throw new DOMException('x', 'NotAllowedError'); } });
+    }, mode);
+    const pickleRun = async (mode) => { await tmock(mode); await openDetail(); await p.click('.sh-wrap:not(.closing) [data-d="shop"]'); await sleep(450); await p.click('.sh-wrap:not(.closing) [data-bp="pickle"]'); await sleep(600);
+      return p.evaluate(() => ({ sh: window.__sh.map((d) => ({ title: d.title, text: d.text, files: 'files' in d })), clip: window.__clip, toast: (document.getElementById('toast') || {}).textContent || '', sheet: ((document.querySelector('.sh-wrap:not(.closing) .sh-body') || {}).textContent || ''), again: !!document.querySelector('.sh-wrap:not(.closing) [data-cp]') })); };
+    const WANT = ['가게콕핏 장부에 적은 품목의 최저가를 찾아줘.', '· 품목: 해쉬브라운감자 640g', '· 수량: 3개', '· 이번에 산 내용: ' + MEMO, '· 이번에 낸 금액: 10,740원', '· 산 날짜: 2026년 12월 18일 금요일', '· 항목: 식자재', '', '네이버 쇼핑·쿠팡·식자재몰 등에서 같은 규격·수량 기준으로, 배송비까지 포함한 실제 결제 최저가를 비교해서 알려줘.'].join('\n');
+    const k1 = await pickleRun('ok');
+    ok('v64.18 피클 항목 → 지시문(품목 · 3개 · 메모 원문 · 10,740원 · 2026년 12월 18일 · 식자재 · 배송비까지 비교) 클립보드 복사 + navigator.share({ title, text }) 같은 글 · 「피클에게 물어봤어요」',
+      k1.clip === WANT && k1.sh.length === 1 && k1.sh[0].title === '가게콕핏 최저가 비교' && k1.sh[0].text === WANT && !k1.sh[0].files && /피클에게 물어봤어요/.test(k1.toast) && !k1.sheet, k1);
+    const pp = await p.evaluate(() => [GC.tools.bestPricePrompt({ memo: '칠리새우 400g', amount: 8980, date: '2026-12-01', category: '개인 생활비' }, '칠리새우 400g'), GC.tools.bestPricePrompt({ memo: '', amount: 5000, date: '2026-12-01', category: '소모품' }, '소모품'), GC.tools.bestPricePrompt({ memo: '콜라 1.5L 2병, 4,000원', amount: 4000, date: '2026-12-01', category: '음료' }, '콜라 1.5L')]);
+    ok('v64.18 지시문: 무게(400g)는 수량 아님 → 수량 줄 없음 · 메모 없으면 「이번에 산 내용」 줄 없음 · 「2병」은 수량', !pp[0].includes('· 수량') && pp[0].includes('· 이번에 산 내용: 칠리새우 400g') && !/· 이번에 산 내용|· 수량/.test(pp[1]) && pp[2].includes('· 수량: 2병'), pp);
+    const k2 = await pickleRun('abort');
+    ok('v64.18 공유를 닫으면(AbortError) 「공유를 닫았어요. 글은 복사해 두었으니…」 · 복사는 됨', k2.sh.length === 1 && k2.clip === WANT && /공유를 닫았어요\. 글은 복사해 두었으니 피클에 붙여 넣으셔도 돼요/.test(k2.toast), k2);
+    const k3 = await pickleRun('deny');
+    ok('v64.18 공유 실패(NotAllowedError) → 안내 시트 + 「다시 복사」', k3.sh.length === 1 && k3.clip === WANT && /공유 창을 열지 못했어요/.test(k3.sheet) && k3.again, k3);
+    await p.click('.sh-wrap:not(.closing) [data-cp]'); await sleep(300);
+    ok('v64.18 「다시 복사」 → 같은 글 다시 복사', (await p.evaluate(() => window.__clip)) === WANT);
+    const k4 = await pickleRun('none');
+    ok('v64.18 공유 미지원 → 「피클 지시문을 클립보드에 복사했어요」 + 「다시 복사」', k4.clip === WANT && /피클 지시문을 클립보드에 복사했어요\. 피클 앱에 붙여 넣어 주세요/.test(k4.sheet) && k4.again, k4);
+    // 쿠팡 · 네이버: 주소는 soloSearch.build*Url 한 곳 · 새 탭(noopener)
+    const urls = await p.evaluate((q) => ({ c: soloSearch.buildCoupangUrl(q), n: soloSearch.buildNaverUrl(q), note: soloSearch.partnerNote() }), Q);
+    ok('v64.18 buildCoupangUrl / buildNaverUrl(기존 주소) · 파트너스 미연결이라 안내 문구 없음', urls.c === 'https://www.coupang.com/np/search?q=' + encodeURIComponent(Q) && urls.n === 'https://search.shopping.naver.com/search/all?query=' + encodeURIComponent(Q) && urls.note === '', urls);
+    const opened = [];
+    for (const k of ['coupang', 'naver']) { await tmock('ok'); await openDetail(); await p.click('.sh-wrap:not(.closing) [data-d="shop"]'); await sleep(450); await p.click('.sh-wrap:not(.closing) [data-bp="' + k + '"]'); await sleep(400);
+      opened.push(await p.evaluate(() => ({ o: window.__open, open: !!document.querySelector('.sh-wrap:not(.closing)') }))); }
+    ok('v64.18 쿠팡 · 네이버 항목 → 시트 닫고 새 탭(_blank · noopener)으로 각 검색 주소', opened[0].o.length === 1 && opened[0].o[0][0] === urls.c && opened[0].o[0][1] === '_blank' && /noopener/.test(opened[0].o[0][2]) && !opened[0].open &&
+      opened[1].o.length === 1 && opened[1].o[0][0] === urls.n && !opened[1].open, opened);
+    ok('v64.18 최저가 비교는 장부를 바꾸지 않음', (await p.evaluate(() => GC.store.S.ledger.length)) === n18);
+    await p.evaluate((id) => { GC.store.remove(id); }, hid);
     await p.evaluate(() => GC.ui.closeSheet()); await sleep(400);
     // 6) ?by=pickle → 소개 건너뜀 → 피클 입력 창
     const p2 = await c.newPage(); watch(p2, 'pickle');

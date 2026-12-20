@@ -52,7 +52,13 @@
     if (k.length <= 1 || /^[\d\s.,]+$/.test(k)) return cat;
     return k.slice(0, 50);
   }
-  window.soloSearch = { itemKeyword: itemKeyword, cleanMemo: cleanMemo, chipWord: chipWord, isShopping: isShopping };
+  // v64.18 최저가 비교 주소는 여기 한 곳에서. 지금은 일반 검색 주소 그대로(제휴 파라미터 없음)
+  // shortcut: 쿠팡 파트너스 미연결 — 사장님 파트너스 링크·API 를 받으면 COUPANG_PARTNER 에 넣고 buildCoupangUrl 에서 감싸고, partnerNote 문구를 쿠팡 버튼 곁에 띄운다
+  var COUPANG_PARTNER = null;
+  function buildCoupangUrl(q) { return 'https://www.coupang.com/np/search?q=' + encodeURIComponent(q); }
+  function buildNaverUrl(q) { return 'https://search.shopping.naver.com/search/all?query=' + encodeURIComponent(q); }
+  function partnerNote() { return COUPANG_PARTNER ? '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.' : ''; }
+  window.soloSearch = { itemKeyword: itemKeyword, cleanMemo: cleanMemo, chipWord: chipWord, isShopping: isShopping, buildCoupangUrl: buildCoupangUrl, buildNaverUrl: buildNaverUrl, partnerNote: partnerNote };
   // 스스로 확인(사장님이 준 실제 적요)
   [['해쉬브라운감자 640g 8개 (3,580원×8, 노브랜드, 신한카드 일시불)', '노브랜드', '해쉬브라운감자 640g'],
     ['칠리새우 400g 1개 (노브랜드, 신한카드 일시불)', '개인 생활비', '칠리새우 400g'],
