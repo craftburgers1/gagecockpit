@@ -727,6 +727,64 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       ok('v64.19 어제는 쉬었어요 → closed[2026-12-20] · 배너 사라짐', !!closed && !a.banner, [closed, a.banner]);
       await c.close();
     }
+    // ── 25) v64.20 장부 내역: 검색 중에도 기간 선택이 먹고 검색어는 그대로 · 검색창 360px 넘침 0 ──
+    {
+      ({ c, p } = await demoPage());
+      const K = await p.evaluate(() => { const u = GC.u, st = GC.store; const k = u.ym(u.today()), k1 = u.prevYm(k), k2 = u.prevYm(k1);
+        [[k + '-03', 'variable', 'store', '식자재', 120000, '미트원 패티'], [k + '-05', 'variable', 'personal', '식비', 9000, '미트원 직원식'], [k1 + '-10', 'variable', 'store', '식자재', 230000, '미트원 정육'],
+         [k1 + '-12', 'sales', undefined, '홀 매출', 50000, '미트원 단체'], [k2 + '-07', 'variable', 'store', '식자재', 70000, '미트원']].forEach(([date, type, scope, category, amount, memo]) => st.add({ date, type, scope, category, amount, memo }));
+        GC.ui.go('list'); return { k, k1, k2 }; });
+      await sleep(700);
+      const Q = '미트원';
+      // 화면이 보여 주는 것 vs 같은 조건으로 장부에서 직접 찾은 것
+      const view = () => p.evaluate(() => { const lr = document.querySelector('#lr'); const b = lr.querySelectorAll('.sum3 b');
+        return { label: document.querySelector('#lm b').textContent, q: document.querySelector('#q').value, sum: Array.from(b).map((x) => x.textContent), ids: Array.from(lr.querySelectorAll('.item[data-id]')).map((x) => x.dataset.id).sort() }; });
+      const want = (q, k, kind) => p.evaluate(([q, k, kind]) => { const st = GC.store, u = GC.u;
+        const f = { kind: kind === 'personal' ? 'out' : kind === 'all' ? '' : kind, scope: kind === 'personal' ? 'personal' : kind === 'out' ? 'store' : '' };
+        if (k) { const [a, b] = st.monthRange(k); f.from = a; f.to = b; }
+        const rows = st.search(q, f); const tIn = rows.filter((e) => e.type === 'sales').reduce((a, e) => a + e.amount, 0), tOut = rows.filter((e) => e.type !== 'sales').reduce((a, e) => a + e.amount, 0);
+        return { sum: rows.length ? [rows.length + '건', u.man(tIn), u.man(tOut)] : [], ids: rows.map((e) => e.id).sort(), label: k ? u.monthLabel(k) : '모든 기간' }; }, [q, k, kind]);
+      const same = (v, w) => v.label === w.label && JSON.stringify(v.sum) === JSON.stringify(w.sum) && JSON.stringify(v.ids) === JSON.stringify(w.ids);
+      const type = async (t) => { await p.fill('#q', t); await sleep(450); };
+      await type(Q); let v = await view(), w = await want(Q, null, 'all');
+      ok('v64.20 검색어 처음 입력 → 「모든 기간」 · 전체 기간 결과(5건)', same(v, w) && v.ids.length === 5, [v, w]);
+      await p.click('[data-act="list-m"][data-d="-1"]'); await sleep(500); v = await view(); w = await want(Q, K.k1, 'all');
+      ok('v64.20 검색 중 「<」 → 검색어 유지 · 지난달 라벨 · 건수/매출/지출/목록 = 그 달 검색 결과', v.q === Q && same(v, w) && v.ids.length === 2, [v, w]);
+      await p.click('[data-act="list-m"][data-d="1"]'); await sleep(500); v = await view(); w = await want(Q, K.k, 'all');
+      ok('v64.20 검색 중 「>」 → 이번 달 · 검색어 유지 · 결과 일치', v.q === Q && same(v, w) && v.ids.length === 2, [v, w]);
+      await p.click('#lm b'); await sleep(500);
+      const sh = await p.evaluate(() => { const w = document.querySelector('.sh-wrap:not(.closing)'); return { t: w && w.textContent, all: !!(w && w.querySelector('[data-act="mpick-all"]')) }; });
+      ok('v64.20 기간 라벨 → 「언제를 볼까요?」 시트 · 「모든 기간 보기」 버튼', /언제를 볼까요/.test(sh.t || '') && sh.all, sh);
+      await p.click('.sh-wrap:not(.closing) [data-act="mpick-go"][data-k="' + K.k2 + '"]').catch(async () => { // 다른 해면 해를 넘긴다
+        await p.click('.sh-wrap:not(.closing) [data-act="mpick-y"][aria-label="지난해"]'); await sleep(200); await p.click('.sh-wrap:not(.closing) [data-act="mpick-go"][data-k="' + K.k2 + '"]'); });
+      await sleep(600); v = await view(); w = await want(Q, K.k2, 'all');
+      ok('v64.20 월 고르기 → 검색어 유지 · 그 달(' + w.label + ')만', v.q === Q && same(v, w) && v.ids.length === 1, [v, w]);
+      await p.click('#lm b'); await sleep(400); await p.click('.sh-wrap:not(.closing) [data-act="mpick-all"]'); await sleep(600); v = await view(); w = await want(Q, null, 'all');
+      ok('v64.20 「모든 기간 보기」 → 검색어 유지 · 모든 기간 복귀', v.q === Q && same(v, w), [v, w]);
+      await p.click('[data-act="list-m"][data-d="1"]'); await sleep(500); v = await view(); w = await want(Q, K.k1, 'all');
+      ok('v64.20 「모든 기간」에서 「>」 → 고른 달(' + K.k2.slice(5) + '월) 기준 다음 달 · 검색어 유지', v.q === Q && same(v, w), [v, w]);
+      await type(Q + ' 정육'); v = await view(); w = await want(Q + ' 정육', K.k1, 'all');
+      ok('v64.20 월 고른 뒤 검색어 더 입력 → 고른 달 유지', v.label === w.label && same(v, w) && v.ids.length === 1, [v, w]);
+      await type('미트'); v = await view(); w = await want('미트', K.k1, 'all');
+      ok('v64.20 검색어 일부 지워도 고른 달 유지', same(v, w), [v, w]);
+      const kinds = [];
+      let at = K.k1;
+      for (const [kind, k] of [['in', K.k1], ['out', K.k1], ['personal', K.k], ['all', K.k]]) {
+        if (k !== at) { await p.click('[data-act="list-m"][data-d="1"]'); await sleep(400); at = k; }
+        await p.click('[data-act="list-kind"][data-v="' + kind + '"]'); await sleep(500);
+        v = await view(); w = await want('미트', k, kind); kinds.push([kind, same(v, w) && v.q === '미트', v.sum, w.sum]); }
+      ok('v64.20 종류 세그(매출 · 가게 지출 · 개인 · 모두) + 검색어 + 기간 함께 필터', kinds.every((x) => x[1]), kinds);
+      await type(''); v = await view(); w = await want('', K.k, 'all');
+      ok('v64.20 검색어 모두 지움 → 월 보기 복귀(' + w.label + ')', v.label === w.label && same(v, w), [v, w]);
+      await type(Q); v = await view();
+      ok('v64.20 다시 검색 → 다시 「모든 기간」', v.label === '모든 기간', v);
+      await shot(p, 'v64-25-list-search');
+      for (const m of ['light', 'dark']) { await look(p, m, 'm'); await sleep(150);
+        const wd = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, s: (() => { const e = document.querySelector('.search'); return [e.clientWidth, e.scrollWidth]; })() }));
+        ok('v64.20 ' + m + ': 장부 내역 검색창 360px 가로 넘침 0 (scrollWidth ≤ 360 · innerWidth 360)', wd.sw <= 360 && wd.iw === 360 && wd.s[1] <= wd.s[0] && (await over(p)) <= 0, wd); }
+      await look(p, 'light', 'm');
+      await c.close();
+    }
 //__MORE__
   } catch (e) { ok('예외 없음', false, e.stack); }
   ok('콘솔 오류 0', errors.length === 0, errors);

@@ -352,17 +352,18 @@
       p.k = p.k || u.ym(u.today()); p.kind = p.kind || 'all'; p.q = p.q || '';
       return '<div class="search">' + ic('search') + '<input id="q" type="search" placeholder="항목이나 메모로 찾기 (예: 감자)" value="' + esc(p.q) + '" enterkeyhint="search"></div>' +
         '<div class="seg" role="group">' + [['all', '모두'], ['in', L().sales], ['out', pocket() ? L().out : '가게 지출'], ['personal', '개인']].filter((x) => !(pocket() && x[0] === 'personal')).map(([v, l]) => '<button data-act="list-kind" data-v="' + v + '" aria-pressed="' + (p.kind === v) + '">' + l + '</button>').join('') + '</div>' +
-        '<div class="mnav" id="lm"><button data-act="list-m" data-d="-1" aria-label="이전">' + ic('back') + '</button><b data-act="mpick" data-y="1" role="button" tabindex="0">' + (p.q ? '모든 기간' : esc(u.monthLabel(p.k))) + '</b><button data-act="list-m" data-d="1" aria-label="다음 달">' + ic('back', 'flip') + '</button></div>' +
+        '<div class="mnav" id="lm"><button data-act="list-m" data-d="-1" aria-label="이전">' + ic('back') + '</button><b data-act="mpick" data-y="1" role="button" tabindex="0">' + (p.q && p.all ? '모든 기간' : esc(u.monthLabel(p.k))) + '</b><button data-act="list-m" data-d="1" aria-label="다음 달">' + ic('back', 'flip') + '</button></div>' +
         '<div id="lr"></div>';
     },
     mount(el, p) {
       const draw = () => {
         const f = { kind: p.kind === 'personal' ? 'out' : p.kind === 'all' ? '' : p.kind, scope: p.kind === 'personal' ? 'personal' : p.kind === 'out' && !pocket() ? 'store' : '' };
-        if (!p.q) { const [a, b] = st.monthRange(p.k); f.from = a; f.to = b; }
+        // v64.20 검색 중에도 기간 선택이 먹게: 「모든 기간」은 p.all 일 때만 (검색어를 처음 넣을 때 켜짐)
+        if (!(p.q && p.all)) { const [a, b] = st.monthRange(p.k); f.from = a; f.to = b; }
         const rows = st.search(p.q, f);
-        el.querySelector('#lm b').textContent = p.q ? '모든 기간' : u.monthLabel(p.k);
+        el.querySelector('#lm b').textContent = p.q && p.all ? '모든 기간' : u.monthLabel(p.k);
         const tIn = rows.filter((e) => e.type === 'sales').reduce((a, e) => a + e.amount, 0); const tOut = rows.filter((e) => e.type !== 'sales').reduce((a, e) => a + e.amount, 0);
-        if (!rows.length) { el.querySelector('#lr').innerHTML = '<div class="empty">' + ic('search') + '<p>' + (p.q ? '"' + esc(p.q) + '" 글자가 들어간 내역이 없어요.' : '이 달에는 적은 것이 없어요.') + '</p></div>'; return; }
+        if (!rows.length) { el.querySelector('#lr').innerHTML = '<div class="empty">' + ic('search') + '<p>' + (p.q ? '"' + esc(p.q) + '" 글자가 들어간 내역이 ' + (p.all ? '' : '이 기간에는 ') + '없어요.' : '이 달에는 적은 것이 없어요.') + '</p></div>'; return; }
         let html = '<div class="sum3" style="grid-template-columns:1fr 1fr 1fr"><div><span>건수</span><b>' + rows.length + '건</b></div><div><span>' + L().sales + '</span><b>' + u.man(tIn) + '</b></div><div><span>' + L().out + '</span><b>' + u.man(tOut) + '</b></div></div>';
         let cur = ''; let buf = '';
         rows.slice(0, 400).forEach((e) => { if (e.date !== cur) { if (buf) html += '<div class="panel">' + buf + '</div>'; buf = ''; cur = e.date; html += '<div class="day-h"><span>' + esc(u.dateLabel(e.date)) + (u.dateLabel(e.date).includes('월') ? '' : ' · ' + (+e.date.slice(5, 7)) + '월 ' + (+e.date.slice(8)) + '일') + '</span></div>'; } buf += itemRow(e); });
@@ -372,7 +373,7 @@
         el.querySelector('#lr').innerHTML = html;
       };
       const q = el.querySelector('#q');
-      let tm = 0; q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { p.q = q.value.trim(); draw(); }, 180); });
+      let tm = 0; q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { const nq = q.value.trim(); if (!p.q && nq) p.all = true; else if (!nq) p.all = false; p.q = nq; draw(); }, 180); });
       draw();
       screens.list._draw = draw;
     }
@@ -499,18 +500,19 @@
   };
 
   // ───────── 달 · 해 고르기 (가운데 "12월"을 누르면) ─────────
-  function monthPickHtml(yr, cur, yearOk) {
+  function monthPickHtml(yr, cur, yearOk, allOk) {
     const t = u.today(); const ty = t.slice(0, 4);
     const ys = new Set(S().ledger.map((e) => e.date.slice(0, 4))); ys.add(ty);
     const min = Math.min(...[...ys].map(Number)), max = Math.max(+ty, ...[...ys].map(Number));
     return '<div class="ypick"><button class="bar-b" data-act="mpick-y" data-yr="' + (+yr - 1) + '" data-yo="' + (yearOk ? 1 : 0) + '"' + (+yr <= min ? ' disabled' : '') + ' aria-label="지난해">' + ic('back') + '</button><b>' + yr + '년</b><button class="bar-b" data-act="mpick-y" data-yr="' + (+yr + 1) + '" data-yo="' + (yearOk ? 1 : 0) + '"' + (+yr >= max ? ' disabled' : '') + ' aria-label="다음 해">' + ic('back', 'flip') + '</button></div>' +
       '<div class="mgrid">' + Array.from({ length: 12 }, (_, i) => { const k = yr + '-' + u.pad(i + 1); const has = st.inRange(k + '-01', k + '-31').length;
         return '<button class="mcell' + (k === cur ? ' on' : '') + (has ? ' has' : '') + '" data-act="mpick-go" data-k="' + k + '">' + (i + 1) + '월</button>'; }).join('') + '</div>' +
-      (yearOk ? '<button class="btn soft block" data-act="mpick-go" data-k="' + yr + '"' + (cur === yr ? ' aria-pressed="true"' : '') + '>' + yr + '년 전체 보기</button>' : '');
+      (yearOk ? '<button class="btn soft block" data-act="mpick-go" data-k="' + yr + '"' + (cur === yr ? ' aria-pressed="true"' : '') + '>' + yr + '년 전체 보기</button>' : '') +
+      (allOk ? '<button class="btn ghost block" data-act="mpick-all" style="margin-top:8px">모든 기간 보기</button>' : '');
   }
   function monthPick(p, yearOk) {
     const yr = (p.k || u.ym(u.today())).slice(0, 4);
-    ui.sheet(monthPickHtml(yr, p.k, yearOk), { title: '언제를 볼까요?' });
+    ui.sheet(monthPickHtml(yr, p.k, yearOk, !!p.q), { title: '언제를 볼까요?' });
   }
 
   // ───────── 공통 동작 ─────────
@@ -555,18 +557,19 @@
       case 'day': return daySheet(b.dataset.date);
       case 'detail': return GC.tools.detail(b.dataset.id);
       case 'mpick': return monthPick(p, !!b.dataset.y);
-      case 'mpick-go': ui.closeSheet(); p.k = b.dataset.k; if (p.q) p.q = ''; return ui.refresh();
-      case 'mpick-y': { const sh = b.closest('.sh-body'); if (sh) sh.innerHTML = monthPickHtml(b.dataset.yr, p.k, b.dataset.yo === '1'); return; }
+      case 'mpick-go': ui.closeSheet(); p.k = b.dataset.k; p.all = false; return ui.refresh();
+      case 'mpick-all': ui.closeSheet(); p.all = true; return ui.refresh();
+      case 'mpick-y': { const sh = b.closest('.sh-body'); if (sh) sh.innerHTML = monthPickHtml(b.dataset.yr, p.k, b.dataset.yo === '1', !!p.q); return; }
       case 'cal-view': try { localStorage.setItem('gcc.calView', b.dataset.v); } catch (e) { /* 무시 */ } return ui.refresh();
       case 'stk-shop': return GC.bridge.shop(b);
       case 'board': return GC.bridge.act('board');
       case 'cal-m': p.k = (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(p.k); return ui.refresh();
-      case 'list-m': if (p.q) { p.q = ''; } p.k = (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(p.k); return ui.refresh();
+      case 'list-m': p.all = false; p.k = (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(p.k); return ui.refresh();
       case 'list-kind': p.kind = b.dataset.v; return ui.refresh();
       case 'an-m': p.k = (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(p.k); return ui.refresh();
       case 'an-sc': p.sc = b.dataset.v; return ui.refresh();
       case 'an-cat': return catSheet(p, b.dataset.c);
-      case 'go-list-q': ui.closeSheet(); return ui.go('list', { k: b.dataset.k.length === 4 ? u.ym(u.today()) : b.dataset.k, q: b.dataset.q });
+      case 'go-list-q': ui.closeSheet(); return ui.go('list', { k: b.dataset.k.length === 4 ? u.ym(u.today()) : b.dataset.k, q: b.dataset.q, all: true });
       case 'typeface': return GC.typeface.open();
       case 'bench': return GC.bench.openSheet();
       case 'region-pick': return regionPick(b);

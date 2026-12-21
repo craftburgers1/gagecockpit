@@ -284,7 +284,7 @@ textarea.iv-in { padding: 16px 20px; min-height: 120px; resize: vertical; line-h
 .seg button { flex: 1; min-height: 50px; border-radius: 999px; font-size: .95rem; color: var(--sub); font-weight: 500; }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
 .search { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 0 20px; min-height: 54px; margin: 8px 0; }
-.search input { flex: 1; border: 0; background: none; outline: none; min-height: 50px; font-size: 1rem; }
+.search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; min-height: 50px; font-size: 1rem; }
 .search .ic { color: var(--mute); }
 .mnav { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 12px; }
 .mnav b { font-family: var(--serif); font-weight: 400; font-size: 1.25rem; }

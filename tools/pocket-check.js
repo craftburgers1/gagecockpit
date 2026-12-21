@@ -23,7 +23,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const SW = src('sw.js'), AG = src('ai-agent.txt'), D2 = src('2d.html');
   const emb = (/<script type="text\/plain" id="ai-agent-instructions">([\s\S]*?)<\/script>/.exec(D2) || [])[1] || '';
-  ok('버전 v64.19 (sw.js · 2d.html · 3d.html) · 셸 · app.html 에 js/pocket.js', SW.includes("const VERSION = 'v64.19'") && D2.includes("window.APP_VERSION = 'v64.19'") && src('3d.html').includes("const APP_VERSION = 'v64.19'") &&
+  ok('버전 v64.20 (sw.js · 2d.html · 3d.html) · 셸 · app.html 에 js/pocket.js', SW.includes("const VERSION = 'v64.20'") && D2.includes("window.APP_VERSION = 'v64.20'") && src('3d.html').includes("const APP_VERSION = 'v64.20'") &&
     SW.includes("'js/bench.js', 'js/pocket.js'") && src('app.html').includes('<script src="js/pocket.js"></script>'));
   ok('ai-agent.txt v62: 개인(용돈기입장) 브리핑 · 12번 용돈기입장 단락(basis pocket · k budget/top/fixed/tip · 호칭 nick · 사장님 금지) · 2d.html 사본과 똑같음',
     AG.includes('(v62 · 2026-12-20 ·') && /\[용돈기입장일 때 — 가게 진단 대신 개인 브리핑\]/.test(AG) && AG.includes("basis:'pocket'") && ["k:'budget'", "k:'top'", "k:'fixed'", "k:'tip'"].every((x) => AG.includes(x)) && /호칭은 config\.nick \+ 님\(없으면 「회원님」\)/.test(AG) && emb.trim() === AG.trim());
