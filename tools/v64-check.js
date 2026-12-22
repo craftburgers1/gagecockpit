@@ -847,6 +847,57 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       ok('v64.21 ?mode=pocket → 효자 메뉴 띠 · 힌트 · 문구 없음', pk.pocket === 'pocket' && !pk.mi && !pk.hint && pk.fn === null && !pk.txt, pk);
       await c.close();
     }
+    // ── 27) v64.22 2d.html 증분 동기화: 변경분 ch 를 rows 에 합침 · 사본이 뒤처지면 서버 전체 보정 · 스킴 v 없는 기기 전체 재동기화 ──
+    {
+      c = await ctx(); p = await c.newPage(); watch(p, 'v64.22');
+      await p.goto(BASE + '2d.html?start=1', { waitUntil: 'load' }); await sleep(2000);
+      // 가짜 Firestore(서버 · 기기 사본 · 지운 기록)로 loadUserDataFromCloud() 를 그대로 돌린다
+      const run = (sc) => p.evaluate(async (sc) => {
+        const TS = { fromMillis: (m) => ({ toMillis: () => m }) };
+        const server = new Map(sc.server.map((x) => [x.id, x])), cache = new Map(sc.cache.map((x) => [x.id, x])), del = sc.del || [], calls = [];
+        const mk = (x) => ({ id: x.id, data: () => ({ id: x.id, type: 'sales', date: x.date || '2026-12-21', category: '홀 매출', amount: x.amt, memo: '', updatedAt: TS.fromMillis(x.u) }) });
+        const snap = (a) => ({ docs: a, size: a.length, forEach: (f) => a.forEach(f) });
+        const cfgDoc = { id: 'config', data: () => ({ name: '시험 가게', icon: '🍔', industryKey: 'burger', industryName: '양식·버거', sales: ['홀 매출'], fixed: ['월세'], variable: ['식자재'] }) };
+        window.collection = (db, ...pp) => ({ path: pp.join('/') }); window.query = (ref, w) => ({ ref, w }); window.where = (f, op, v) => ({ f, op, v }); window.Timestamp = TS;
+        window.doc = (db, path, id) => ({ path, id });
+        window.getDoc = async (r) => { calls.push('getDoc:' + r.id); if (!server.has(r.id)) cache.delete(r.id); return {}; };
+        window.getDocsFromCache = async (ref) => (ref.path.endsWith('/settings') ? snap([cfgDoc]) : snap([...cache.values()].map(mk)));
+        window.getDocs = async (q) => {
+          if (q.path && q.path.endsWith('/settings')) return snap([cfgDoc]);
+          if (q.path) { calls.push('full'); if (sc.fullFails) throw new Error('offline'); server.forEach((x) => cache.set(x.id, x)); return snap([...server.values()].map(mk)); }
+          const v = q.w.v.toMillis();
+          if (q.ref.path.endsWith('_deleted')) return snap(del.filter((g) => g.at > v).map((g) => ({ id: g.id, data: () => ({ deletedAt: TS.fromMillis(g.at) }) })));
+          calls.push('ch'); const a = [...server.values()].filter((x) => x.u > v); if (sc.chToCache) a.forEach((x) => cache.set(x.id, x)); return snap(a.map(mk));
+        };
+        const K = 'v31sync:users/U/ledger';
+        if (sc.st) localStorage.setItem(K, JSON.stringify(Object.assign({ f: Date.now() - 3600e3 }, sc.st))); else localStorage.removeItem(K);
+        currentUser = { uid: 'U' };
+        await loadUserDataFromCloud();
+        return { calls, ids: dbData.map((r) => r.id).sort(), sum: dbData.reduce((a, r) => a + r.amount, 0), st: JSON.parse(localStorage.getItem(K) || 'null') };
+      }, sc);
+      const A = { id: 'A', u: 100, amt: 15874100, date: '2026-12-20' }, B = { id: 'B', u: 200, amt: 500000, date: '2026-12-20' }, C = { id: 'C', u: 400, amt: 1188300 }, D = { id: 'D', u: 600, amt: 30000 };
+      // ① 평소: ch 가 사본에 들어감 → 서버 전체 안 부름 · 합친 rows · 지운 B 빠짐
+      let r = await run({ server: [A, C, D], cache: [A, B, C], st: { v: 2, u: 400, d: 0, n: 3 }, chToCache: true, del: [{ id: 'B', at: 500 }] });
+      ok('v64.22 평소 증분: 변경분 D 합침 · 지운 B 빠짐 · 서버 전체 안 부름 · 기준시각 600 · 스킴 v2', r.ids.join() === 'A,C,D' && !r.calls.includes('full') && r.calls.includes('ch') && r.st.u === 600 && r.st.v === 2 && r.st.n === 3, r);
+      // ② ch 가 사본에 없는 문서 → rows 에 합침(서버 전체가 실패해도 남음) + 전체 보정 시도
+      r = await run({ server: [A, B, C, D], cache: [A, B, C], st: { v: 2, u: 400, d: 0, n: 3 }, fullFails: true });
+      ok('v64.22 ch 가 사본에 없는 문서(D) → rows 에 합침 · 전체 보정 시도(실패해도 D 남음)', r.ids.join() === 'A,B,C,D' && r.calls.includes('full') && r.sum === 15874100 + 500000 + 1188300 + 30000, r);
+      // ③ 사본이 기준시각보다 옛것(사장님 폰 상태): 사본 A,B(~200) · 기준시각 500 · 새벽 저장분 C(400) 는 ch(>500)로 안 옴 → 전체 보정으로 C 복구
+      r = await run({ server: [A, B, C, D], cache: [A, B], st: { v: 2, u: 500, d: 0, n: 2 }, chToCache: true });
+      ok('v64.22 사본이 뒤처짐(stale) → 서버 전체 보정 · 새벽 저장분 1,188,300원 복구', r.calls.includes('full') && r.ids.join() === 'A,B,C,D' && r.sum === 15874100 + 500000 + 1188300 + 30000 && r.st.u === 600, r);
+      // ④ 스킴 v 없는 예전 기준시각(v31sync 구버전) → 증분 안 타고 전체 재동기화 · v2 로 저장
+      r = await run({ server: [A, B, C], cache: [A, B], st: { u: 500, d: 0 }, chToCache: true });
+      ok('v64.22 v31sync 구버전(스킴 v 없음) → 이번 한 번 서버 전체 재동기화 · C 복구 · v:2 저장', r.calls[0] === 'full' && !r.calls.includes('ch') && r.ids.join() === 'A,B,C' && r.st.v === 2 && r.st.n === 3, r);
+      r = await run({ server: [A, B, C], cache: [A, B, C], st: { v: 1, u: 400, d: 0 } });
+      ok('v64.22 스킴 v 가 낮으면(v:1) 전체 재동기화', r.calls[0] === 'full' && r.st.v === 2, r);
+      // 순수 합치기: 지운 뒤 다시 적은 문서는 남고, 지운 것만 빠짐
+      const mg = await p.evaluate(() => { const TS = (m) => ({ toMillis: () => m }); const ms = (v) => (v && v.toMillis ? v.toMillis() : 0); const d = (id, u) => ({ id, data: () => ({ id, updatedAt: TS(u) }) });
+        const m = window.v6422Merge([d('A', 100), d('B', 200), d('E', 250)], [d('E', 900), d('F', 950)], [{ id: 'B', at: 300 }, { id: 'E', at: 800 }], { u: 200, d: 0, n: 3 }, ms);
+        return { ids: m.docs.map((x) => x.id).sort().join(), u: m.u, d: m.d, stale: m.stale, why: m.why }; });
+      ok('v64.22 합치기: 지운 B 빠짐 · 지운 뒤 다시 적은 E 남음 · 새 F 추가 · 기준시각 950/800 · F 는 사본에 없어 보정 표시', mg.ids === 'A,E,F' && mg.u === 950 && mg.d === 800 && mg.stale && mg.why.length === 1, mg);
+      await p.evaluate(() => { currentUser = null; });
+      await c.close();
+    }
 //__MORE__
   } catch (e) { ok('예외 없음', false, e.stack); }
   ok('콘솔 오류 0', errors.length === 0, errors);

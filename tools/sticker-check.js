@@ -30,7 +30,7 @@ const IDS = ['zombie', 'runaway', 'melting', 'boiling', 'superman', 'firepos', '
   const swList = (SW.match(/'feel-[a-z]+'/g) || []).map((x) => x.slice(6, -1));
   ok('sw.js 프리미엄 목록에 feel 24개 · 「64개」 · 전체 64개', swList.length === 24 && IDS.every((i) => swList.includes(i)) && /SVG, 64개/.test(SW) && fs.readdirSync(path.join(ROOT, 'stickers/premium')).length === 64, swList.length);
   ok('생성기에 24종 · 모두 FEEL → STK', IDS.every((i) => GEN.includes("'" + i + "': ")) && GEN.includes("STK['feel-' + k] = v"));
-  ok('버전 v64.21 (sw.js · 2d.html · 3d.html)', SW.includes("const VERSION = 'v64.21'") && src('2d.html').includes("window.APP_VERSION = 'v64.21'") && src('3d.html').includes("const APP_VERSION = 'v64.21'"));
+  ok('버전 v64.22 (sw.js · 2d.html · 3d.html)', SW.includes("const VERSION = 'v64.22'") && src('2d.html').includes("window.APP_VERSION = 'v64.22'") && src('3d.html').includes("const APP_VERSION = 'v64.22'"));
   await new Promise((r) => server.listen(PORT, r));
   const b = await chromium.launch();
   const errors = [];
