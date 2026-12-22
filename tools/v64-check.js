@@ -334,7 +334,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const AG = fs.readFileSync(path.join(ROOT, 'ai-agent.txt'), 'utf8'), D2 = fs.readFileSync(path.join(ROOT, '2d.html'), 'utf8'), PK = fs.readFileSync(path.join(ROOT, 'soloPickle.js'), 'utf8');
       ok('cardsales.or.kr 가 ai-agent.txt · 2d.html · soloPickle.js 어디에도 없음', ![AG, D2, PK].some((t) => t.includes('cardsales.or.kr')) && !/카드매출조회/.test(AG + D2 + PK));
       const emb = (/<script type="text\/plain" id="ai-agent-instructions">([\s\S]*?)<\/script>/.exec(D2) || [])[1] || '';
-      ok('ai-agent.txt 머리 v62 · 2026-12-20 · 2d.html 사본과 똑같음', AG.includes('(v62 · 2026-12-20 ·') && emb.trim() === AG.trim());
+      ok('ai-agent.txt 머리 v63 · 2026-12-22 · 2d.html 사본과 똑같음', AG.includes('(v63 · 2026-12-22 ·') && emb.trim() === AG.trim());
       const need = ['사장님용 웹 대시보드', '시간대별 판매량 / 매장 관리 / 매장 상품 관리 / 매출(기간별·상품별) / 정산(결제수단·입금처)', '카드사별 입금 예정액·정산 예정 메뉴는 없고, 여신금융협회 연동도 없다',
         '카드/홀 +2~3영업일, 주말·공휴일 제외', '① 배달앱 개별 연결', '② 이메일 정산서·주문 메일', '③ 안드로이드 문자·알림 도우미', '④ 마감표·영수증 사진 1장 공유', 'POS 내 정산 메뉴 또는 카드 매출 + 평일·공휴일 영업일 주기로 내일 입금 예정액을 추정',
         '포스·카드사 앱·가맹점 계약서로 확인하고, 모르면 "확인 필요"', '취소 메일이 오지 않는 한 일일이 묻지 않고 자동 등록', '완전히 같은 중복 건이 이미 들어가 있으면 묻지 않고 1건만 남기고',
@@ -783,6 +783,68 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const wd = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, s: (() => { const e = document.querySelector('.search'); return [e.clientWidth, e.scrollWidth]; })() }));
         ok('v64.20 ' + m + ': 장부 내역 검색창 360px 가로 넘침 0 (scrollWidth ≤ 360 · innerWidth 360)', wd.sw <= 360 && wd.iw === 360 && wd.s[1] <= wd.s[0] && (await over(p)) <= 0, wd); }
       await look(p, 'light', 'm');
+      await c.close();
+    }
+    // ── 26) v64.21 효자 메뉴: briefing.menuInsights → 경영 진단 아래 2줄 띠 + 자세히 시트 · 없으면 빈 박스 없음 · 용돈기입장 미노출 ──
+    {
+      ({ c, p } = await demoPage());
+      const MI = { forMonth: '2026-11', hero: [{ name: '치즈버거', qty: 412, revenue: 3708000, estCost: 1360000, fee: 420000, estProfit: 1928000, sharePct: 31, note: '배달 비중 60% · 수수료 빼도 가장 많이 남아요' }, { name: '더블버거', qty: 205, revenue: 2460000, estCost: 1010000, fee: 300000, estProfit: 1150000, sharePct: 18 }],
+        watch: [{ name: '감자튀김 세트', qty: 530, revenue: 3445000, estCost: 1550000, fee: 980000, estProfit: 915000, marginPct: 12, note: '배달 수수료가 커서 남는 게 적어요' }], coverageNote: '정육 거래처 11월분은 사장님 확인 금액으로 넣었어요' };
+      const setDoc = (mi) => p.evaluate((mi) => { GC.store.S.demo = false; const t = GC.u.today();
+        GC.bench._doc = { forDate: t, forMonth: GC.u.ym(t), basis: 'ledger', lines: [{ k: 'sales', text: '이번 달은 매출이 잘 나오고 있어요', value: '61%', note: '목표 2,500만 원' }], updatedAt: Date.now(), by: 'pickle', ...(mi === undefined ? {} : { menuInsights: mi }) };
+        GC.ui.go('home'); }, mi);
+      const strip = () => p.evaluate(() => { const m = document.querySelector('.mi'); const d = document.querySelector('.diag');
+        return { has: !!m, rows: m ? Array.from(m.querySelectorAll('.mi-r')).map((r) => r.textContent) : [], act: m && m.dataset.act, tag: m && m.tagName, afterDiag: !!(m && d && (d.compareDocumentPosition(m) & 4)), hint: !!document.querySelector('.mi-hint'), boxes: document.querySelectorAll('.mi, .mi-c').length,
+          fit: m ? Array.from(m.querySelectorAll('.mi-r > span')).every((x) => x.getBoundingClientRect().right <= m.getBoundingClientRect().right + 0.5) : true }; });
+      await setDoc(MI); await sleep(900);
+      let st = await strip();
+      ok('v64.21 menuInsights 있음 → 경영 진단 아래 2줄 띠(👑 효자 메뉴 · ⚠️ 남는 게 적은 메뉴) · 버튼 data-act=menu-ins · 힌트 없음', st.has && st.tag === 'BUTTON' && st.act === 'menu-ins' && st.afterDiag && !st.hint && st.rows.length === 2 && st.rows[0] === '👑효자 메뉴치즈버거 · 더블버거' && st.rows[1] === '⚠️남는 게 적은 메뉴감자튀김 세트', st);
+      for (const m of ['light', 'dark']) { await look(p, m, 'm'); await sleep(150); const el = await p.$('.mi'); await el.scrollIntoViewIfNeeded(); await shot(p, 'v64-26-strip-' + m);
+        ok('v64.21 ' + m + ': 띠 360px 가로 넘침 0', (await over(p)) <= 0 && (await p.evaluate(() => document.documentElement.scrollWidth)) <= 360); }
+      await look(p, 'light', 'm');
+      await setDoc({ ...MI, hero: [{ name: '트러플 머쉬룸 스위스 치즈 더블 패티 버거', estProfit: 1 }, { name: '할라피뇨 베이컨 체다 스모크 버거 세트', estProfit: 1 }, { name: '오리지널 클래식 버거 라지 세트', estProfit: 1 }] }); await sleep(700);
+      st = await strip();
+      ok('v64.21 긴 메뉴 이름 → 말줄임 · 띠 안에 들어감 · 가로 넘침 0', st.has && st.fit && (await over(p)) <= 0, st);
+      await setDoc(MI); await sleep(700);
+      await p.click('.mi'); await sleep(600);
+      const sh = await p.evaluate(() => { const w = document.querySelector('.sh-wrap:not(.closing)'); return w && { t: w.textContent, cards: w.querySelectorAll('.mi-c').length, add: (w.querySelector('[data-mi="add"]') || {}).textContent, menus: (w.querySelector('[data-mi="menus"]') || {}).textContent }; });
+      const needs = ['효자 메뉴', '치즈버거', '412개', '3,708,000원', '1,360,000원', '420,000원', '1,928,000원', '전체 이익 중31%', '배달 비중 60%', '남는 게 적은 메뉴', '감자튀김 세트', '남는 비율12%', '판매 수량', '추정 원가', '배달 수수료', '월 순이익 기여', '11월 기준', '추정치', '포스 상품별 매출과 장부·메일 매입 내역으로 피클이 추정한 값이에요. 실제와 다를 수 있어요.', '정육 거래처 11월분'];
+      ok('v64.21 띠 누르면 자세히 시트: 수량 · 매출 · 추정 원가 · 수수료 · 순이익 기여 · 비율 · note · 추정치 안내 · coverageNote · 버튼 2개', sh && sh.cards === 3 && needs.every((x) => sh.t.includes(x)) && sh.add === '빠진 고기·주류 매입 더 넣기' && sh.menus === '직접 원가 수정하기', sh && needs.filter((x) => !sh.t.includes(x)));
+      await p.click('.sh-wrap:not(.closing) [data-mi="menus"]'); await sleep(700);
+      ok('v64.21 「직접 원가 수정하기」 → 메뉴 원가 화면', await p.evaluate(() => GC.ui.current().name === 'menus' && !document.querySelector('.sh-wrap:not(.closing)')));
+      await p.evaluate(() => GC.ui.go('home')); await sleep(600); await p.click('.mi'); await sleep(500);
+      await p.click('.sh-wrap:not(.closing) [data-mi="add"]'); await sleep(700);
+      const iv = await p.evaluate(() => { const e = document.querySelector('#iv'); return e && !e.hidden && e.textContent; });
+      ok('v64.21 「빠진 고기·주류 매입 더 넣기」 → 기존 지출 적기 인터뷰(어디에 쓰신 돈이에요?)', !!iv && /어디에 쓰신 돈이에요/.test(iv), iv && iv.slice(0, 80));
+      await p.click('#ivClose'); await sleep(300); if (await p.$('.sh-wrap:not(.closing) [data-cf="1"]')) await p.click('.sh-wrap:not(.closing) [data-cf="1"]'); await sleep(400);
+      // 잘못된 데이터 방어
+      await setDoc({ hero: [{ name: '콜라', qty: 120 }], watch: [] }); await sleep(600); st = await strip();
+      ok('v64.21 hero 만 → 효자 메뉴 한 줄만', st.has && st.rows.length === 1 && st.rows[0] === '👑효자 메뉴콜라', st);
+      await setDoc({ hero: [null, 5, 'x', { name: '' }, { name: '   ' }, { name: '사이다', qty: '많이', revenue: NaN, estProfit: Infinity, note: 7 }], watch: 'x', coverageNote: { a: 1 }, forMonth: 'oops' }); await sleep(600); st = await strip();
+      await p.click('.mi'); await sleep(500);
+      const bad = await p.evaluate(() => { const w = document.querySelector('.sh-wrap:not(.closing)'); return w && { t: w.textContent, rows: w.querySelectorAll('.receipt .r').length }; });
+      ok('v64.21 잘못된 항목 섞임 → 이름 있는 것만 · 잘못된 숫자 줄 안 그림 · 안 깨짐', st.rows.length === 1 && st.rows[0] === '👑효자 메뉴사이다' && bad && bad.rows === 0 && !/NaN|Infinity|undefined|\[object|oops/.test(bad.t) && /추정치/.test(bad.t), [st, bad]);
+      await p.keyboard.press('Escape'); await sleep(400);
+      const none = [];
+      for (const mi of [{ hero: [], watch: [] }, 'garbage', null, 42]) { await setDoc(mi); await sleep(500); const x = await strip(); none.push([mi, x.has, x.boxes, x.hint]); }
+      await setDoc(undefined); await sleep(500); const nd = await strip(); none.push(['(필드 없음)', nd.has, nd.boxes, nd.hint]);
+      ok('v64.21 hero · watch 비었거나 잘못된 값 · 필드 없음 → 띠 · 빈 박스 없음 · 장부 충분하면 힌트도 없음', none.every((x) => !x[1] && !x[2] && !x[3]), none);
+      // 장부가 적을 때만 한 줄 힌트
+      await p.evaluate(() => { const S = GC.store.S; const t = GC.u.today(); S.ledger = S.ledger.filter((e) => e.date <= t && e.date >= GC.u.addDays(t, -6)); GC.ui.go('home'); }); await sleep(700);
+      const hint = await p.evaluate(() => { const h = document.querySelector('.mi-hint'); return { t: h && h.textContent, inDiag: !!(h && h.closest('.diag')), cls: h && h.className, mi: !!document.querySelector('.mi') }; });
+      ok('v64.21 장부 적음(7일치) · menuInsights 없음 → 경영 진단 끝에 조용한 한 줄 힌트(diag-n) · 띠 없음', hint.t === '한 달치 매출·매입이 쌓이거나 지난 1~2달 내역을 불러오면 우리 가게 진짜 효자 메뉴도 짚어 드려요' && hint.inDiag && /diag-n/.test(hint.cls) && !hint.mi, hint);
+      ok('v64.21 힌트 상태 360px 가로 넘침 0', (await over(p)) <= 0);
+      await setDoc(MI); await sleep(600); st = await strip();
+      ok('v64.21 장부 적어도 menuInsights 있으면 띠만(힌트 없음)', st.has && !st.hint, st);
+      await c.close();
+      // 용돈기입장(?mode=pocket) — 피클 문서에 menuInsights 가 있어도 안 그림
+      c = await ctx(); p = await c.newPage(); watch(p, 'v64.21-pocket');
+      await p.goto(BASE + 'app.html?mode=pocket&start=1', { waitUntil: 'domcontentloaded' });
+      await p.waitForSelector('.splash [data-act="demo"]', { timeout: 8000 }); await p.$eval('.splash [data-act="demo"]', (x) => x.click()); await p.waitForSelector('h1.hello', { timeout: 5000 }); await sleep(900);
+      const pk = await p.evaluate((mi) => { GC.store.S.demo = false; const t = GC.u.today();
+        GC.bench._doc = { forDate: t, forMonth: GC.u.ym(t), basis: 'ledger', lines: [{ k: 'sales', text: 'x' }], menuInsights: mi }; GC.ui.go('home');
+        return new Promise((r) => setTimeout(() => r({ pocket: GC.store.S.config.mode, mi: !!document.querySelector('.mi'), hint: !!document.querySelector('.mi-hint'), fn: GC.bench.menuIns(), txt: /효자 메뉴/.test(document.body.textContent) }), 700)); }, MI);
+      ok('v64.21 ?mode=pocket → 효자 메뉴 띠 · 힌트 · 문구 없음', pk.pocket === 'pocket' && !pk.mi && !pk.hint && pk.fn === null && !pk.txt, pk);
       await c.close();
     }
 //__MORE__

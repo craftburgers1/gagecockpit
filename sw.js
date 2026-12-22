@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://craftburgers1.github.io/gagecockpit/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.21 — 효자 메뉴 자동 분석: 경영 진단 아래 2줄 요약 띠 + 자세히 시트(briefing.menuInsights) · ai-agent.txt v63
 // v64.20 — 장부 내역: 검색 중에도 「<」「>」·달 고르기가 먹고 검색어 유지 · 「모든 기간 보기」 · 검색창 360px 넘침 고침
 // v64.19 — 「어제 매출 비어 있어요」 배너 06:00 이후만 · 부드러운 톤 · 🤖 피클에게 채워달라고 하기 우선
 // v64.18 — 한 건 보기 「최저가 비교하기」 3갈래(피클 추천 · 쿠팡 · 네이버 쇼핑) · 「메모」 라벨 한 줄
@@ -33,7 +34,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.20';
+const VERSION = 'v64.21';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',

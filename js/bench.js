@@ -217,7 +217,54 @@
     const S = GC.store.S; const useDoc = S && !S.demo && !/[?&]testgate=1(&|$)/.test(location.search);
     return (useDoc && !(docVal && docVal.basis === 'pocket') && fromDoc(docVal, t)) || diagnose(S.config, GC.store.actual(S.ledger), t);
   }
+  // ── v64.21 효자 메뉴: 피클이 briefing.menuInsights 에 쓴 추정치를 그리기만 한다 (새 입력 없음) ──
+  const num = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
+  const str = (x, n) => (typeof x === 'string' ? x.trim().slice(0, n) : '');
+  function menuItems(a, n) {
+    return (Array.isArray(a) ? a : []).filter((x) => x && typeof x === 'object' && str(x.name, 30)).slice(0, n)
+      .map((x) => ({ name: str(x.name, 30), qty: num(x.qty), revenue: num(x.revenue), estCost: num(x.estCost), fee: num(x.fee), estProfit: num(x.estProfit), sharePct: num(x.sharePct), marginPct: num(x.marginPct), note: str(x.note, 120) }));
+  }
+  function menuIns() {
+    const S = GC.store.S; const c = (S && S.config) || {};
+    if (!S || S.demo || /[?&]testgate=1(&|$)/.test(location.search) || c.mode === 'pocket' || !docVal || docVal.basis === 'pocket') return null;
+    const m = docVal.menuInsights; if (!m || typeof m !== 'object') return null;
+    const hero = menuItems(m.hero, 3), watch = menuItems(m.watch, 2);
+    if (!hero.length && !watch.length) return null;
+    return { hero, watch, forMonth: /^\d{4}-\d{2}$/.test(m.forMonth) ? m.forMonth : '', coverageNote: str(m.coverageNote, 200) };
+  }
+  function menuStrip(mi) {
+    const row = (cls, icon, lb, list) => (list.length ? '<span class="mi-r ' + cls + '"><i aria-hidden="true">' + icon + '</i><b>' + lb + '</b><span>' + u.esc(list.map((x) => x.name).join(' · ')) + '</span></span>' : '');
+    return '<button type="button" class="mi" data-act="menu-ins" aria-label="효자 메뉴 자세히 보기">' + row('h', '👑', '효자 메뉴', mi.hero) + row('w', '⚠️', '남는 게 적은 메뉴', mi.watch) + '</button>';
+  }
+  function menuSheet() {
+    const mi = menuIns(); if (!mi) return null; const esc = u.esc;
+    const card = (x, hero) => {
+      const rows = [['판매 수량', x.qty != null ? x.qty.toLocaleString('ko-KR') + '개' : ''], ['매출', x.revenue != null ? u.won(x.revenue) : ''], ['추정 원가', x.estCost != null ? u.won(x.estCost) : ''],
+        ['배달 수수료', x.fee != null ? u.won(x.fee) : ''], ['월 순이익 기여', x.estProfit != null ? u.won(x.estProfit) : ''],
+        hero ? ['전체 이익 중', x.sharePct != null ? x.sharePct + '%' : ''] : ['남는 비율', x.marginPct != null ? x.marginPct + '%' : '']].filter((r) => r[1]);
+      return '<div class="mi-c"><b class="mi-n">' + esc(x.name) + '</b>' + (rows.length ? '<div class="receipt">' + rows.map(([k, v]) => '<div class="r"><span>' + k + '</span><b>' + esc(v) + '</b></div>').join('') + '</div>' : '') +
+        (x.note ? '<p class="muted small">' + esc(x.note) + '</p>' : '') + '</div>';
+    };
+    const html = (mi.forMonth ? '<p class="muted small" style="margin-top:0">' + esc(u.monthLabel(mi.forMonth)) + ' 기준 · 판매 수량 × (판매가 − 원가 − 수수료)로 셈했어요</p>' : '<p class="muted small" style="margin-top:0">판매 수량 × (판매가 − 원가 − 수수료)로 셈했어요</p>') +
+      (mi.hero.length ? '<h3 class="mi-h">👑 효자 메뉴</h3>' + mi.hero.map((x) => card(x, true)).join('') : '') +
+      (mi.watch.length ? '<h3 class="mi-h">⚠️ 남는 게 적은 메뉴</h3><p class="muted small">많이 팔려도 원가 · 수수료를 빼면 남는 게 적어요.</p>' + mi.watch.map((x) => card(x, false)).join('') : '') +
+      '<p class="mi-est"><b>추정치</b> 포스 상품별 매출과 장부·메일 매입 내역으로 피클이 추정한 값이에요. 실제와 다를 수 있어요.</p>' +
+      (mi.coverageNote ? '<p class="muted small">' + esc(mi.coverageNote) + '</p>' : '') +
+      '<button class="btn soft block" data-mi="add" style="margin-top:12px">빠진 고기·주류 매입 더 넣기</button>' +
+      '<button class="btn ghost block" data-mi="menus" style="margin-top:8px">직접 원가 수정하기</button>';
+    const el = GC.ui.sheet(html, { title: '효자 메뉴' });
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-mi]'); if (!b) return; GC.ui.closeSheet();
+      if (b.dataset.mi === 'add') GC.flows.write({ type: 'variable' }); else GC.ui.go('menus'); });
+    return el;
+  }
+  // 장부가 한 달치(20일) 안 될 때만 효자 메뉴 힌트
+  const thin = () => new Set(GC.store.actual(GC.store.S.ledger || []).map((e) => e.date)).size < 20;
+
   function html(t) {
+    const mi = menuIns();
+    return diagHtml(t, mi) + (mi ? menuStrip(mi) : '');
+  }
+  function diagHtml(t, mi) {
     const r = get(t); const esc = u.esc;
     if (r.mode === 'none' || (!r.lines.length && !r.needAmt)) return '';
     const head = r.mode === 'pickle' ? '피클 진단 · ' + (+r.date.slice(5, 7)) + '월 ' + (+r.date.slice(8)) + '일' : r.basis;
@@ -226,6 +273,7 @@
       (r.hint ? '<p class="diag-w">' + esc(r.hint) + '</p>' : '') +
       (r.needAmt ? '<p class="diag-n">월세 금액을 넣으면 적정한지 바로 알려 드려요</p><button class="btn sm soft diag-a" data-act="fixed-amt">월세·고정비 금액 넣기</button>' : '') +
       (r.foot ? '<p class="diag-n">' + esc(r.foot) + '</p>' : '') +
+      (!mi && GC.store.S.config.mode !== 'pocket' && thin() ? '<p class="diag-n mi-hint">한 달치 매출·매입이 쌓이거나 지난 1~2달 내역을 불러오면 우리 가게 진짜 효자 메뉴도 짚어 드려요</p>' : '') +
       '<button class="btn sm ghost diag-b" data-act="bench">[판단 기준]</button></div>';
   }
 
@@ -282,6 +330,6 @@
   }
   function openSheet() { return GC.ui.sheet(sheet(), { title: '판단 기준' }); }
 
-  GC.bench = { ROWS, MAP, NEAR, NONFOOD, SRC, rowFor, REGIONS, regionOf, regionLabel, OWNER_RE, ownerPayInfo, ownerLine, ownerAvg, GROUPS, groupOf, isRent, diagnose, estMargin, CHECK, fromDoc, get, html, sheet, openSheet, load,
+  GC.bench = { ROWS, MAP, NEAR, NONFOOD, SRC, rowFor, REGIONS, regionOf, regionLabel, OWNER_RE, ownerPayInfo, ownerLine, ownerAvg, GROUPS, groupOf, isRent, diagnose, estMargin, CHECK, fromDoc, get, html, sheet, openSheet, load, menuIns, menuSheet,
     set _doc(v) { docVal = v; }, get _doc() { return docVal; } };
 })(window.GC = window.GC || {});
