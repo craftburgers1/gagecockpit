@@ -572,6 +572,7 @@
       case 'go-list-q': ui.closeSheet(); return ui.go('list', { k: b.dataset.k.length === 4 ? u.ym(u.today()) : b.dataset.k, q: b.dataset.q, all: true });
       case 'typeface': return GC.typeface.open();
       case 'bench': return GC.bench.openSheet();
+      case 'menu-ins': return GC.bench.menuSheet();
       case 'region-pick': return regionPick(b);
       case 'owner-pay': return ownerPick(b);
       case 'fixed-amt': return GC.flows.fixedAmounts();
