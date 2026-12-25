@@ -6,6 +6,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `index.html` | 첫 화면(콕냥 인트로, PRO / 무료 용돈기입장 고르기). `?by=`·`#key=val` 이 있으면 바로 `app.html` 로 넘김, `?ref=KOK-…` 는 저장 |
+| `landing/` | 소개 화면 그림. `hero3d.js` 는 히어로 3D 무대(three.js 는 `vendor/three-r160.min.js`), `hero-*.webp` 는 3D 를 못 띄울 때의 정지 이미지(`node tools/hero-poster.js` 로 다시 찍음) |
 | `app.html` + `js/` + `css/` | 로그인 뒤 컨시어지 화면(인사 → 이번 달 남은 돈 → 먼저 챙길 일 → 큰 버튼 → 한 질문씩 묻기). 인트로를 거치지 않고 들어오면 `index.html` 로 돌려보냄 |
 | `js/bridge.js` | 컨시어지 ↔ 기존 기능 연결(초대·플랜 배지, 게시판, 3D 가게, 예전 화면 딥링크, 홈 화면 추가, 약관) |
 | `2d.html` | 예전 가계부 화면. 꾸미기·스티커 상점·구글 시트·설정은 여기서 열림(`2d.html?start=1&open=deco|shop|sheet|set`). `?by=pickle` 피클 입력도 그대로 |
@@ -16,4 +17,4 @@
 
 데이터 경로는 예전과 같음: `users/{uid}/ledger`, `ledger_deleted`, `settings/config`, `pocket_ledger`. 컨시어지 전용 설정은 `settings/concierge`(용돈기입장은 `settings/concierge_pocket`).
 
-점검: `node tools/entry-check.js`, `node tools/invite-check.js`, `node tools/channel-check.js`, `node tools/app-check.js` (Playwright 필요).
+점검: `node tools/hero-check.js`, `node tools/entry-check.js`, `node tools/invite-check.js`, `node tools/channel-check.js`, `node tools/app-check.js` (Playwright 필요).

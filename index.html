@@ -443,6 +443,46 @@
     .closing-art { min-height:200px; }
     .foot { flex-direction:column; align-items:flex-start; }
   }
+  /* v64.25 히어로 3D 무대 「콕냥의 마감 청소」 — 정지 이미지(webp)가 바탕, 3D 는 준비되면 그 위에 얹힌다(landing/hero3d.js) */
+  .k3 { --fg:#f6ecdc; --track:#ffffff1f; --hair:#ffffff2e; --thumb:#f6ecdc; --off:#f6ecdc; position:relative; isolation:isolate; overflow:hidden; display:grid; grid-template:auto minmax(0,1fr) auto / minmax(0,1fr); width:100%; max-width:560px; aspect-ratio:35/66; min-height:600px; margin:28px auto 0; padding:24px 20px 16px; border-radius:24px; background:#1b1511; color:var(--fg); text-align:center; transition:color .7s; }
+  .k3.lit { --fg:#1e1c18; --track:#fffaf070; --hair:#1e1c1822; --thumb:#fffdf9; --off:#40392f; }
+  .k3 > picture, .k3 > picture img, .k3 > canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .k3 > picture { z-index:-2; } .k3 > picture img { object-fit:cover; }
+  .k3 > .k3-p1 { opacity:0; transition:opacity .5s; } .k3.after > .k3-p1 { opacity:1; }
+  .k3 > canvas { z-index:-1; touch-action:pan-y; cursor:grab; opacity:0; visibility:hidden; transition:opacity .6s; } .k3.on > canvas { opacity:1; visibility:visible; } .k3 > canvas:active { cursor:grabbing; }
+  .k3::after { content:''; position:absolute; z-index:-1; inset:55% 0 0; background:linear-gradient(#1a0f0700, #1a0f07b8 62%); pointer-events:none; transition:opacity .7s; } .k3.lit::after { opacity:0; } /* 밝은 바닥 위 흐린 글자·단추가 보이게 */
+  .k3-copy, .k3-line { display:grid; grid-template-columns:minmax(0,1fr); } .k3-copy > *, .k3-line > * { grid-area:1/1; }
+  .k3-copy, .k3-scene, .k3-foot { pointer-events:none; } .k3-foot a, .k3-foot button { pointer-events:auto; }
+  .k3-copy > div { transition:visibility .7s; } .k3-copy > [aria-hidden=true] { visibility:hidden; }
+  .k3 h2 { font-family:var(--serif); font-weight:700; font-size:clamp(27px, 8.2vw, 40px); line-height:1.28; letter-spacing:-.05em; }
+  .k3 h2 span { display:block; overflow:hidden; padding-bottom:.06em; }
+  .k3 h2 b { display:block; font-weight:inherit; transition:transform .9s cubic-bezier(.2,.8,.2,1), opacity .6s; } .k3 h2 span + span b { transition-delay:.08s; }
+  .k3 [aria-hidden=true] h2 b { transform:translateY(105%); opacity:0; }
+  .k3-copy p { margin-top:8px; font-size:15.5px; line-height:1.55; opacity:.88; transition:opacity .6s; } .k3-copy p span { display:inline-block; } .k3 [aria-hidden=true] p { opacity:0; }
+  .k3-scene { margin:8px -20px 12px; }
+  .k3-foot { display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:12px; }
+  .k3-toggle { position:relative; display:grid; grid-template-columns:1fr 1fr; width:min(100%,280px); padding:5px; border-radius:99px; background:var(--track); box-shadow:inset 0 0 0 1px var(--hair); transition:background .7s, box-shadow .7s; }
+  .k3-toggle::before { content:''; position:absolute; inset:5px 50% 5px 5px; border-radius:99px; background:var(--thumb); box-shadow:0 1px 2px #1e1c1826, 0 6px 16px #1e1c1829; transition:transform .65s cubic-bezier(.3,1.45,.45,1), background .7s; } .k3.after .k3-toggle::before { transform:translateX(100%); }
+  .k3-toggle button { position:relative; height:46px; border-radius:99px; font-size:16px; font-weight:600; color:var(--off); transition:color .4s, transform .2s; } .k3-toggle button[aria-pressed=true] { color:#1e1c18; } .k3-toggle button:active { transform:scale(.96); }
+  .k3:not(.used) .k3-toggle button:last-child::after { content:''; position:absolute; inset:2px; border-radius:99px; box-shadow:0 0 0 1.5px #f0b48e; animation:k3ask 2.4s 1.5s infinite; opacity:0; }
+  @keyframes k3ask { 0% { opacity:0; transform:scale(.92); } 30% { opacity:1; } 100% { opacity:0; transform:scale(1.1,1.25); } }
+  .k3-line { min-height:78px; align-items:start; justify-items:center; } .k3-line > * { transition:opacity .6s, transform .6s, visibility .6s; }
+  .k3-hint { font-size:14px; opacity:.8; } .k3.after .k3-hint, .k3:not(.lit) .k3-go, .k3:not(.after) .k3-go { opacity:0; visibility:hidden; } .k3:not(.lit) .k3-go { transform:translateY(10px); }
+  .k3-go { display:grid; justify-items:center; gap:8px; max-width:100%; }
+  .k3-go a { display:inline-flex; align-items:center; gap:10px; min-height:46px; padding:0 22px; border-radius:99px; background:#fffdf9; color:#1e1c18; font-size:15.5px; font-weight:600; box-shadow:0 0 0 1px #1e1c1814, 0 8px 20px #3a261726; } /* 주 버튼(검정 「무료로 가게콕핏 시작하기」)보다 한 단계 가볍게 */
+  .k3-go svg { width:15px; height:15px; transition:transform .3s; } .k3-go a:hover svg { transform:translateX(4px); }
+  .k3-go small { font-size:13px; line-height:1.4; } .k3-go .sample { margin-right:4px; color:inherit; border-color:currentColor; }
+  .k3-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  @media (min-width:600px) { .k3 { aspect-ratio:48/66; padding:30px 24px 18px; } .k3-scene { margin-inline:-24px; } }
+  @media (min-width:1000px) { /* 데스크톱: 왼쪽 문구·버튼, 오른쪽 무대가 첫 화면에 함께 보인다 */
+    .hero { padding-top:32px; }
+    .hero-in { display:grid; grid-template-columns:minmax(0,1fr) 480px; grid-template-rows:1fr auto auto auto auto 1fr; column-gap:32px; text-align:left; }
+    .hero-in > * { grid-column:1; margin-inline:0; } .hero-in > .hero-lead { align-self:end; } .hero-in > .hero-sub { max-width:520px; text-wrap:balance; }
+    .hero-in > .hero-actions { justify-content:flex-start; } .hero-in > .note { align-self:start; grid-row:5 / 7; }
+    .hero-in > .k3 { grid-column:2; grid-row:1 / 7; margin:0; }
+    .hero-in > .hero-know, .hero-in > .strip { grid-column:1 / -1; } .hero-in > .hero-know { width:100%; margin:56px auto 0; }
+  }
+
   @media (max-width:359.98px) { /* v62.3: 320px 폰 */
     .panel { padding:14px; } .kpis { gap:8px; } .kpi { min-width:0; overflow-wrap:anywhere; } .feed li { gap:8px; }
     .wordmark { font-size:19px; } .nav-cta { font-size:13px; padding:7px 10px; }
@@ -503,7 +543,7 @@
 <main>
   <!-- 히어로 -->
   <section class="hero">
-    <div class="container">
+    <div class="container hero-in">
       <p class="hero-lead"><span>실시간으로 변하는 물가.</span> <span>가계부 작성을 미루면 안 됩니다</span></p>
       <h1><span class="brass">완전자동 딸깍</span><span>가계부, 근태앱</span><span>가게콕핏</span></h1>
       <p class="hero-sub">파는 것도 사는 것도 한 번만 등록하면 매일 품목까지 알아서 적혀요. 이번 달에 실제로 얼마 남았는지도 열자마자 보여 드려요.</p>
@@ -513,6 +553,21 @@
         <div class="hero-more"><a class="btn btn-secondary" href="https://craftburgers1.github.io/craftburger/"><span>근태앱 바로가기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a></div>
       </div>
       <p class="note">설치 없이 웹에서 바로 열려요. 둘러보기는 샘플 장부라 아무것도 저장되지 않아요.</p>
+      <!-- v64.25: 3D 무대(사용 전 ↔ 사용 후). 3D 가 안 떠도 정지 이미지·글자·버튼은 그대로 동작한다. 주소의 # 은 쓰지 않는다 -->
+      <div class="k3" id="kok3d" role="group" aria-label="가게콕핏 사용 전과 사용 후 비교(샘플)">
+        <picture class="k3-p0"><source media="(min-width:600px)" srcset="landing/hero-before-wide.webp"><img src="landing/hero-before.webp" width="700" height="1320" alt="" decoding="async"></picture>
+        <picture class="k3-p1"><source media="(min-width:600px)" srcset="landing/hero-after-wide.webp"><img src="landing/hero-after.webp" width="700" height="1320" alt="" decoding="async" loading="lazy"></picture>
+        <canvas aria-hidden="true"></canvas>
+        <div class="k3-copy" aria-live="polite">
+          <div class="k3-t0"><h2><span><b>마감은 했는데</b></span> <span><b>계산이 남았네요</b></span></h2><p><span>영수증, 정산표, 메모까지.</span> <span>오늘 얼마 남았는지 알려면 이걸 다 봐야 하죠.</span></p></div>
+          <div class="k3-t1" aria-hidden="true"><h2><span><b>이제 AI가</b></span> <span><b>자동으로 해줍니다</b></span></h2><p><span>얼마 팔고, 얼마 남고, 얼마 들어올지.</span> <span>사장님은 보기만 하세요.</span></p><p class="k3-sr">예시 금액. 오늘 매출 1,284,000원, 오늘 순이익 412,000원, 입금예정액 968,500원.</p></div>
+        </div>
+        <div class="k3-scene"></div>
+        <div class="k3-foot">
+          <div class="k3-toggle" role="group" aria-label="사용 전과 사용 후 고르기"><button type="button" aria-pressed="true">사용 전</button><button type="button" aria-pressed="false">사용 후</button></div>
+          <div class="k3-line"><span class="k3-hint">사용 후를 누르면 콕냥이 치우러 와요</span><span class="k3-go"><a href="app.html?mode=pro&amp;start=1&amp;intro=1">가게콕핏 열어보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a><small><span class="sample">샘플</span>화면 속 금액은 예시예요</small></span></div>
+        </div>
+      </div>
       <div class="hero-know">
         <p class="eyebrow">이 시대 자영업자가 꼭 알아야 하는 것,</p>
         <ol>
@@ -1111,6 +1166,36 @@
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
     }, { rootMargin: '0px 0px -8% 0px' });
     document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+  })();
+</script>
+<script>
+  // v64.25 히어로 3D 무대: 단추·글자는 여기서 바로 동작하고, 3D(three.js + landing/hero3d.js)는 보일 때·한가할 때만 불러와 정지 이미지 위에 얹는다.
+  (function () {
+    var root = document.getElementById('kok3d'), b = root.querySelectorAll('.k3-toggle button'), t = root.querySelectorAll('.k3-copy > div'), play = null, nav = navigator, net = nav.connection || {};
+    var UI = window.kok3d = { root: root, after: false,
+      low: nav.deviceMemory ? nav.deviceMemory <= 4 || nav.hardwareConcurrency <= 4 : nav.hardwareConcurrency <= 2, // 아이폰은 메모리를 알려 주지 않는다
+      lit: function (v) { root.classList.toggle('lit', v); },
+      ready: function (show) { play = show; root.classList.add('on'); },
+      fail: function () { play = null; root.classList.remove('on'); UI.lit(UI.after); } };
+    function set(v) {
+      if (v === UI.after) return; UI.after = v;
+      root.classList.add('used'); root.classList.toggle('after', v);
+      b[0].setAttribute('aria-pressed', !v); b[1].setAttribute('aria-pressed', v); t[0].setAttribute('aria-hidden', v); t[1].setAttribute('aria-hidden', !v);
+      if (play) play(v); else UI.lit(v);
+    }
+    b[0].addEventListener('click', function () { set(false); }); b[1].addEventListener('click', function () { set(true); });
+
+    // 정지 이미지로 충분한 경우: 움직임 줄이기 · 데이터 절약 · 느린 통신 · 메모리 2GB 이하 · 용돈기입장 · 그래픽 가속 없음
+    if (document.documentElement.classList.contains('pocket-mode') || !('IntersectionObserver' in window) || !window.matchMedia || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (net.saveData || /2g|3g/.test(net.effectiveType || '') || (nav.deviceMemory || 8) <= 2) return;
+    function gpu() { try { var g = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); if (!g) return false; var d = g.getExtension('WEBGL_debug_renderer_info'), n = d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''; var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); return !/swiftshader|llvmpipe|software|basic render/i.test(n); } catch (e) { return false; } }
+    function load(src, next) { var s = document.createElement('script'); s.src = src; s.onload = next; document.head.appendChild(s); }
+    var io = new IntersectionObserver(function (es) {
+      if (!es.some(function (e) { return e.isIntersecting; })) return; io.disconnect();
+      var go = function () { (window.requestIdleCallback || function (f) { setTimeout(f, 300); })(function () { if (gpu()) load('vendor/three-r160.min.js', function () { load('landing/hero3d.js'); }); }, { timeout: 2500 }); };
+      if (document.readyState === 'complete') go(); else addEventListener('load', go);
+    });
+    io.observe(root);
   })();
 </script>
 </body>

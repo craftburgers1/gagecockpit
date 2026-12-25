@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://craftburgers1.github.io/gagecockpit/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.25 — 소개 화면 히어로에 3D 무대 「콕냥의 마감 청소」(사용 전 ↔ 사용 후) · 셸에 landing/hero3d.js 와 폰용 정지 이미지 2장 추가. three.js(vendor/three-r160.min.js 약 660KB)와 큰 화면용 이미지는 미리 받지 않고 처음 쓸 때만 보관
 // v64.24 — 소개 화면(index.html)의 3D 가게·오락실 사진을 새 단장한 가게로 교체
 // v64.23 — 3D 가게 새 단장: 실사풍 방·가구·사람(구운 조명), 공간 확대 · 모델은 models/room-*.glb·r-*.glb (만드는 코드 tools/shop3d)
 // v64.22 — 2d.html 증분 동기화 누락 수정: 변경 문서 ch 를 rows 에 합침 · 스킴 v2 로 전체 재동기화 · 기기 사본이 뒤처지면 서버 전체 보정
@@ -37,7 +38,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.24';
+const VERSION = 'v64.25';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
@@ -45,6 +46,7 @@ const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy
   'soloAuth.js', 'soloBoard.js', 'soloBook.js', 'soloHolidays.js', 'soloI18n.js', 'soloI18n.en.js', 'soloI18n.ja.js',
   'soloInstall.js', 'soloLegal.js', 'soloTour.js', 'soloPickle.js', 'soloStretch.js', 'soloStickers.js', 'soloTheme.js', 'soloCal.js', 'soloSearch.js', 'soloChannel.js', 'soloInvite.js', 'ai-agent.txt',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png',
+  'landing/hero3d.js', 'landing/hero-before.webp', 'landing/hero-after.webp', 'icons/kok-icon.svg',
   'icons/favicon-32.png', 'icons/apple-touch-icon-180.png', 'icons/mark-64.png'].concat(
   // 프리미엄 스티커(직접 그린 SVG, 64개 · 모두 3KB 이하) — 오프라인에서도 붙인 스티커가 보이게
   ['cafe-cake', 'cafe-cherry', 'cafe-cookie', 'cafe-croissant', 'cafe-donut', 'cafe-flower', 'cafe-icecream', 'cafe-latte', 'cafe-macaron', 'cafe-pudding', 'cafe-strawberry', 'cafe-teapot', 'feel-boiling', 'feel-clean', 'feel-closed', 'feel-coffee', 'feel-delivery', 'feel-feast', 'feel-firepos', 'feel-goal', 'feel-group', 'feel-melting', 'feel-moneypile', 'feel-punk', 'feel-quiet', 'feel-rain', 'feel-regular', 'feel-rest', 'feel-runaway', 'feel-savior', 'feel-soldout', 'feel-solo', 'feel-stars', 'feel-superman', 'feel-tax', 'feel-zombie', 'free-checkribbon', 'free-coffee', 'free-heart', 'free-sprout', 'gold-best', 'gold-coin', 'gold-crown', 'gold-gem', 'gold-laurel', 'gold-medal', 'gold-off', 'gold-open', 'gold-ribbon', 'gold-seal', 'gold-soldout', 'gold-wax', 'koknyang-coffee', 'koknyang-compass', 'koknyang-gauge', 'koknyang-love', 'koknyang-pilot', 'koknyang-plane', 'koknyang-sleepy', 'koknyang-smile', 'koknyang-star', 'koknyang-wings', 'koknyang-wink', 'koknyang-wow'].map((n) => 'stickers/premium/' + n + '.svg'));

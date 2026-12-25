@@ -177,7 +177,7 @@ const page = s => s.replace(BASE, '/');
         eyebrow: k.querySelector('.eyebrow').textContent, items: [...k.querySelectorAll('li')].map(li => li.textContent), close: k.querySelector('.close').textContent,
         past: k.querySelector('.close + .past') && k.querySelector('.close + .past').textContent };
     });
-    ok('v62.20 DOM 순서(본문→버튼→안내문→카드)', know && know.seq === 'hero-lead>hero-sub>hero-actions>note>hero-know' && know.prev === 'note' && know.next === 'strip', JSON.stringify(know && [know.seq, know.prev, know.next]));
+    ok('v62.20 DOM 순서(본문→버튼→안내문→v64.25 3D 무대→카드)', know && know.seq === 'hero-lead>hero-sub>hero-actions>note>hero-know' && /^k3\b/.test(know.prev) && know.next === 'strip', JSON.stringify(know && [know.seq, know.prev, know.next]));
     ok('v62.19 카드 문구·4항목 순서 + v62.20 보조 1줄', know && know.eyebrow === '이 시대 자영업자가 꼭 알아야 하는 것,' && know.items.join('|') === '첫째,우리 가게의 영업이익|둘째,식자재비 비율, 적정 가겟세, 인건비 비율|셋째,다른 가게 통계|넷째,해결 방법.' && know.close === '"가게콕핏" 이 모든 것을 AI와 자동으로 작성해서 보여줍니다.' && know.past === '현재뿐 아니라 지나간 기간의 내역도 불러오기가 가능합니다.', JSON.stringify(know));
     for (const w of [390, 320]) {
       await p.setViewportSize({ width: w, height: 844 }); await p.waitForTimeout(150);
@@ -186,14 +186,14 @@ const page = s => s.replace(BASE, '/');
         const k = q('.hero-know'), r = k.getBoundingClientRect(), ps = q('.hero-know .past'), pc = getComputedStyle(ps);
         const lines = [...k.querySelectorAll('li span')].map(s => Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight)));
         const out = [...k.querySelectorAll('*')].some(e => { const q = e.getBoundingClientRect(); return q.left < r.left - 0.5 || q.right > r.right + 0.5; });
-        const tops = ['.hero-sub', '.hero-actions', '.hero .note', '.hero-know'].map(s => Math.round(R(s).top));
+        const tops = ['.hero-sub', '.hero-actions', '.hero .note', '.hero .k3' /* v64.25 */, '.hero-know'].map(s => Math.round(R(s).top));
         return { sw: document.documentElement.scrollWidth, iw: innerWidth, ih: innerHeight, sy: scrollY, left: r.left, right: r.right, h: Math.round(r.height), lines, out, tops,
           pastLines: Math.round(ps.getBoundingClientRect().height / parseFloat(pc.lineHeight)), pastStyle: [pc.fontWeight, pc.fontSize, pc.marginTop, pc.borderTopStyle, pc.color === getComputedStyle(q('.hero-sub')).color],
-          h1Bottom: Math.round(R('.hero h1').bottom), btnBottom: Math.round(R('.hero-actions .btn-primary').bottom), gap: Math.round(r.top - R('.hero-actions').bottom) };
+          h1Bottom: Math.round(R('.hero h1').bottom), btnBottom: Math.round(R('.hero-actions .btn-primary').bottom), gap: Math.round(R('.hero .k3').top - R('.hero-actions').bottom) };
       });
       ok(`v62.19 카드 ${w}px 가로 넘침 0 · 항목 1~2줄`, m.sw <= m.iw && m.left >= 0 && m.right <= m.iw && !m.out && m.lines.every(n => n >= 1 && n <= 2), JSON.stringify(m));
       ok(`v62.20 ${w}px 화면 순서 · 보조 문구 1~2줄·조용한 스타일`, m.tops.every((t, i) => !i || t > m.tops[i - 1]) && m.pastLines >= 1 && m.pastLines <= 2 && m.pastStyle.join() === '400,14px,8px,none,true', JSON.stringify([m.tops, m.pastLines, m.pastStyle]));
-      ok(`v62.20 ${w}px 첫 화면에 h1·주 버튼 · 버튼~카드 간격 ≤ 120px`, m.sy === 0 && m.h1Bottom <= m.ih && m.btnBottom <= m.ih && m.gap > 0 && m.gap <= 120, `h1 아래 ${m.h1Bottom} · 주 버튼 아래 ${m.btnBottom} / 화면 ${m.ih} · 버튼 묶음~카드 ${m.gap}px`);
+      ok(`v62.20 ${w}px 첫 화면에 h1·주 버튼 · 버튼~v64.25 3D 무대 간격 ≤ 120px`, m.sy === 0 && m.h1Bottom <= m.ih && m.btnBottom <= m.ih && m.gap > 0 && m.gap <= 120, `h1 아래 ${m.h1Bottom} · 주 버튼 아래 ${m.btnBottom} / 화면 ${m.ih} · 버튼 묶음~무대 ${m.gap}px`);
     }
     // v64.15 카드 제목 「이 시대 자영업자가 꼭 알아야 하는 것,」 강조: 18px 이상 · 700 이상 · 에스프레소 · 자간 0 이하 · 1~2줄 · 카드 안 · 항목(li)보다 큼
     for (const w of [360, 390]) {
