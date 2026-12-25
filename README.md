@@ -9,7 +9,8 @@
 | `app.html` + `js/` + `css/` | 로그인 뒤 컨시어지 화면(인사 → 이번 달 남은 돈 → 먼저 챙길 일 → 큰 버튼 → 한 질문씩 묻기). 인트로를 거치지 않고 들어오면 `index.html` 로 돌려보냄 |
 | `js/bridge.js` | 컨시어지 ↔ 기존 기능 연결(초대·플랜 배지, 게시판, 3D 가게, 예전 화면 딥링크, 홈 화면 추가, 약관) |
 | `2d.html` | 예전 가계부 화면. 꾸미기·스티커 상점·구글 시트·설정은 여기서 열림(`2d.html?start=1&open=deco|shop|sheet|set`). `?by=pickle` 피클 입력도 그대로 |
-| `3d.html` + `models/` | 3D 가게 |
+| `3d.html` + `models/` | 3D 가게(방은 빛까지 구운 모델, `room-*` · 소품과 사람 `r-*`) |
+| `tools/shop3d/` | 3D 가게 모델을 만드는 Blender 코드. `room.py`(방) · `things.py`(소품) · `people.py`(사람, MakeHuman CC0 기본 자산 사용) → `pack.sh` |
 | `solo*.js` | 기존 모듈(로그인, 초대·멤버십, 게시판, 다국어, 피클 등) |
 | `sw.js` | 오프라인 캐시(`gcpit-` 접두사) |
 
