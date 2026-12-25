@@ -1788,6 +1788,7 @@
 "크롬이 안 열리면 이 주소를 길게 눌러 복사해 다른 브라우저에 붙여 넣어 주세요:":"If Chrome doesn't open, long-press this address to copy it and paste it into another browser:",
 "크롬이 안 열리면 이 주소를 복사해 다른 브라우저에 붙여 넣어 주세요:":"If Chrome doesn't open, copy this address and paste it into another browser:",
 "크리스마스":"Christmas",
+"클래식":"Classic",
 "큰 나무":"Big tree",
 "클라우드 안전 동기화 중":"Syncing safely to cloud",
 "클라우드에 안전하게 저장되었습니다.":"Saved safely to the cloud.",
