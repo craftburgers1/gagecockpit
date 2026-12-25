@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://craftburgers1.github.io/gagecockpit/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.24 — 소개 화면(index.html)의 3D 가게·오락실 사진을 새 단장한 가게로 교체
 // v64.23 — 3D 가게 새 단장: 실사풍 방·가구·사람(구운 조명), 공간 확대 · 모델은 models/room-*.glb·r-*.glb (만드는 코드 tools/shop3d)
 // v64.22 — 2d.html 증분 동기화 누락 수정: 변경 문서 ch 를 rows 에 합침 · 스킴 v2 로 전체 재동기화 · 기기 사본이 뒤처지면 서버 전체 보정
 // v64.21 — 효자 메뉴 자동 분석: 경영 진단 아래 2줄 요약 띠 + 자세히 시트(briefing.menuInsights) · ai-agent.txt v63
@@ -36,7 +37,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.23';
+const VERSION = 'v64.24';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
