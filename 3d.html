@@ -661,7 +661,7 @@ const MODES = {
   pocket: { // 📒 용돈기입장(v24): 주부·가정 방을 재사용하는 심플 모드. 여기 없는 항목(fridge·ledger·supply)은 숨김 · v27 부터 AI 비서·용돈 도우미, v27.1 부터 오락실·장보기 TV 도 보임
     icon: '📒', label: '가게콕핏', short: '용돈', face: '🐷', boss: '내 지갑',
     hud: ['들어온 돈', '나간 돈', '남은 돈'], inc: '들어온 돈', incAcc: '들어온 돈', varW: '나간 돈', varAcc: '지출', varTotal: '나간 돈', fixW: '고정 지출', netW: '남은 돈',
-    channels: ['용돈', '아르바이트', '기타'], quickVar: ['간식', '학용품', '장난감', '교통', '식비', '선물'],
+    channels: ['용돈', '아르바이트', '기타'], quickVar: ['식비', '카페·간식', '생활·공과금', '쇼핑·의류', '여가·취미', '교통·주유', '건강·병원', '경조사·기타'],
     views: ['내 방', '저금통 앞'], screen: '이번 달 남은 돈', ledger: false,
     obj: {
       pos: ['📝', '내 장부', '탭해서 기록하기', '장부'], safe: ['🐷', '저금통', '탭해서 목표 보기', '저금통'],
@@ -3899,7 +3899,7 @@ function pocketSample() { const k = kst(), day = n => `${k.ym}-${String(Math.max
   return { v: 2, mode: 'pocket',
     sales: [[6, '09:00', 30000, '용돈'], [2, '15:30', 12000, '아르바이트']].map(([n, time, amount, channel]) => ({ id: uid(), date: day(n), time, amount, channel })),
     ingredients: [], fixed: [],
-    personal: [[4, '간식', 2500], [3, '학용품', 4800], [1, '교통', 3000]].map(([n, name, amount]) => ({ id: uid(), date: day(n), name, amount })),
+    personal: [[4, '카페·간식', 2500], [3, '쇼핑·의류', 4800], [1, '교통·주유', 3000]].map(([n, name, amount]) => ({ id: uid(), date: day(n), name, amount })),
     opening: 0, staff: [], att: [], family: [] }; }
 const _makeSample_pk = makeSample; makeSample = function (mode = MODE) { return POCKET && mode === 'home' ? pocketSample() : _makeSample_pk(mode); };
 if (POCKET && DATA.mode !== 'pocket') { DATA = pocketSample(); saveData(DATA); saleChannel = MC().channels[0]; }
@@ -4035,7 +4035,7 @@ const _renderMe_pk = renderMe;
 renderMe = function () { _renderMe_pk(); if (!POCKET) return;
   const a = smBody.querySelector('a.linkghost'); if (a) { a.href = PK_2D; a.textContent = '📊 2D 용돈기입장'; }
   const m = smBody.querySelector('.rows.manual'); if (!m) return;
-  m.innerHTML = [['📝 내 장부(노트북)', '들어온 돈 적기 — 용돈·아르바이트·기타'], ['📝 내 장부(노트북)', '나간 돈 적기 — 간식·학용품·교통 등'], ['🐷 저금통', '이번 달 모으기 목표 정하기 · 진행률 보기'], ['📅 벽걸이 달력', '날짜별로 적은 내용 보기'], ['🪧 간판 · 📋 게시판 · 🎨 메뉴판', '이름 · 방 종류 · 테마 바꾸기'], ['🔥🪙 위쪽 버튼', '레벨 · 연속 기록 · 오늘의 할 일'], ['🛋️ 아래 버튼', '방 꾸미기 — 코인으로 사서 원하는 자리에 놓기'], ['📊 2D 버튼', '글자로 보는 용돈기입장 · 계속 저장하려면 여기서']].map(([x, y]) => `<div class="row"><div class="l"><b>${x}</b></div><span class="d" style="text-align:right">${y}</span></div>`).join('');
+  m.innerHTML = [['📝 내 장부(노트북)', '들어온 돈 적기 — 용돈·아르바이트·기타'], ['📝 내 장부(노트북)', '나간 돈 적기 — 식비, 카페·간식, 교통·주유 등'], ['🐷 저금통', '이번 달 모으기 목표 정하기 · 진행률 보기'], ['📅 벽걸이 달력', '날짜별로 적은 내용 보기'], ['🪧 간판 · 📋 게시판 · 🎨 메뉴판', '이름 · 방 종류 · 테마 바꾸기'], ['🔥🪙 위쪽 버튼', '레벨 · 연속 기록 · 오늘의 할 일'], ['🛋️ 아래 버튼', '방 꾸미기 — 코인으로 사서 원하는 자리에 놓기'], ['📊 2D 버튼', '글자로 보는 용돈기입장 · 계속 저장하려면 여기서']].map(([x, y]) => `<div class="row"><div class="l"><b>${x}</b></div><span class="d" style="text-align:right">${y}</span></div>`).join('');
   m.insertAdjacentHTML('afterend', `<p class="hintp">🤖 AI 비서 피클을 쓴다면 이렇게 말해 보세요: <b>"내 용돈기입장(${LEDGER_URL}?mode=pocket&amp;by=pickle)에 들어온 돈·나간 돈을 대신 적어 줘"</b></p>`); };
 /* ---- 🐱 브랜드 (v25): 앱 = 가게콕핏 · 용돈기입장 모드 = 「가게콕핏」(무료) · 식당·미용실·가정 방 = 「가게콕핏 PRO」
    잠금·결제 화면은 없다. PRO 방도 로그인 없이 체험판으로 바로 열린다(지금은 무료 베타). 저장 키·주소·함수 이름은 그대로. */
@@ -4583,7 +4583,7 @@ if (window.soloI18n) { const I = window.soloI18n;
    벽걸이 달력 = 2D 풀화면 달력(연·월·‹›·월 합계·오늘 링·주 수 맞춤 + ▾다른 기능 서랍) · 날짜 창 = 2D 날짜 창(+ 3D 의 두 번 눌러 삭제 · 이 날짜에 입력)
    스티커 = 2D 피커(무료 8팩 + 프리미엄 4팩 + 떼기 + ✦스티커 샵) · 테마·글꼴·꾸미기 = 2D 와 같은 키(soloGagebuTheme · soloGagebuFont)
    저장 위치는 그대로: 날짜 스티커 soloGagebuStickers:* + settings/stickers{map} · 항목 스티커 = 장부 문서 sticker 칸 merge(붙인 적 없는 문서는 손대지 않음) · 체험은 저장 안 함 ==== */
-const APP_VERSION = 'v64.26'; // 2d.html window.APP_VERSION · sw.js VERSION 과 같은 값
+const APP_VERSION = 'v64.27'; // 2d.html window.APP_VERSION · sw.js VERSION 과 같은 값
 const STK_ITEM = {}; // 항목 스티커: 방금 붙인 값(서버 확정 전·체험 모드)을 화면에 먼저
 { const _allEntries_v60 = allEntries;
   allEntries = function () { const E = _allEntries_v60.apply(this, arguments), raw = isLive() ? new Map(REAL.docs.map(d => [String(d.id), d])) : null;

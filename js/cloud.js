@@ -104,7 +104,9 @@
   const sig = (e) => JSON.stringify(toRemote(e), Object.keys(toRemote(e)).sort());
   function sharedCfg(c) { const o = {}; SHARED.forEach((k) => { if (c[k] !== undefined) o[k] = c[k]; }); return o; }
   function extraOf(S) {
-    const c = Object.assign({}, S.config || {}); SHARED.forEach((k) => delete c[k]);
+    const c = Object.assign({}, S.config || {});
+    // v64.27 ?mode=pocket 은 settings/config 를 안 쓰므로 이름 · 항목 목록도 concierge_pocket 에 (직접 만든 항목이 다시 열면 사라지던 것)
+    SHARED.forEach((k) => { if (!C.pocketOnly || !['name', 'sales', 'fixed', 'variable'].includes(k)) delete c[k]; });
     const o = { config: c };
     EXTRA_KEYS.forEach((k) => { if (S[k] !== undefined) o[k] = S[k]; });
     return o;
@@ -143,9 +145,11 @@
     S.prefs = Object.assign({}, (st.S && st.S.prefs) || {}, ext.prefs || {}); // 계정 것이 우선, 없는 칸은 이 기기 것
     if (!S.prefs.typeface) S.prefs.typeface = 'base';
     if (!S.setupAt) S.setupAt = u.today();
+    const up = config.industryKey === 'pocket' && !config.pocketCats; // v64.27 새 기본 항목 8개로 옮긴 적 없음
     st.replace(S, true);
     remember();
     C.pocketNew = C.pocketOnly && psNone && !rows.length; // v64.14 가게 계정이 용돈기입장을 처음 열었음 → 열고 나서 인터뷰
+    C.up = up && !C.pocketNew;
     return { found: true, rows: rows.length };
   }
   function remember() {
@@ -197,7 +201,7 @@
           const i = S.ledger.findIndex((x) => String(x.id) === id); if (i >= 0) { S.ledger.splice(i, 1); changed++; }
           return;
         }
-        const e = fromRemote(id, ch.doc.data()); const s = sig(e);
+        const e = GC.store.pocketRow(fromRemote(id, ch.doc.data()), S.config); const s = sig(e);
         if (C.base.get(id) === s) return;
         C.base.set(id, s);
         const i = S.ledger.findIndex((x) => String(x.id) === id);
@@ -228,7 +232,7 @@
       try { r = await pull(); break; } catch (e) { if (i >= 2) throw e; await new Promise((ok) => setTimeout(ok, 600 * (i + 1))); }
     }
     C.pulling = false;
-    if (r.found) { listen(); return 'loaded'; }
+    if (r.found) { listen(); if (C.up) { C.baseCfg = C.baseExtra = ''; schedule(); } return 'loaded'; } // 옮긴 항목 목록만 올림(장부 줄은 그대로)
     return 'empty';
   }
   // 새 가게로 시작했거나 이 기기 장부를 올리기로 했을 때

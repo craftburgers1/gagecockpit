@@ -267,6 +267,7 @@
   // 가게 이름으로 항목 짐작 (계정과목 규칙 → 이 가게의 항목 이름)
   const ACC_TO_CAT = { '식자재비': [/식자재/, /재료/], '소모품비': [/소모품/, /비품/, /포장/], '광고선전비': [/광고|마케팅/], '지급수수료': [/수수료/], '통신비': [/통신/], '수도광열비': [/관리비|공과/], '차량유지비': [/차량|유류|주유/], '접대비': [/접대/] };
   function guessCat(memo) {
+    if (cfg().industryKey === 'pocket') { const g = st.pocketGuess(memo); return g && cfg().variable.includes(g.n) ? g.n : ''; }
     if (!memo) return null;
     const a = /다이소|문구|오피스|철물/.test(memo) ? '소모품비' : account({ category: '', memo }); const re = ACC_TO_CAT[a]; if (!re) return null;
     for (const r of re) { const hit = cfg().variable.find((x) => r.test(x)); if (hit) return hit; }

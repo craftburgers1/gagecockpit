@@ -12,6 +12,38 @@
   const DELIVERY = ['배민', '쿠팡이츠', '요기요', '땡겨요'];
   const POS = ['토스포스', '포스뱅크', '오케이포스', '이지포스', '유니온포스', '페이히어', '배민포스', '단말기만 써요', '기타'];
   const BASE_FIXED = ['월세', '관리비', '인건비', '통신비', '보험료', '세무 기장료'];
+  // v64.27 용돈기입장 기본 지출 항목 8개. ic · v(색 --pc1~8, css/app.css)는 막대 · 칩 · 내역에 똑같이 쓴다. re = 말 · 가게 이름으로 항목 짐작(보는 순서는 POCKET_GUESS)
+  const POCKET_CATS = [
+    { n: '식비', ic: 'bowl', v: 1, re: /식비|외식|밥|식당|점심|장\s*(봤|보기)|(?<!스)마트|반찬|배달|배민|쿠팡\s*이츠|요기요|김밥|치킨|피자|분식|떡볶이|노브랜드|코스트코/ },
+    { n: '카페·간식', ic: 'cup', v: 2, re: /카페|커피|간식|스타벅스|투썸|이디야|빵|베이커리|디저트|아이스크림|음료|편의점|GS25|세븐일레븐|과자/i },
+    { n: '생활·공과금', ic: 'bulb', v: 3, re: /생활|공과금|관리비|전기|가스비|수도|통신|휴대폰|인터넷|세제|휴지|생필품|다이소|세탁|월세|보험/ },
+    { n: '쇼핑·의류', ic: 'bag', v: 4, re: /쇼핑|의류|옷|신발|운동화|가방|화장품|쿠팡(?!\s*이츠)|네이버페이|무신사|문구|학용품/ },
+    { n: '여가·취미', ic: 'ticket', v: 5, re: /여가|취미|문화|영화|CGV|공연|여행|숙박|게임|노래방|운동(?!화)|헬스|구독|넷플릭스|유튜브|장난감/i },
+    { n: '교통·주유', ic: 'car', v: 6, re: /교통|주유|기름값|택시|버스|지하철|기차|KTX|주차|톨비|하이패스/i },
+    { n: '건강·병원', ic: 'cross', v: 7, re: /건강|병원|약국|약값|치과|한의원|의원|영양제/ },
+    { n: '경조사·기타', ic: 'gift', v: 8, re: /경조사|축의|부의|조의|결혼식|장례|선물|회비|기부/ }
+  ];
+  const POCKET_GUESS = [6, 5, 7, 1, 4, 2, 3, 0].map((i) => POCKET_CATS[i]);
+  const pocketGuess = (t) => POCKET_GUESS.find((x) => x.re.test(String(t || ''))) || null;
+  // 예전 기본 항목(이 앱 · 2d.html) → 새 항목
+  const POCKET_OLD = { 간식: '카페·간식', '학식·식비': '식비', 학용품: '쇼핑·의류', 교통: '교통·주유', 장난감: '여가·취미', 생활용품: '생활·공과금' };
+  // 옛 이름이면 새 이름으로. 그 이름을 직접 항목으로 더해 쓰고 있으면 그대로
+  const pocketCat = (n, c) => (c && c.industryKey === 'pocket' && Object.prototype.hasOwnProperty.call(POCKET_OLD, n) && !c.variable.includes(n) ? POCKET_OLD[n] : n);
+  // 예전 기본 항목 이름으로 적힌 줄을 새 항목으로 보여 줌(처음 이름은 was 에 남김). 계정의 줄은 고쳐 쓸 때만 바뀜
+  function pocketRow(e, c) {
+    if (e.type !== 'variable') return e;
+    const n = pocketCat(e.category, c); if (n !== e.category) { e.was = e.category; e.category = n; }
+    return e;
+  }
+  // 용돈기입장 설정을 새 8개로 한 번만 옮김(pocketCats 표시) — 직접 만든 항목은 뒤에 그대로
+  function pocketUp(s) {
+    const c = s && s.config; if (!c || c.industryKey !== 'pocket') return;
+    if (!c.pocketCats) {
+      const base = POCKET_CATS.map((x) => x.n);
+      c.variable = base.concat((c.variable || []).filter((x) => !POCKET_OLD[x] && !base.includes(x))); c.pocketCats = base.length;
+    }
+    (s.ledger || []).forEach((e) => pocketRow(e, c));
+  }
   const INDUSTRIES = [
     { k: 'western', n: '양식 · 버거', sub: '버거, 파스타, 브런치', v: ['식자재', '포장재', '소모품', '광고비', '배달앱 수수료'] },
     { k: 'korean', n: '한식', sub: '백반, 찌개, 국밥', v: ['식자재', '쌀 · 양곡', '포장재', '소모품', '배달앱 수수료'] },
@@ -24,7 +56,7 @@
     { k: 'home', n: '우리 집 가계부', sub: '가게 없이 집 살림만', pocketish: true,
       sales: ['월급', '부수입', '이자 수익'], f: ['아파트 관리비', '월세 · 대출이자', '통신비 · 인터넷', '보험료', '구독료'], v: ['장보기', '외식 · 배달', '교통 · 유류비', '생필품', '문화 · 여가'] },
     { k: 'pocket', n: '용돈기입장', sub: '아이 · 학생 용돈 관리', pocketish: true,
-      sales: ['용돈', '아르바이트', '기타 수입'], f: ['저축', '통신비', '구독료'], v: ['간식', '식비', '학용품', '교통', '생활용품'] }
+      sales: ['용돈', '아르바이트', '기타 수입'], f: ['저축', '통신비', '구독료'], v: POCKET_CATS.map((x) => x.n) }
   ];
   const PERSONAL = ['식비', '외식', '생활용품', '개인 쇼핑', '집 월세', '공과금', '여가비', '자동차 할부금', '전자기기', '병원 · 약'];
 
@@ -48,10 +80,11 @@
     let raw = null;
     try { raw = localStorage.getItem(KEY); } catch (e) { raw = mem; }
     try { S = raw ? JSON.parse(raw) : blank(); } catch (e) { S = blank(); }
-    S = Object.assign(blank(), S);
+    S = Object.assign(blank(), S); pocketUp(S);
     return S;
   }
   function save() {
+    pocketUp(S);
     if (GC.cloud && S && S.cloud) GC.cloud.schedule();
     const raw = JSON.stringify(S);
     try { localStorage.setItem(KEY, raw); GC.store.full = false; } catch (e) {
@@ -124,7 +157,7 @@
     });
     return out;
   }
-  // 용돈기입장 견본(?mode=pocket 으로 들어온 탭): 용돈 · 아르바이트 / 간식 · 식비 · 교통 · 학용품 / 저축 · 통신비 · 구독료
+  // 용돈기입장 견본(?mode=pocket 으로 들어온 탭): 용돈 · 아르바이트 / 기본 지출 항목 8개 / 저축 · 통신비 · 구독료
   function buildPocketDemo() {
     const out = []; const t = u.today(); const td = u.parse(t);
     let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -138,10 +171,12 @@
       for (let d = 1; d <= last; d++) {
         const wd = new Date(y, m - 1, d).getDay();
         if (wd === 6) add({ type: 'sales', date: D(d), category: '아르바이트', amount: 52000, memo: '편의점 주말 알바' });
-        if (wd >= 1 && wd <= 5) add({ type: 'variable', date: D(d), category: '교통', amount: 2800, memo: '버스 왕복' });
-        if (rnd() < 0.45) add({ type: 'variable', date: D(d), category: '간식', amount: r100(1500 + rnd() * 4500), memo: ['편의점', '떡볶이', '아이스크림', '버블티'][Math.floor(rnd() * 4)] });
+        if (wd >= 1 && wd <= 5) add({ type: 'variable', date: D(d), category: '교통·주유', amount: 2800, memo: '버스 왕복' });
+        if (rnd() < 0.45) add({ type: 'variable', date: D(d), category: '카페·간식', amount: r100(1500 + rnd() * 4500), memo: ['편의점', '동네 카페', '아이스크림', '빵집'][Math.floor(rnd() * 4)] });
         if (rnd() < 0.2) add({ type: 'variable', date: D(d), category: '식비', amount: r100(6000 + rnd() * 6000), memo: '친구랑 점심' });
-        if ([4, 18].includes(d)) add({ type: 'variable', date: D(d), category: '학용품', amount: r100(3000 + rnd() * 9000), memo: '노트 · 펜' });
+        if ([4, 18].includes(d)) add({ type: 'variable', date: D(d), category: '쇼핑·의류', amount: r100(3000 + rnd() * 9000), memo: d === 4 ? '양말' : '노트 · 펜' });
+        const P = { 3: ['생활·공과금', 6500, '다이소 세제 · 휴지'], 6: ['건강·병원', 4800, '약국'], 9: ['여가·취미', 14000, '영화'], 13: ['경조사·기타', 15000, '친구 생일 선물'] };
+        if (P[d]) add({ type: 'variable', date: D(d), category: P[d][0], amount: P[d][1], memo: P[d][2] });
       }
     }
     return out;
@@ -202,7 +237,10 @@
     s.net = s.sales - s.store; s.margin = u.pct(s.net, s.sales); s.left = s.net - s.personal;
     return s;
   }
-  function isFixedRow(e) { return e.type === 'fixed' || (S.config && S.config.fixed.includes(e.category)) || FIXED_RE.test(e.category); }
+  function isFixedRow(e) {
+    const c = S.config; if (c && c.industryKey === 'pocket' && e.type === 'variable' && c.variable.includes(e.category)) return false; // 「생활·공과금」이 이름 때문에 고정비로 세지 않게
+    return e.type === 'fixed' || (S.config && S.config.fixed.includes(e.category)) || FIXED_RE.test(e.category);
+  }
 
   function month(k) { const [a, b] = monthRange(k); return summarize(inRange(a, b)); }
   function year(y) { return summarize(inRange(y + '-01-01', y + '-12-31')); }
@@ -292,7 +330,7 @@
       if (f.scope && (e.type === 'sales' || (e.scope || 'store') !== f.scope)) return false;
       if (f.from && e.date < f.from) return false;
       if (f.to && e.date > f.to) return false;
-      const hay = (e.category + ' ' + (e.memo || '')).toLowerCase();
+      const hay = (e.category + ' ' + (e.was || '') + ' ' + (e.memo || '')).toLowerCase();
       return terms.every((t) => hay.includes(t));
     }).sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
   }
@@ -343,7 +381,7 @@
 
   GC.store = {
     load, save, reset, replace, startDemo, full: false, get S() { return S; },
-    INDUSTRIES, DELIVERY, POS, PERSONAL, BASE_FIXED, templateFor,
+    INDUSTRIES, POCKET_CATS, pocketGuess, pocketCat, pocketRow, DELIVERY, POS, PERSONAL, BASE_FIXED, templateFor,
     add, nextId, update, remove, restore, get, isExp, isPersonal, isFixedRow, actual, inRange, monthRange, summarize, month, year, compare, forecast,
     yesterday, fixedDue, recent, search, itemGroups, channelStatus, salesChannels
   };

@@ -340,7 +340,7 @@
   function itemRow(e) {
     const inc = e.type === 'sales';
     const fut = e.date > u.today();
-    return '<button class="item' + (fut ? ' fut' : '') + '" data-act="detail" data-id="' + esc(e.id) + '"><div class="it"><b>' + (e.sticker ? '<span class="it-stk">' + GC.bridge.stickerHtml(e.sticker, 20) + '</span>' : '') + esc(e.category) + (fut ? '<span class="tag">예정</span>' : '') + (e.est ? '<span class="tag">어림</span>' : '') + (e.copiedFromMonth ? '<span class="tag">지난달처럼</span>' : '') + (e.link ? '<span class="tag">링크</span>' : '') +
+    return '<button class="item' + (fut ? ' fut' : '') + '" data-act="detail" data-id="' + esc(e.id) + '">' + (pocket() && !inc ? GC.pocket.chip(e.category) : '') + '<div class="it"><b>' + (e.sticker ? '<span class="it-stk">' + GC.bridge.stickerHtml(e.sticker, 20) + '</span>' : '') + esc(e.category) + (fut ? '<span class="tag">예정</span>' : '') + (e.est ? '<span class="tag">어림</span>' : '') + (e.copiedFromMonth ? '<span class="tag">지난달처럼</span>' : '') + (e.link ? '<span class="tag">링크</span>' : '') +
       (e.scope === 'personal' ? '<span class="tag p">개인</span>' : '') + (e.type === 'fixed' ? '<span class="tag">고정</span>' : '') + (e.by === 'pickle' ? '<span class="tag ai">AI</span>' : '') + (e.by === 'auto' ? '<span class="tag au">자동</span>' : '') + (e.by === 'sms' ? '<span class="tag au">문자</span>' : '') + (e.receipts && e.receipts.length ? '<span class="tag">영수증</span>' : '') + (e.src && GC.backfill.TAG(e.src) ? '<span class="tag bf">' + esc(GC.backfill.TAG(e.src)) + '</span>' : '') +
       '</b><span>' + esc(e.memo || u.dateLabel(e.date)) + '</span></div><span class="ia' + (inc ? ' gain' : '') + '">' + (inc ? '+' : '') + u.won(e.amount) + '</span></button>';
   }
@@ -353,17 +353,18 @@
       return '<div class="search">' + ic('search') + '<input id="q" type="search" placeholder="항목이나 메모로 찾기 (예: 감자)" value="' + esc(p.q) + '" enterkeyhint="search"></div>' +
         '<div class="seg" role="group">' + [['all', '모두'], ['in', L().sales], ['out', pocket() ? L().out : '가게 지출'], ['personal', '개인']].filter((x) => !(pocket() && x[0] === 'personal')).map(([v, l]) => '<button data-act="list-kind" data-v="' + v + '" aria-pressed="' + (p.kind === v) + '">' + l + '</button>').join('') + '</div>' +
         '<div class="mnav" id="lm"><button data-act="list-m" data-d="-1" aria-label="이전">' + ic('back') + '</button><b data-act="mpick" data-y="1" role="button" tabindex="0">' + (p.q && p.all ? '모든 기간' : esc(u.monthLabel(p.k))) + '</b><button data-act="list-m" data-d="1" aria-label="다음 달">' + ic('back', 'flip') + '</button></div>' +
-        '<div id="lr"></div>';
+        (p.cat ? '<button class="lcat" data-act="list-cat-off">' + GC.pocket.chip(p.cat) + '<span><b>' + esc(p.cat) + '</b>만 보는 중</span><em>모두 보기</em></button>' : '') + '<div id="lr"></div>';
     },
     mount(el, p) {
       const draw = () => {
         const f = { kind: p.kind === 'personal' ? 'out' : p.kind === 'all' ? '' : p.kind, scope: p.kind === 'personal' ? 'personal' : p.kind === 'out' && !pocket() ? 'store' : '' };
         // v64.20 검색 중에도 기간 선택이 먹게: 「모든 기간」은 p.all 일 때만 (검색어를 처음 넣을 때 켜짐)
         if (!(p.q && p.all)) { const [a, b] = st.monthRange(p.k); f.from = a; f.to = b; }
-        const rows = st.search(p.q, f);
+        let rows = st.search(p.q, f);
+        if (p.cat) rows = st.actual(rows).filter((e) => e.type !== 'sales' && e.category === p.cat); // v64.27 홈 항목 막대에서 온 목록: 합계가 막대와 같게 예정 줄은 뺌
         el.querySelector('#lm b').textContent = p.q && p.all ? '모든 기간' : u.monthLabel(p.k);
         const tIn = rows.filter((e) => e.type === 'sales').reduce((a, e) => a + e.amount, 0); const tOut = rows.filter((e) => e.type !== 'sales').reduce((a, e) => a + e.amount, 0);
-        if (!rows.length) { el.querySelector('#lr').innerHTML = '<div class="empty">' + ic('search') + '<p>' + (p.q ? '"' + esc(p.q) + '" 글자가 들어간 내역이 ' + (p.all ? '' : '이 기간에는 ') + '없어요.' : '이 달에는 적은 것이 없어요.') + '</p></div>'; return; }
+        if (!rows.length) { el.querySelector('#lr').innerHTML = '<div class="empty">' + ic('search') + '<p>' + (p.q ? '"' + esc(p.q) + '" 글자가 들어간 내역이 ' + (p.all ? '' : '이 기간에는 ') + '없어요.' : p.cat ? '이 달에는 ' + esc(p.cat) + '에 쓴 돈이 없어요.' : '이 달에는 적은 것이 없어요.') + '</p></div>'; return; }
         let html = '<div class="sum3" style="grid-template-columns:1fr 1fr 1fr"><div><span>건수</span><b>' + rows.length + '건</b></div><div><span>' + L().sales + '</span><b>' + u.man(tIn) + '</b></div><div><span>' + L().out + '</span><b>' + u.man(tOut) + '</b></div></div>';
         let cur = ''; let buf = '';
         rows.slice(0, 400).forEach((e) => { if (e.date !== cur) { if (buf) html += '<div class="panel">' + buf + '</div>'; buf = ''; cur = e.date; html += '<div class="day-h"><span>' + esc(u.dateLabel(e.date)) + (u.dateLabel(e.date).includes('월') ? '' : ' · ' + (+e.date.slice(5, 7)) + '월 ' + (+e.date.slice(8)) + '일') + '</span></div>'; } buf += itemRow(e); });
@@ -413,8 +414,8 @@
       html += '<section class="card-s" style="min-height:0"><div class="eyebrow">모두 ' + u.won(total) + '</div><h2><b>' + esc(rows[0][0]) + '</b>에 가장 많이 쓰셨어요.</h2>' +
         '<div class="bars">' + rows.map(([n, v]) => { const pv = prevSrc[n] || 0; const dv = v - pv; const cnt = cntOf[n] || 0;
           const diff = pv && Math.abs(dv) >= 10000 ? ' <small class="' + (dv > 0 ? 'down' : 'up') + '">' + PL + '보다 ' + u.man(Math.abs(dv)) + ' ' + (dv > 0 ? '더 썼어요' : '덜 썼어요') + '</small>' : (!pv && cmp.prev.count ? ' <small class="muted">' + PL + '엔 없었어요</small>' : '');
-          return '<button class="bar-r tap" data-act="an-cat" data-c="' + esc(n) + '"><div class="bl"><span>' + esc(n) + ' <small class="muted">' + cnt + '건</small>' + diff + '</span><b>' + u.man(v) + ' · ' + u.pct(v, total) + '%</b></div><div class="bt"><i data-w="' + Math.max(2, v / rows[0][1] * 100) + '"></i></div></button>'; }).join('') + '</div><p class="muted small" style="margin:12px 0 0">항목을 누르시면 그 안에서 어디에 썼는지 보여 드려요.</p>' + (futN ? '<p class="muted small" style="margin:12px 0 0">앞으로 나갈 돈 ' + futN + '건은 빼고 셈했어요.</p>' : '') + '</section>';
-      if (rows.length > 3) {
+          return '<button class="bar-r tap" data-act="an-cat" data-c="' + esc(n) + '"><div class="bl"><span>' + (pocket() ? GC.pocket.chip(n) : '') + esc(n) + ' <small class="muted">' + cnt + '건</small>' + diff + '</span><b>' + u.man(v) + ' · ' + u.pct(v, total) + '%</b></div><div class="bt"><i data-w="' + Math.max(2, v / rows[0][1] * 100) + '"' + (pocket() ? ' style="background:' + GC.pocket.style(n).c + '"' : '') + '></i></div></button>'; }).join('') + '</div><p class="muted small" style="margin:12px 0 0">항목을 누르시면 그 안에서 어디에 썼는지 보여 드려요.</p>' + (futN ? '<p class="muted small" style="margin:12px 0 0">앞으로 나갈 돈 ' + futN + '건은 빼고 셈했어요.</p>' : '') + '</section>';
+      if (rows.length > 3 && !pocket()) { // 용돈기입장은 항목이 이미 큰 분류
         const gr = {}; rows.forEach(([n, v]) => { const g = groupOf(n); gr[g] = (gr[g] || 0) + v; });
         const gl = Object.entries(gr).sort((x, y) => y[1] - x[1]);
         if (gl.length > 1) html += '<section class="panel" style="margin-top:16px;padding-bottom:12px"><h3>크게 나눠 보면</h3><div class="bars" style="margin-top:12px">' + gl.map(([n, v]) => '<div class="bar-r alt"><div class="bl"><span>' + esc(n) + '</span><b>' + u.man(v) + ' · ' + u.pct(v, total) + '%</b></div><div class="bt"><i data-w="' + Math.max(2, v / gl[0][1] * 100) + '"></i></div></div>').join('') + '</div></section>';
@@ -481,7 +482,8 @@
       it('pk-nick', '호칭', P.nick(c) ? P.callName(c) : '아직 없어요 · 지금은 회원님') +
       it('pk-budget', '한 달 예산', c.budget ? u.man(c.budget) : '아직 정하지 않았어요') +
       it('pk-fixed', '매달 나가는 돈', fa ? Object.keys(c.fixedAmt).length + '가지 · ' + u.won(fa) : '금액 넣기') +
-      it('pk-redo', '용돈기입장 인터뷰 다시 하기', '호칭 · 예산 · 매달 나가는 돈을 한 번에');
+      it('pk-redo', '용돈기입장 인터뷰 다시 하기', '호칭 · 예산 · 매달 나가는 돈을 한 번에') +
+      (GC.bridge.pocketMode() ? it('pk-connect', '내 비서(피클)한테 연결하기', '피클에게 보낼 글 보기 · 다시 보내기') : '');
   }
 
   // ───────── 사용 설명서 ─────────
@@ -530,6 +532,10 @@
       case 'pk-setup': return GC.flows.pocketSetup();
       case 'pk-redo': return GC.flows.pocketSetup({ edit: true });
       case 'pk-nick': return GC.pocket.editNick();
+      case 'pk-connect': return GC.pocket.connect();
+      case 'pk-out': return GC.flows.write({ kind: 'out', scope: 'store' });
+      case 'pk-cat': return ui.go('list', { k: u.ym(u.today()), kind: 'out', cat: b.dataset.c });
+      case 'list-cat-off': delete p.cat; return ui.refresh();
       case 'pk-budget': return GC.pocket.editBudget();
       case 'pk-fixed': return GC.flows.fixedAmounts();
       case 'demo': st.startDemo(); GC.auto.primeDemo(); GC.app.applyPrefs(); ui.home(); setTimeout(() => ui.toast(pocket() ? '견본 용돈기입장이에요. 마음껏 눌러 보세요' : '견본 가게예요. 마음껏 눌러 보세요'), 600); return;
@@ -565,7 +571,7 @@
       case 'board': return GC.bridge.act('board');
       case 'cal-m': p.k = (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(p.k); return ui.refresh();
       case 'list-m': p.all = false; p.k = (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(p.k); return ui.refresh();
-      case 'list-kind': p.kind = b.dataset.v; return ui.refresh();
+      case 'list-kind': p.kind = b.dataset.v; delete p.cat; return ui.refresh();
       case 'an-m': p.k = (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(p.k); return ui.refresh();
       case 'an-sc': p.sc = b.dataset.v; return ui.refresh();
       case 'an-cat': return catSheet(p, b.dataset.c);

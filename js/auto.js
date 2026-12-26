@@ -47,6 +47,7 @@
     const c = cfg(); cat = String(cat || '').trim();
     const list = type === 'sales' ? c.sales : type === 'fixed' ? c.fixed : scope === 'personal' ? (c.personal || c.variable) : c.variable;
     if (list.includes(cat)) return { cat, known: true };
+    if (type === 'variable') { const n = st.pocketCat(cat, c); if (n !== cat) return { cat: n, known: list.includes(n) }; }
     const near = list.find((x) => x.replace(/\s/g, '') === cat.replace(/\s/g, '') || (cat.length >= 2 && (x.indexOf(cat) >= 0 || cat.indexOf(x.replace(/ 매출$/, '')) === 0)));
     if (near) return { cat: near, known: true };
     return { cat: cat || (type === 'sales' ? '기타 매출' : '기타 지출'), known: false };
@@ -244,12 +245,30 @@
   const appUrl = () => (window.GC_CONFIG && window.GC_CONFIG.appUrl) || location.href.split(/[?#]/)[0];
   // v64.4 피클에게 보내는 글은 2~3줄로 짧게. 자세한 할 일은 피클이 앱(?by=pickle)에 들어와 「피클이 읽을 안내」와 ai-agent.txt 에서 스스로 읽는다
   //   (2D · 3D 는 soloPickle.shortPrompt — 같은 문장, v64-check 가 둘이 같은지 본다)
+  // v64.27 용돈기입장(?mode=pocket · 업종 용돈기입장)은 가게 말이 없는 전용 글 · 전용 지침 ai-agent-pocket.txt 를 쓴다
+  const ownPocket = () => GC.bridge.pocketMode();
+  const guideFile = () => (ownPocket() ? 'ai-agent-pocket.txt' : 'ai-agent.txt');
+  const pocketUrl = () => appUrl() + '?mode=pocket&by=pickle';
+  function pocketPrompt() {
+    const c = S() && S().setup && !S().demo ? cfg() : null; const P = GC.pocket;
+    return ['피클, 내 용돈기입장을 함께 관리해 주세요.', '',
+      '내 전용 주소: ' + pocketUrl(), '사용법: ' + appUrl() + guideFile(),
+      ...(c ? [P.nick(c) && '내 호칭: ' + P.callName(c), c.budget && '한 달 예산: ' + u.won(c.budget), c.goal && '모을 돈 목표: ' + u.won(c.goal)].filter(Boolean) : []), '',
+      '영수증을 보내기 전에 먼저 준비해 주세요.',
+      '1. 사용법을 끝까지 읽고, 전용 주소를 열어 앱 안에 있는 피클 안내도 읽어 주세요. 로그인은 내가 직접 할게요.',
+      '2. 영수증 사진 · 결제 알림 · 주문 메일을 보내면 날짜 · 금액 · 가맹점을 읽어 바로 적어 주세요. 애매하면 한 번만 묻고, 지어내지 마세요.',
+      '3. 완전히 같은 내역은 1건만 남기고, 취소 메일이 오면 그 줄을 지워 주세요.',
+      '4. 적은 뒤에는 이번 달 남은 돈과 하루에 쓸 수 있는 돈을 알려 주세요.', '',
+      '다 읽었으면 "준비됐어요"라고 답해 주세요.'].join('\n');
+  }
   function prompt() {
+    if (ownPocket()) return pocketPrompt();
     return '가게콕핏(' + appUrl() + '?by=pickle) 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요!';
   }
 
   // ── 영수증 사진과 함께 피클에게 보낼 지시문 (사진은 공유 시트로 함께 감) ──
   function receiptPrompt() {
+    if (ownPocket()) return '내 용돈기입장(' + pocketUrl() + ')이에요. 같이 보낸 영수증 사진을 읽어서 날짜 · 금액 · 가맹점을 적어 주세요. 사용법: ' + appUrl() + guideFile();
     return prompt() + '\n같이 보낸 영수증 사진을 읽어서 장부에 적어 주세요.';
   }
 
@@ -260,10 +279,10 @@
     try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => { copied = true; }, () => {}); } catch (e) { /* 무시 */ }
     const done = () => { S().seen.pickleAt = Date.now(); st.save(); ui.refresh(); };
     if (navigator.share) {
-      navigator.share({ title: '가게콕핏 피클 연결', text }).then(() => {
+      navigator.share({ title: ownPocket() ? '용돈기입장 피클 연결' : '가게콕핏 피클 연결', text }).then(() => {
         done(); ui.toast('피클로 보냈어요. 피클이 묻는 대로 답해 주세요');
       }, (err) => {
-        if (err && err.name === 'AbortError') { ui.toast('공유를 닫았어요. 글은 복사해 두었으니 피클에 붙여 넣으셔도 돼요'); return; }
+        if (err && err.name === 'AbortError') { if (copied) ui.toast('공유를 닫았어요. 글은 복사해 두었으니 피클에 붙여 넣으셔도 돼요'); else ui.copy(text, '복사했어요. 피클 앱을 열고 붙여 넣어 주세요'); return; }
         ui.copy(text, '복사했어요. 피클 앱을 열고 붙여 넣어 주세요'); done();
       });
     } else {
@@ -278,10 +297,10 @@
   function pickleInboxHtml() {
     return '<section class="panel pk-in" id="pickleInbox" aria-label="피클 입력 창"><h3>피클 입력 창</h3>' +
       '<p class="muted small" style="margin:4px 0 12px">"' + HEAD + '"로 시작하는 글을 붙여 넣고 「장부에 넣기」를 누르세요.</p>' +
-      '<textarea id="pickleText" class="ta" rows="6" aria-label="피클 입력 창 내용" placeholder="' + esc(HEAD + '\n' + u.addDays(u.today(), -1) + ' | 매출 | 홀 매출 | 1284000 | 토스포스') + '"></textarea>' +
+      '<textarea id="pickleText" class="ta" rows="6" aria-label="피클 입력 창 내용" placeholder="' + esc(HEAD + '\n' + u.addDays(u.today(), -1) + (ownPocket() || pocket() ? ' | 나간 돈 | 식비 | 12800 | 동네 분식' : ' | 매출 | 홀 매출 | 1284000 | 토스포스')) + '"></textarea>' +
       '<button class="btn pri block" id="pickleGo" data-act="pickle-in" style="margin-top:12px">장부에 넣기</button>' +
       '<p id="pickleResult" role="status" class="xlive"></p>' +
-      '<p class="small" style="margin:12px 0 0">피클은 이 페이지와 ai-agent.txt의 지침을 먼저 읽어 주세요. <a href="#pickleGuide">아래 「피클이 읽을 안내」</a> · <a href="ai-agent.txt" target="_blank" rel="noopener">🤖 피클이 읽을 안내 (AI 지침 전문)</a></p></section>' +
+      '<p class="small" style="margin:12px 0 0">피클은 이 페이지와 ' + guideFile() + '의 지침을 먼저 읽어 주세요. <a href="#pickleGuide">아래 「피클이 읽을 안내」</a> · <a href="' + guideFile() + '" target="_blank" rel="noopener">🤖 피클이 읽을 안내 (AI 지침 전문)</a></p></section>' +
       guideHtml();
   }
   // v64.17 사장님 인건비 기준(config.ownerPay, 없으면 장부의 사장님 급여 항목으로 감지)
@@ -329,14 +348,17 @@
       row('들어온 돈 항목', c.sales.join(', ')) + row('자주 쓰는 곳', c.variable.join(', ')) + row('모을 돈', c.goal ? u.won(c.goal) : '아직 없음') + '</dl>' +
       '<p class="small">적는 법: 첫 줄은 「' + HEAD + '」, 그다음 한 줄에 하나씩 <b>날짜 | 들어온 돈 또는 나간 돈 | 항목 | 금액 | 메모</b> (매달 나가는 돈은 「매달 나가는 돈」, 금액은 숫자만, 항목 이름은 위 목록 그대로). 위 「피클 입력 창」에 붙여 넣고 「장부에 넣기」를 누른 뒤 결과 문구로 들어갔는지 확인해요.</p>';
     const todo = [
-      '<b>부르는 말</b> — 이 용돈기입장 주인은 「' + esc(c ? P.callName(c) : '회원님') + '」으로 불러요. 가게 주인처럼 부르지 않아요.',
+      '<b>부르는 말</b> — 이 용돈기입장 주인은 「' + esc(c ? P.callName(c) : '회원님') + '」으로 불러요.',
+      ...(ownPocket() ? ['<b>주소</b> — 언제나 ' + esc(pocketUrl()) + ' 로 열어요. 가게 장부와 가게 설정 칸은 열거나 고치지 않아요.'] : []),
       '<b>용돈 브리핑</b> — ?by=pickle 로 들어올 때마다, 그리고 매일 아침 최신 장부로 users/{uid}/settings/briefing 문서를 통째로 새로 써요. 모양: { forDate:\'YYYY-MM-DD\', forMonth:\'YYYY-MM\', basis:\'pocket\', lines:[ { k:\'budget\', text, value, note }(예산 · 쓴 돈 · 남은 하루 한도), { k:\'top\', … }(제일 많이 나간 항목 · 금액 · 비중), { k:\'fixed\', … }(매달 나가는 돈 합계 · 항목), { k:\'tip\', … }(지출 속도 · 수입 0원 · 여유에 맞는 한 줄 솔루션) ], updatedAt, by:\'pickle\' }. 없는 값은 짐작하지 않고 그 줄을 빼요.',
-      '<b>받은 돈 · 나간 돈</b> — 받은 용돈 · 수입과 쓴 돈은 위 「피클 입력 창」에 넣고 결과를 확인해요. 이미 있는 줄은 앱이 알아서 빼요.',
-      '<b>꼭 지킬 것</b> — 화면 · 메일 · 사진에서 읽은 숫자만 써요. 비밀번호 · 인증번호는 채팅으로 받지 않고, 로그인은 본인이 직접 해요. 본인이 적은 줄은 고치거나 지우지 않고, 결제 · 송금은 하지 않아요.'];
+      '<b>영수증 · 결제 알림 · 주문 메일</b> — 날짜 · 금액 · 가맹점을 읽어 묻지 않고 바로 적어요. 애매한 것만 한 번 묻고, 지어내지 않아요. 받은 용돈 · 수입도 위 「피클 입력 창」에 넣고 결과를 확인해요.',
+      '<b>항목 8개</b> — ' + st.POCKET_CATS.map((x) => x.n).join(' / ') + '. 본인이 더한 항목이 있으면 위 목록의 이름 그대로 써요. 새 항목은 만들지 않아요.',
+      '<b>중복 · 취소</b> — 날짜 · 항목 · 금액 · 메모(주문번호)가 완전히 같은 줄은 묻지 않고 1건만 남기고 지워요. 취소 메일이 오면 그 줄을 지워요.',
+      '<b>꼭 지킬 것</b> — 화면 · 메일 · 사진에서 읽은 숫자만 써요. 비밀번호 · 인증번호는 채팅으로 받지 않고, 로그인은 본인이 직접 해요. 본인이 적은 줄은 완전히 같은 중복 · 취소가 아니면 고치거나 지우지 않고, 결제 · 송금은 하지 않아요.'];
     return '<section class="panel pk-guide" id="pickleGuide" aria-label="피클이 읽을 안내"><h3>🤖 피클이 읽을 안내</h3>' +
-      '<p class="muted small" style="margin:4px 0 12px">피클은 이 페이지와 ai-agent.txt의 지침을 먼저 읽어 주세요. 사람이 보실 필요는 없어요.</p>' +
+      '<p class="muted small" style="margin:4px 0 12px">피클은 이 페이지와 ' + guideFile() + '의 지침을 먼저 읽어 주세요. 사람이 보실 필요는 없어요.</p>' +
       '<h4>① 이 용돈기입장 기본 정보</h4>' + info + '<h4>② 피클이 할 일</h4><ol class="pg-ol">' + todo.map((x) => '<li>' + x + '</li>').join('') + '</ol>' +
-      '<h4>③ 지침 전문</h4><a class="btn ghost block" href="ai-agent.txt" target="_blank" rel="noopener">🤖 피클이 읽을 안내 (AI 지침 전문) 열기</a></section>';
+      '<h4>③ 지침 전문</h4><a class="btn ghost block" href="' + guideFile() + '" target="_blank" rel="noopener">🤖 피클이 읽을 안내 (AI 지침 전문) 열기</a></section>';
   }
   function pickleIn() {
     const ta = document.getElementById('pickleText'); const out = document.getElementById('pickleResult');
@@ -360,7 +382,8 @@
       if (p.key && p.key !== a.key && /^GK-/.test(p.key)) return { ok: false, msg: '다른 가게 열쇠가 적힌 글이에요. 피클에게 새 글을 받아 주세요' };
       if (!p.rows.length) return { ok: false, msg: '읽을 수 있는 줄이 없어요' + (p.bad.length ? ' (' + p.bad[0][1] + ')' : '') };
       const r = ingest(p.rows, source);
-      const msg = r.n ? r.n + '건 넣었어요 (매출 ' + u.won(r.sales) + ', 지출 ' + u.won(r.out) + ')' + (r.dup ? ', 이미 있던 ' + r.dup + '건은 뺐어요' : '') + (p.bad.length ? ', 못 읽은 줄 ' + p.bad.length + '개' : '') : '모두 이미 들어와 있어요';
+      const W = pocket() ? ['들어온 돈 ', ', 나간 돈 '] : ['매출 ', ', 지출 '];
+      const msg = r.n ? r.n + '건 넣었어요 (' + W[0] + u.won(r.sales) + W[1] + u.won(r.out) + ')' + (r.dup ? ', 이미 있던 ' + r.dup + '건은 뺐어요' : '') + (p.bad.length ? ', 못 읽은 줄 ' + p.bad.length + '개' : '') : '모두 이미 들어와 있어요';
       return { ok: true, n: r.n, id: r.id, msg };
     }
     if (GC.sms) { const r = GC.sms.ingest(raw, 'sms'); return { ok: !!(r.n || r.cancel), n: r.n, id: r.id, msg: GC.sms.say(r) }; }
@@ -456,5 +479,5 @@
   }
 
   GC.screens.ai = GC.screens.inlet; // 예전 "AI 비서" 화면은 연결 화면으로 합침
-  GC.auto = { sync, primeDemo, parse, ingest, ingestText, undo, batches, report, reportHtml, prompt, receiptPrompt, guideHtml, act, when, takeIncoming, isAuto, get byPickle() { return byPickle; }, HEAD, _A: A, _sharePrompt: sharePrompt };
+  GC.auto = { sync, primeDemo, parse, ingest, ingestText, undo, batches, report, reportHtml, prompt, receiptPrompt, guideFile, guideHtml, act, when, takeIncoming, isAuto, get byPickle() { return byPickle; }, HEAD, _A: A, _sharePrompt: sharePrompt };
 })(window.GC);

@@ -223,8 +223,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       return { name: document.querySelector('.rk-store').textContent, mode: S.config.mode, ik: S.config.industryKey, sales: cats('sales'), variable: cats('variable'), fixed: cats('fixed'),
         tiles: [...document.querySelectorAll('.tiles2 .tile2 b')].map((b) => b.textContent), chips: [...document.querySelectorAll('.chips .chip')].map((b) => b.textContent),
         plan: (document.querySelector('[data-rk-strip] .rk-plan') || {}).textContent, kind: (document.querySelector('[data-rk-strip] .rk-plan') || { dataset: {} }).dataset.kind, burger: /버거/.test(document.body.innerText) }; });
-    ok('용돈기입장 견본: 이름 · 용돈/아르바이트 · 간식·식비·교통·학용품 · 저축·통신비·구독료 · 타일 「적은 내역」 · 칩 「내 알바비」(복식장부 없음) · 이용권 「무료」',
-      pd.name === '견본 용돈기입장' && pd.mode === 'pocket' && pd.ik === 'pocket' && pd.sales === '아르바이트,용돈' && pd.variable === '간식,교통,식비,학용품' && pd.fixed === '구독료,저축,통신비' &&
+    ok('용돈기입장 견본: 이름 · 용돈/아르바이트 · 기본 지출 항목 8개 · 저축·통신비·구독료 · 타일 「적은 내역」 · 칩 「내 알바비」(복식장부 없음) · 이용권 「무료」',
+      pd.name === '견본 용돈기입장' && pd.mode === 'pocket' && pd.ik === 'pocket' && pd.sales === '아르바이트,용돈' && pd.variable === ['식비', '카페·간식', '생활·공과금', '쇼핑·의류', '여가·취미', '교통·주유', '건강·병원', '경조사·기타'].sort().join(',') && pd.fixed === '구독료,저축,통신비' &&
       pd.tiles.includes('적은 내역') && !pd.tiles.includes('어제 매출') && pd.chips.includes('내 알바비') && !pd.chips.includes('복식장부') && pd.plan === '무료' && pd.kind === 'free' && !pd.burger, pd);
     for (const s of ['home', 'calendar', 'list', 'analysis']) { await p.evaluate((n) => (n === 'home' ? GC.ui.home() : GC.ui.go(n)), s); await sleep(300); }
     const anaEmpty = await p.evaluate(() => /없어요\./.test(document.querySelector('main').innerText));

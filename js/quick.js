@@ -125,6 +125,10 @@
         if (hit) return { ...hit, word: m[0] };
       }
     }
+    if (c.industryKey === 'pocket') { // v64.27 용돈기입장 기본 항목 8개
+      const g = GC.store.pocketGuess(s); const hit = g && cats.filter(fits).find((x) => x.category === g.n);
+      if (hit) return { ...hit, word: s.match(g.re)[0] };
+    }
     return null;
   }
 

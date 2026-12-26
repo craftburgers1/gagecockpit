@@ -164,7 +164,7 @@
       case 'install': install(); return true;
       case 'conncheck': connCheck(); return true;
       case 'stk-shop': shop(document.activeElement); return true;
-      case 'aiguide': window.open('ai-agent.txt', '_blank', 'noopener'); return true;
+      case 'aiguide': window.open(GC.auto.guideFile(), '_blank', 'noopener'); return true;
     }
     return false;
   }

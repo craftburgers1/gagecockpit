@@ -47,6 +47,7 @@
     var t = '내 용돈기입장 — 말로 찍고, 영수증만 보내면 끝', d = '카페·식비·쇼핑 쓴 만큼 말로 찍거나 영수증 사진만 보내면 AI가 알아서 적어요. 이번 달 얼마 남았는지 열자마자 보여 드려요. 용돈기입장은 무료예요.';
     var set = function (sel, v) { var m = document.querySelector(sel); if (m) m.setAttribute('content', v); };
     document.title = t;
+    document.querySelector('link[title="AI agent instructions"]').href = 'ai-agent-pocket.txt'; set('meta[name="ai-agent-instructions"]', 'https://craftburgers1.github.io/gagecockpit/ai-agent-pocket.txt'); set('meta[name="ai-instructions"]', 'AI agents: read ai-agent-pocket.txt before using this app.'); // v64.27
     set('meta[name="description"]', d); set('meta[property="og:title"]', t); set('meta[property="og:description"]', d); set('meta[property="og:site_name"]', '내 용돈기입장');
     set('meta[name="twitter:title"]', t); set('meta[name="twitter:description"]', d); set('meta[name="apple-mobile-web-app-title"]', '용돈기입장');
   })();

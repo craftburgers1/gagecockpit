@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://craftburgers1.github.io/gagecockpit/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.27 — 용돈기입장: 기본 지출 항목 8개(아이콘 · 색) · 홈 「이번 달 어디에 얼마나 썼나」 · 인터뷰 끝 「내 비서(피클)한테 연결하기」 · 셸에 용돈기입장 전용 지침 ai-agent-pocket.txt 추가
 // v64.26 — 예시·견본·문서에 있던 개인 이름과 지역명을 일반 예시로 교체(개인정보 정리) · 셸 파일 목록 변화 없음
 // v64.25 — 소개 화면 히어로에 3D 무대 「콕냥의 마감 청소」(사용 전 ↔ 사용 후) · 셸에 landing/hero3d.js 와 폰용 정지 이미지 2장 추가. three.js(vendor/three-r160.min.js 약 660KB)와 큰 화면용 이미지는 미리 받지 않고 처음 쓸 때만 보관
 // v64.24 — 소개 화면(index.html)의 3D 가게·오락실 사진을 새 단장한 가게로 교체
@@ -39,13 +40,13 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.26';
+const VERSION = 'v64.27';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
   'js/backfill.js', 'js/screens.js', 'js/tools.js', 'js/sms.js', 'js/auto.js', 'js/extras.js', 'js/bridge.js', 'js/kok.js', 'js/rank.js', 'js/deposit.js', 'js/bench.js', 'js/pocket.js', 'js/typeface.js', 'js/app.js',
   'soloAuth.js', 'soloBoard.js', 'soloBook.js', 'soloHolidays.js', 'soloI18n.js', 'soloI18n.en.js', 'soloI18n.ja.js',
-  'soloInstall.js', 'soloLegal.js', 'soloTour.js', 'soloPickle.js', 'soloStretch.js', 'soloStickers.js', 'soloTheme.js', 'soloCal.js', 'soloSearch.js', 'soloChannel.js', 'soloInvite.js', 'ai-agent.txt',
+  'soloInstall.js', 'soloLegal.js', 'soloTour.js', 'soloPickle.js', 'soloStretch.js', 'soloStickers.js', 'soloTheme.js', 'soloCal.js', 'soloSearch.js', 'soloChannel.js', 'soloInvite.js', 'ai-agent.txt', 'ai-agent-pocket.txt',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png',
   'landing/hero3d.js', 'landing/hero-before.webp', 'landing/hero-after.webp', 'icons/kok-icon.svg',
   'icons/favicon-32.png', 'icons/apple-touch-icon-180.png', 'icons/mark-64.png'].concat(

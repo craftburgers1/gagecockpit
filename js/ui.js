@@ -37,6 +37,13 @@
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
     grid: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    bowl: '<path d="M3 11h18a9 9 0 0 1-5.5 8.3V21h-7v-1.7A9 9 0 0 1 3 11zM9 3v4M13 3v4"/>',
+    cup: '<path d="M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10.5h1.5a2.5 2.5 0 0 1 0 5H17M8.5 3v3M12.5 3v3"/>',
+    bulb: '<path d="M9 18h6M10 21h4M8.5 15a6.5 6.5 0 1 1 7 0c-.6.5-.5 1-.5 3H9c0-2 .1-2.5-.5-3z"/>',
+    bag: '<path d="M5 8h14l1 13H4zM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/>',
+    ticket: '<path d="M3 7h18v3.5a1.8 1.8 0 0 0 0 3.5V17H3v-3a1.8 1.8 0 0 0 0-3.5zM14.5 7v10"/>',
+    car: '<path d="M3 17v-4l2-1 2-5h10l2 5 2 1v4zM5 12h14"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/>',
+    cross: '<path d="M9 3.5h6V9h5.5v6H15v5.5H9V15H3.5V9H9z"/>',
     phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'
   };
   const ic = (n, cls) => '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[n] || '') + '</svg>';
@@ -214,7 +221,7 @@
   function ivClose() {
     if (!F) return;
     const dirty = Object.keys(F.form).some((k) => !(F.keep || []).includes(k) && F.form[k] !== '' && F.form[k] != null);
-    if (dirty && !F.noAsk) confirmBox('적던 내용은 사라져요. 그만 적을까요?', '그만 적기', '계속 적기', ivHide);
+    if (dirty && !F.noAsk && !(steps()[F.i] || {}).noAsk) confirmBox('적던 내용은 사라져요. 그만 적을까요?', '그만 적기', '계속 적기', ivHide);
     else ivHide();
   }
   function ivSet(k, v) { if (F) F.form[k] = v; }

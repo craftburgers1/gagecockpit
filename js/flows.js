@@ -157,7 +157,7 @@
   function catBody(f) {
     const c = st.S.config; const pocket = c.mode === 'pocket';
     const cur = f.category ? f.type + '|' + (f.type === 'sales' ? 'store' : f.scope) + '|' + f.category : '';
-    const p = (t, sc, cat, sub) => ui.pill('pickcat', t + '|' + sc + '|' + cat, cat, cur, sub);
+    const p = (t, sc, cat, sub) => { const h = ui.pill('pickcat', t + '|' + sc + '|' + cat, cat, cur, sub); return pocket && t !== 'sales' ? h.replace('<span>', '<span class="pc-p">' + GC.pocket.chip(cat)) : h; };
     const nw = (t, sc) => ui.pill('pickcat', 'new|' + t + '|' + sc, '＋ 직접 적기', '');
     const box = '<div id="newCatBox" hidden style="margin-top:16px"><input class="iv-in" data-k="newcat" maxlength="20" placeholder="새 항목 이름, ' + (f.kind === 'in' ? (pocket ? '예) 세뱃돈' : '예) 단체 도시락') : '예) 꽃값') + '"></div>';
     if (f.kind === 'in') return '<div class="pills grid2">' + c.sales.map((x) => p('sales', 'store', x)).join('') + nw('sales', 'store') + '</div>' + box;

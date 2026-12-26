@@ -239,7 +239,7 @@
 </head>
 <body>
 <!-- v57: 콕냥(고글 쓴 고양이 파일럿) — index.html 의 콕냥을 그대로 복사. <svg class="v57kok"><use href="#kok"/></svg> 로 재사용 -->
-<script>window.APP_VERSION = 'v64.26'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
+<script>window.APP_VERSION = 'v64.27'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
 <div id="v48Splash" aria-hidden="true"><img src="icons/icon-192.png" alt="" width="104" height="104"><svg class="v57kok" viewBox="0 0 120 112"><use href="#kok"/></svg><b>가게콕핏</b><p class="v59sub solo-sub" data-i18n-skip>스마트 가계부</p><span>오늘의 돈, 한눈에</span><small data-i18n-skip></small></div><script>document.querySelector('#v48Splash small').textContent = window.APP_VERSION;</script>
 <!-- v62.14: 소개의 「무료로 가게콕핏 시작하기」(?intro=1)로 들어오면 여는 화면 다음에 「피클 AI 설치하셨나요?」를 띄운다. 고를 때까지 안 사라짐 -->
 <style>
@@ -2173,7 +2173,7 @@
                     icon: '📒', name: '용돈기입장',
                     sales: ['용돈', '아르바이트', '기타 수입'],
                     fixed: ['저축', '통신비', '구독료'],
-                    variable: ['간식', '학식·식비', '학용품', '교통', '장난감', '생활용품']
+                    variable: ['식비', '카페·간식', '생활·공과금', '쇼핑·의류', '여가·취미', '교통·주유', '건강·병원', '경조사·기타']
                 },
                 home: { 
                     icon: '🏠', name: '일반가정 / 개인 가계부', 
@@ -4863,8 +4863,8 @@
             const r = v24Orig.startDemoMode.apply(this, arguments);
             if (V24_URL_POCKET || v25DemoPocket) {
                 const k = getKstParts(), day = n => k.year + '-' + String(k.month).padStart(2, '0') + '-' + String(Math.max(1, k.day - n)).padStart(2, '0');
-                storeConfig = { name: '가게콕핏', industryKey: 'pocket', icon: '📒', industryName: '용돈기입장', sales: ['용돈', '아르바이트', '기타 수입'], fixed: ['저축', '통신비', '구독료'], variable: ['간식', '학식·식비', '학용품', '교통', '장난감', '생활용품'] };
-                dbData = [['sales', 6, '용돈', 30000, '이번 달 용돈'], ['sales', 2, '아르바이트', 12000, '심부름'], ['variable', 4, '간식', 2500, '떡볶이'], ['variable', 3, '학용품', 4800, '공책·펜'], ['variable', 1, '교통', 3000, '버스']]
+                storeConfig = { name: '가게콕핏', industryKey: 'pocket', icon: '📒', industryName: '용돈기입장', sales: ['용돈', '아르바이트', '기타 수입'], fixed: ['저축', '통신비', '구독료'], variable: ['식비', '카페·간식', '생활·공과금', '쇼핑·의류', '여가·취미', '교통·주유', '건강·병원', '경조사·기타'] };
+                dbData = [['sales', 6, '용돈', 30000, '이번 달 용돈'], ['sales', 2, '아르바이트', 12000, '심부름'], ['variable', 4, '카페·간식', 2500, '아이스크림'], ['variable', 3, '쇼핑·의류', 4800, '공책·펜'], ['variable', 1, '교통·주유', 3000, '버스']]
                     .map(([type, n, category, amount, memo], i) => ({ id: 'demo-pk' + i, type, date: day(n), category, amount, memo }));
                 applyStoreConfigUI(); switchTab('sales'); renderDashboard();
             }
@@ -4926,7 +4926,7 @@
         /* ===================== v26: 📒 가게콕핏 화면에서 남은 사업자용 UI 숨김 =====================
            가게콕핏(업종 = 용돈기입장 또는 ?mode=pocket)에서는 '들어온 돈'과 '나간 돈' 두 가지만 남긴다.
            숨김: 항목 관리 버튼, 최근 입력 칩, 입력한 사람, 고정 지출 탭, 지출 분석 그래프, 쿠팡 검색·배너와 그 고지 문구, AI 자동 입력 버튼, 영수증 첨부. 다른 업종 화면은 그대로. */
-        const V26_CATS = { sales: ['용돈', '아르바이트', '기타 수입'], variable: ['간식', '학식·식비', '학용품', '교통', '장난감', '생활용품'] };
+        const V26_CATS = { sales: ['용돈', '아르바이트', '기타 수입'], variable: ['식비', '카페·간식', '생활·공과금', '쇼핑·의류', '여가·취미', '교통·주유', '건강·병원', '경조사·기타'] };
         function v26EnsureDom() {
             if (!document.getElementById('v26Style')) {
                 const st = document.createElement('style'); st.id = 'v26Style';
@@ -4996,7 +4996,7 @@
         async function v27SetSave(o) { try { await v27Raw.setDoc(v27UserDoc('settings', 'pocket'), Object.assign({ updatedAt: Date.now() }, o), { merge: true }); return true; } catch (e) { alert('내 계정에 저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.'); return false; } }
         // 한 번만: 업종이 용돈기입장인 계정의 예전 기록(ledger)을 pocket_ledger 로 복사한다. 원본 ledger 는 그대로 둔다.
         async function v27Migrate() {
-            const cats = new Set([].concat(['용돈', '아르바이트', '기타 수입', '저축', '통신비', '구독료', '간식', '학식·식비', '학용품', '교통', '장난감', '생활용품'], storeConfig.sales || [], storeConfig.fixed || [], storeConfig.variable || []));
+            const cats = new Set([].concat(['용돈', '아르바이트', '기타 수입', '저축', '통신비', '구독료', '간식', '학식·식비', '학용품', '교통', '장난감', '생활용품', '식비', '카페·간식', '생활·공과금', '쇼핑·의류', '여가·취미', '교통·주유', '건강·병원', '경조사·기타'], storeConfig.sales || [], storeConfig.fixed || [], storeConfig.variable || []));
             if (!(await v27SetSave({ migrating: true }))) return;
             const snap = await window.getDocs(v27UserCol('ledger')); let rows = [], other = 0;
             snap.forEach(d => { const x = d.data(); if (!x) return; if (cats.has(x.category)) rows.push(Object.assign({}, x, { id: String(x.id || d.id), createdAt: x.createdAt || Number(x.id) || Date.now(), copiedFrom: 'ledger' })); else other++; });
