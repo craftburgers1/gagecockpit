@@ -161,7 +161,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.evaluate((id) => GC.tools.attachPhoto(id), rid); const a2 = await viaSource('album', 2); const h2 = await have();
     ok('영수증 붙이기 → 두 갈래 · 찍기(capture · 한 장) 1장 붙음 · 앨범(여러 장) 2장 더 붙음 · 장부 줄 수 그대로', !!rid && a1.btns.length === 2 && a1.capture === 'environment' && !a1.multi && h1 === 1 && a2.capture === null && a2.multi && h2 === 3 && (await p.evaluate(() => GC.store.S.ledger.length)) === n0, { a1, a2, h1, h2 });
     // v64.18 「한 건 보기」 최저가 3갈래(피클 추천 / 쿠팡 / 네이버) · 「메모」 라벨 한 줄
-    const Q = '해쉬브라운감자 640g', MEMO = '해쉬브라운감자 640g 3개 (3,580원×3, 노브랜드, 신한카드 일시불)';
+    const Q = '해쉬브라운감자 640g', MEMO = '해쉬브라운감자 640g 3개 (3,580원×3, 노브랜드 중앙점, 신한카드 일시불)';
     const hid = await p.evaluate((m) => { GC.ui.closeSheet(); return GC.store.add({ type: 'variable', scope: 'store', category: '식자재', amount: 10740, date: '2026-12-18', memo: m, by: 'pickle' }).id; }, MEMO);
     const n18 = await p.evaluate(() => GC.store.S.ledger.length);
     const openDetail = async () => { await p.evaluate((id) => { GC.ui.closeSheet(); GC.tools.detail(id); }, hid); await sleep(500); };
