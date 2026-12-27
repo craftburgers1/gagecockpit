@@ -203,6 +203,24 @@
   function remove(id) { const i = S.ledger.findIndex((x) => x.id === id); if (i >= 0) { const [r] = S.ledger.splice(i, 1); save(); return r; } }
   function restore(r) { S.ledger.push(r); save(); }
   function get(id) { return S.ledger.find((x) => x.id === id); }
+  // v64.28 되돌리기: fn 이 더하고 · 고치고 · 지운 줄만 기억했다가 그 줄만 되돌린다.
+  //   (장부를 통째로 되감으면 그 사이 다른 기기 · 피클이 넣은 줄까지 사라진다. 줄 단위라 js/cloud.js 도 바뀐 줄만 올린다)
+  function track(fn) {
+    const old = new Map(S.ledger.map((e) => [e.id, Object.assign({}, e)]));
+    const cats = {}; ['sales', 'fixed', 'variable', 'personal'].forEach((g) => { cats[g] = ((S.config || {})[g] || []).slice(); });
+    const gone = Object.assign({}, S.auto && S.auto.gone);
+    const out = fn();
+    const now = new Map(S.ledger.map((e) => [e.id, e])); const added = [], back = [];
+    now.forEach((e, id) => { const o = old.get(id); if (!o) added.push(id); else if (Object.keys(Object.assign({}, o, e)).some((k) => o[k] !== e[k])) back.push(o); });
+    old.forEach((o, id) => { if (!now.has(id)) back.push(o); });
+    return { out, n: added.length + back.length, undo() {
+      const ids = new Set(added.concat(back.map((o) => o.id)));
+      S.ledger = S.ledger.filter((e) => !ids.has(e.id)).concat(back);
+      Object.keys(cats).forEach((g) => { if (S.config && S.config[g]) S.config[g] = S.config[g].filter((c) => cats[g].includes(c) || S.ledger.some((e) => e.category === c)); });
+      if (S.auto) S.auto.gone = gone;
+      save();
+    } };
+  }
 
   const isExp = (e) => e.type !== 'sales';
   const isPersonal = (e) => isExp(e) && e.scope === 'personal';
@@ -311,6 +329,59 @@
       .sort((x, y2) => x.date.localeCompare(y2.date));
   }
 
+  // v64.28 지난주 같은 요일 매출: 같은 항목 · 같은 요일, 4주 안에서 가장 가까운 날의 합계 → { date, amount, weeks }
+  function lastSame(category, date) {
+    for (let w = 1; w <= 4; w++) {
+      const d = u.addDays(date, -7 * w);
+      const amount = S.ledger.reduce((a, e) => a + (e.type === 'sales' && e.category === category && e.date === d ? e.amount : 0), 0);
+      if (amount) return { date: d, amount, weeks: w };
+    }
+    return null;
+  }
+  // 「지난주 52만 원」 / 지난주가 비어 있으면 「2주 전 48만 원」. 용돈기입장에는 없음
+  function lastSay(category, date) {
+    const p = S.config && S.config.mode !== 'pocket' && category && lastSame(category, date);
+    return p ? { label: p.weeks === 1 ? '지난주' : p.weeks + '주 전', wd: u.wd(p.date), man: u.man(p.amount).replace(/만 원$/, '만') } : null;
+  }
+
+  // ── v64.28 매달 저절로 적는 고정비 ── S.auto.rules = [{ id, category, scope, amount, day, memo, last:'YYYY-MM' }] (S.auto 는 계정에도 올라감)
+  const rules = () => (S.auto && S.auto.rules) || [];
+  const dueDay = (k, day) => { const [y, m] = k.split('-').map(Number); return k + '-' + u.pad(Math.min(day, u.daysIn(y, m))); };
+  // 지난 석 달에 꼭 한 건씩, 금액 차이 5% 안쪽으로 나간 고정비 하나. 인건비 · 이미 규칙이 있는 것 · 이번 달에 미룬 것은 뺀다
+  function recHint() {
+    const k = u.ym(u.today()), p1 = u.prevYm(k), p2 = u.prevYm(p1), ks = [p1, p2, u.prevYm(p2)];
+    const no = (S.auto && S.auto.recNo) || {}; const by = {};
+    S.ledger.forEach((e) => { if (e.type !== 'fixed' || !ks.includes(u.ym(e.date)) || /인건비|급여|월급/.test(e.category)) return;
+      const g = e.category + '|' + (e.scope || 'store'); (by[g] = by[g] || []).push(e); });
+    const hit = Object.values(by).filter((r) => r.length === 3 && new Set(r.map((e) => u.ym(e.date))).size === 3)
+      .filter((r) => { const a = r.map((e) => e.amount); return Math.min(...a) > 0 && Math.max(...a) <= Math.min(...a) * 1.05; })
+      .map((r) => r.sort((a, b) => b.date.localeCompare(a.date))[0])
+      .filter((e) => no[e.category] !== k && !rules().some((x) => x.category === e.category && x.scope === (e.scope || 'store')))
+      .sort((a, b) => b.amount - a.amount)[0];
+    return hit ? { category: hit.category, scope: hit.scope || 'store', amount: hit.amount, day: +hit.date.slice(8), memo: hit.memo || '' } : null;
+  }
+  function addRule(h) {
+    if (!S.auto) S.auto = { last: '', batches: [] };
+    const r = { id: nextId(), category: h.category, scope: h.scope, amount: h.amount, day: h.day, memo: h.memo, last: u.prevYm(u.ym(u.today())) };
+    S.auto.rules = rules().concat(r); runRules(); return r;
+  }
+  function dropRule(id) { if (S.auto) { S.auto.rules = rules().filter((r) => r.id !== id); save(); } }
+  // 새 달이 되면 규칙마다 한 건. 줄 번호를 규칙 번호 + 달로 정해 두 기기가 같은 달을 적어도 한 줄이 된다. 그 달에 이미 적혀 있으면 넣지 않음
+  function runRules() {
+    const k = u.ym(u.today()); let n = 0;
+    if (rules().every((r) => r.last >= k)) return 0;
+    rules().forEach((r) => {
+      for (let m = u.nextYm(r.last); m <= k; m = u.nextYm(m)) {
+        r.last = m; const [y, mo] = m.split('-').map(Number);
+        const id = String(+r.id - 1e12 + y * 12 + mo);
+        if (S.ledger.some((e) => e.id === id || (e.type === 'fixed' && e.category === r.category && (e.scope || 'store') === r.scope && u.ym(e.date) === m))) continue;
+        const was = S.ledger.filter((e) => e.rec === r.id).sort((a, b) => b.date.localeCompare(a.date))[0]; // 지난달에 금액을 고치셨으면 그 금액으로
+        S.ledger.push({ id, type: 'fixed', scope: r.scope, date: dueDay(m, r.day), category: r.category, amount: was ? was.amount : r.amount, memo: r.memo, by: 'owner', rec: r.id, createdAt: Date.now() }); n++;
+      }
+    });
+    save(); return n;
+  }
+
   // 지난번처럼 적기 (같은 종류에서 항목·금액·메모가 다른 최근 4개)
   function recent(kind, n) {
     const seen = new Set(); const out = [];
@@ -383,6 +454,7 @@
     load, save, reset, replace, startDemo, full: false, get S() { return S; },
     INDUSTRIES, POCKET_CATS, pocketGuess, pocketCat, pocketRow, DELIVERY, POS, PERSONAL, BASE_FIXED, templateFor,
     add, nextId, update, remove, restore, get, isExp, isPersonal, isFixedRow, actual, inRange, monthRange, summarize, month, year, compare, forecast,
+    track, lastSame, lastSay, rules, recHint, addRule, dropRule, runRules,
     yesterday, fixedDue, recent, search, itemGroups, channelStatus, salesChannels
   };
 })(window.GC);

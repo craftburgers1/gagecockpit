@@ -265,7 +265,8 @@
     return diagHtml(t, mi) + (mi ? menuStrip(mi) : '');
   }
   function diagHtml(t, mi) {
-    const r = get(t); const esc = u.esc;
+    let r = get(t); const esc = u.esc;
+    if (GC.slip && !GC.slip.ready(t)) r = Object.assign({}, r, { lines: r.lines.filter((x) => x.k !== 'profit') }); // v64.28 한 달치가 안 쌓였으면 남는 돈 비율은 말하지 않음
     if (r.mode === 'none' || (!r.lines.length && !r.needAmt)) return '';
     const head = r.mode === 'pickle' ? '피클 진단 · ' + (+r.date.slice(5, 7)) + '월 ' + (+r.date.slice(8)) + '일' : r.basis;
     return '<div class="diag" data-mode="' + r.mode + '"><div class="diag-h"><b>경영 진단</b>' + (head ? '<span>' + esc(head) + '</span>' : '') + '</div>' +

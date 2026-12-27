@@ -160,6 +160,9 @@
     clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), Math.max(action ? 9000 : 4500, String(msg).length * 130));
   }
 
+  // v64.28 방금 한 일을 한 번에 되돌리는 알림 (undo = st.track(...).undo)
+  function undoToast(msg, undo) { toast(msg, undo && { label: '되돌리기', run: () => { undo(); refresh(); setTimeout(() => toast('되돌렸어요'), 0); } }); }
+
   // 브라우저 확인창 대신 쓰는 확인 서랍
   function confirmBox(msg, yes, no, cb, danger) {
     const el = sheet('<p class="cf-msg">' + esc(msg) + '</p><div class="row2"><button class="btn ghost" data-cf="0">' + esc(no || '아니요') + '</button><button class="btn ' + (danger ? 'danger' : 'pri') + '" data-cf="1">' + esc(yes || '네') + '</button></div>');
@@ -329,5 +332,5 @@
   window.addEventListener('popstate', () => { if (canBack()) { back(); arm(); } });
   arm();
 
-  GC.ui = { ic, go, back, home, refresh, current, sheet, closeSheet, toast, confirmBox, ask, ivSet, ivGo, ivGoName, ivNext, bindIv, amountPad, pill, multi, countUp, copy };
+  GC.ui = { ic, go, back, home, refresh, current, sheet, closeSheet, toast, undoToast, confirmBox, ask, ivSet, ivGo, ivGoName, ivNext, bindIv, amountPad, pill, multi, countUp, copy };
 })(window.GC);

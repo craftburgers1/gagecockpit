@@ -23,7 +23,7 @@
     let fee = 0, deliv = 0;
     S().ledger.forEach((e) => {
       if (u.ym(e.date) < since) return;
-      if (e.type === 'variable' && /배달앱 수수료/.test(e.category)) fee += e.amount;
+      if (e.type !== 'sales' && /배달앱 수수료/.test(e.category)) fee += e.amount;
       if (e.type === 'sales' && /배민|배달의민족|쿠팡|요기요|땡겨요|배달/.test(e.category)) deliv += e.amount;
     });
     const r = deliv ? fee / deliv : 0;
@@ -42,18 +42,19 @@
     r.dSuggest = up100(cost / (TARGET * (1 - fr.r)));
     return r;
   }
+  // v64.28 가게 · 배달앱 두 자리에서 남는 돈과 33% 맞는 값을 늘 함께 (홀만 하는 메뉴도 배달앱에 올리면 얼마인지 보이게)
+  const gain = (v) => (v < 0 ? u.won(-v) + ' 손해예요' : u.won(v) + ' 남아요');
+  const want = (r) => '33% 맞추려면 ' + (pocket() ? u.won(r.suggest) : '홀 ' + u.won(r.suggest) + ' · 배달앱 ' + u.won(r.dSuggest));
+  const feeSay = (r) => (r.fee.from === 'ledger' ? '배달앱 수수료는 최근 석 달 장부로 셈한 ' + pct(r.fee.r) + '예요.' : '배달앱 수수료는 장부에 충분히 없어서 30%로 어림한 값이에요.');
   function resultHtml(m) {
-    const r = calc(m); const both = m.ch === 'both';
+    const r = calc(m); const app = !pocket();
     const rr = (k, v, cls) => '<div class="r' + (cls ? ' ' + cls : '') + '"><span>' + esc(k) + '</span><b>' + v + '</b></div>';
-    let tip;
-    if (m.price >= r.suggest) tip = '원가율이 ' + pct(r.ratio) + '라서 지금 값이 알맞아요.';
-    else tip = '원가율이 ' + pct(r.ratio) + '로 조금 높아요. ' + u.comma(r.suggest) + '원쯤 받으시면 원가율이 33% 안쪽으로 들어와요.';
+    const fine = r.ratio <= TARGET;
     return '<div class="receipt">' + rr('판매가', u.won(m.price)) + rr('재료값', u.won(r.cost)) + rr('원가율', pct(r.ratio)) +
-      rr(both ? '홀에서 한 개 팔면' : '한 개 팔면', u.won(r.margin) + ' 남아요', 'total') +
-      (both ? rr('배달앱으로 한 개 팔면', u.won(r.dMargin) + ' 남아요') : '') + '</div>' +
-      '<p class="xnote">' + esc(tip) + '</p>' +
-      (both ? '<p class="xnote">' + esc((r.fee.from === 'ledger' ? '장부를 보니 배달앱 수수료가 배달 매출의 ' + pct(r.fee.r) + '쯤이에요. ' : '배달앱 수수료는 보통 매출의 30% 안팎이라 그렇게 셈했어요. ') +
-        '배달앱 값을 ' + u.comma(r.dSuggest) + '원쯤으로 하시면 수수료를 내고도 원가율이 33% 안쪽이에요.') + '</p>' : '') +
+      rr(app ? '가게에서 팔면' : '한 개 팔면', gain(r.margin), 'total') + (app ? rr('배달앱에서 팔면', gain(r.dMargin)) : '') + '</div>' +
+      '<p class="xnote">' + (fine ? '<b>원가율 알맞아요.</b> 재료값이 파는 값의 33% 안쪽이에요.' : '원가율이 ' + pct(r.ratio) + '로 조금 높아요. 33%에 맞추려면 이만큼 받으시면 돼요.') + '</p>' +
+      '<div class="receipt" style="margin-top:12px">' + rr(app ? '33% 맞는 값 · 홀' : '33% 맞는 값', u.won(r.suggest)) + (app ? rr('33% 맞는 값 · 배달앱', u.won(r.dSuggest)) : '') + '</div>' +
+      (app ? '<p class="muted small" style="margin:12px 2px 0">' + esc(feeSay(r)) + '</p>' : '') +
       '<p class="muted small" style="text-align:center;margin-top:12px">인건비, 월세 같은 고정비는 뺀 값이에요.</p>';
   }
   function menuFlow(edit) {
@@ -107,8 +108,8 @@
       if (!list.length) return '<div class="empty"><p class="serif" style="font-size:1.25rem">' + u.reveal('메뉴 하나를 고르시면 얼마 남는지 셈해 드려요.') + '</p>' +
         '<p class="muted">판매가와 재료값만 알려 주시면 돼요.</p><button class="btn pri block" data-act="menu-new" style="margin-top:20px">메뉴 셈하기</button></div>';
       return '<p class="muted" style="margin:8px 4px 16px">누르시면 자세히 보거나 고칠 수 있어요.</p><div class="panel">' +
-        list.map((m) => { const r = calc(m); return '<button class="item" data-act="menu-open" data-id="' + esc(m.id) + '"><div class="it"><b>' + esc(m.name) + '</b><span>원가율 ' + pct(r.ratio) + ' · 한 개 ' + esc(u.won(r.margin)) + ' 남아요</span></div><span class="ia">' + esc(u.won(m.price)) + '</span>' + ic('chev') + '</button>'; }).join('') +
-        '</div><button class="btn pri block" data-act="menu-new">다른 메뉴 셈하기</button>';
+        list.map((m) => { const r = calc(m); return '<button class="item" data-act="menu-open" data-id="' + esc(m.id) + '"><div class="it"><b>' + esc(m.name) + '</b><span style="white-space:normal">원가율 ' + pct(r.ratio) + ' · 한 개 ' + esc(gain(r.margin)) + '</span><span class="m-want">' + (r.ratio <= TARGET ? '원가율 알맞아요 · ' : '') + esc(want(r)) + '</span></div><span class="ia">' + esc(u.won(m.price)) + '</span>' + ic('chev') + '</button>'; }).join('') +
+        '</div>' + (pocket() ? '' : '<p class="muted small" style="margin:0 4px 16px">' + esc(feeSay(calc(list[0]))) + '</p>') + '<button class="btn pri block" data-act="menu-new">다른 메뉴 셈하기</button>';
     }
   };
   function menuOpen(id) {

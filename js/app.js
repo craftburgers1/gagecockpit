@@ -22,7 +22,7 @@
     ui.go('home', {}, { replace: true });
     try { if (GC.bridge) GC.bridge.ready(); } catch (e) { /* 이용권 확인은 실패해도 앱은 열림 */ }
     let r = null; try { r = GC.auto.takeIncoming(); } catch (e) { r = null; }
-    if (r) { ui.refresh(); setTimeout(() => ui.toast(r.msg, r.ok && r.id ? { label: '되돌리기', run: () => { GC.auto.undo(r.id); ui.refresh(); } } : null), 400); }
+    if (r) { ui.refresh(); setTimeout(() => ui.undoToast(r.msg, r.ok && r.undo), 400); }
   }
   async function start() {
     applyPrefs();

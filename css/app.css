@@ -235,7 +235,7 @@ textarea.iv-in { padding: 16px 20px; min-height: 120px; resize: vertical; line-h
 /* ── 알림 ── */
 #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 9992; transform: translate(-50%, 30px); opacity: 0; pointer-events: none; background: var(--deep); color: var(--on-deep); border-radius: 999px; padding: 12px 20px; font-size: .92rem; display: flex; gap: 16px; align-items: center; box-shadow: var(--shadow); transition: transform .3s var(--ease), opacity .3s var(--ease); width: max-content; max-width: calc(100% - 40px); /* v64.9 left:50% 때문에 폭이 반으로 줄어 세 줄로 꺾이던 것 */ }
 #toast.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-#toast button { color: var(--gold); font-weight: 700; }
+#toast button { color: var(--gold); font-weight: 700; white-space: nowrap; flex: none; }
 [data-theme="dark"] #toast button { color: var(--gold-ink); filter: brightness(.6); }
 
 /* ── 브리핑 (현황 이야기) ── */
@@ -356,9 +356,6 @@ table.tb tr.tot td { font-weight: 700; border-top: 1px solid var(--ink); }
 .qform { margin: 0 0 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-l); padding: 16px 16px 12px; box-shadow: var(--shadow); }
 .qform label { display: block; font-size: .84rem; color: var(--sub); margin: 0 2px 12px; }
 .qrow { display: flex; gap: 8px; align-items: center; }
-.qrow input { flex: 1; min-width: 0; height: 54px; border: 1px solid var(--line); background: var(--bg); border-radius: var(--r-m); padding: 0 16px; font-size: 1.06rem; outline: none; transition: border-color .2s, box-shadow .2s; }
-.qrow input:focus { border-color: var(--gold); box-shadow: 0 0 0 4px var(--gold-soft); background: var(--card); }
-.qrow input::placeholder { color: var(--mute); }
 .qgo { height: 54px; padding: 0 20px; border-radius: var(--r-m); background: var(--deep); color: var(--on-deep); font-weight: 600; flex: none; }
 .qmic { width: 54px; height: 54px; border-radius: var(--r-m); border: 1px solid var(--line); color: var(--gold-ink); display: grid; place-items: center; flex: none; transition: background .2s; }
 .qmic.on { background: var(--gold-soft); border-color: var(--gold); animation: qpulse 1.2s ease-in-out infinite; }
@@ -747,3 +744,39 @@ html[data-typeface="gowun-dodum"], html[data-typeface="ssurround-air"], html[dat
 .pkw-0 { color: var(--sub); } .pkw-0 p { margin: 0 0 12px; word-break: keep-all; }
 .lcat { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; margin: 0 0 12px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--card); text-align: left; }
 .lcat > span { flex: 1; min-width: 0; } .lcat em { font-style: normal; font-size: .88rem; color: var(--gold-ink); font-weight: 600; }
+
+/* ── v64.28 만 원 팔면 얼마 남나 ── 종이 · 에스프레소 톤, 조각 글씨는 4.5:1 이상 */
+:root { --s-food: #6b4a34; --s-people: #8a5a3c; --s-fee: #7b6a3a; --s-keep: #56604f; --s-etc: #6f685d; }
+[data-theme="dark"] { --s-food: #7a553c; --s-people: #935f40; --s-fee: #7f6d3c; --s-keep: #5b6754; --s-etc: #6b6458; }
+.slip-box { margin: 16px 0 12px; padding-top: 16px; border-top: 1px dashed var(--line); word-break: keep-all; }
+.slip-need { margin: 0; padding: 12px 16px; border-radius: var(--r-s); background: var(--gold-soft); font-size: .92rem; line-height: 1.55; }
+.slip-h h3 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 1.24rem; line-height: 1.4; letter-spacing: -.02em; }
+.slip-h h3 b { font-weight: 700; color: var(--good); } .slip-h h3 b.down { color: var(--warn); }
+.slip-h span { font-size: .78rem; color: var(--mute); }
+.slip { display: flex; gap: 2px; height: 84px; margin: 12px 0 12px; padding-top: 4px; }
+.cut { flex-basis: 0; min-width: 3px; padding: 8px 6px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; color: #fffdf8; line-height: 1.2; }
+.cut:first-child { border-radius: 6px 0 0 6px; }
+.cut i { font-style: normal; font-size: .72rem; white-space: nowrap; } .cut b { font-size: .88rem; font-weight: 600; white-space: nowrap; letter-spacing: -.02em; }
+.c-food { background: var(--s-food); } .c-people { background: var(--s-people); } .c-fee { background: var(--s-fee); } .c-keep { background: var(--s-keep); } .c-etc { background: var(--s-etc); }
+.cut.keep-me { margin: -4px 0 4px 5px; border: 1.5px solid var(--good); border-radius: 0 6px 6px 0; background: var(--good-soft); color: var(--good); transform: rotate(1.1deg); transform-origin: 0 100%; box-shadow: var(--shadow); }
+.cut.keep-me b { font-size: 1rem; font-weight: 700; }
+.slip-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr)); gap: 0 12px; }
+.slip-key button { display: flex; align-items: center; gap: 5px; min-height: 44px; font-size: .8rem; white-space: nowrap; color: var(--sub); text-align: left; }
+.slip-key i { flex: none; width: 10px; height: 10px; border-radius: 3px; } .slip-key b { margin-left: auto; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.slip-n { margin: 8px 0 0; font-size: .76rem; line-height: 1.5; color: var(--mute); }
+[data-font="l"] .cut i, [data-font="xl"] .cut i { font-size: .6rem; } [data-font="l"] .cut b, [data-font="xl"] .cut b { font-size: .74rem; }
+
+/* ── v64.28 여러 건 한 번에 적기 · 지난주 같은 요일 ── */
+.qrow { flex-wrap: wrap; justify-content: flex-end; }
+.qrow textarea { flex: 1 0 100%; min-width: 0; height: 80px; max-height: 160px; resize: none; border: 1px solid var(--line); background: var(--bg); border-radius: var(--r-m); padding: 13px 16px; font-size: 1.06rem; line-height: 1.5; outline: none; transition: border-color .2s, box-shadow .2s; }
+.qrow textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 4px var(--gold-soft); background: var(--card); }
+.qrow textarea::placeholder { color: var(--mute); }
+.many { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.many:last-child { border-bottom: 0; } .many.off { opacity: .45; } .many.off .m-main { text-decoration: line-through; }
+.m-main { flex: 1; min-width: 0; } .m-main select { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--bg); padding: 0 12px; font-weight: 600; }
+.m-main select.unsure { border-color: var(--warn); }
+.m-main small { display: block; margin-top: 4px; color: var(--sub); font-size: .84rem; }
+.m-amt { font-family: var(--serif); white-space: nowrap; } .m-amt.gain { color: var(--good); }
+.lastwk { margin: 0 0 12px; text-align: center; font-size: .92rem; color: var(--sub); } .lastwk b { color: var(--ink); font-weight: 600; }
+.item .it > .m-want { margin-top: 2px; font-size: .82rem; color: var(--gold-ink); white-space: normal; }
+.sum3.two { grid-template-columns: 1fr 1fr; }

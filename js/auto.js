@@ -372,11 +372,13 @@
   }
 
   // 글 한 덩어리를 받아서: 피클 형식이면 장부 줄로, 아니면 카드 문자로
-  function ingestText(text, source) {
+  const isPickle = (raw) => raw.replace(/\s/g, '').indexOf(HEAD.replace(/\s/g, '')) >= 0 || /^\s*\{/.test(raw) || /^\s*\d{4}-\d{2}-\d{2}\s*\|/m.test(raw);
+  // undo: 이번에 들어온 줄 · 취소로 빠지거나 줄어든 줄을 한 번에 이전으로 (v64.28)
+  function ingestText(text, source) { const k = st.track(() => ingestRaw(text, source)); return Object.assign(k.out, { undo: k.undo }); }
+  function ingestRaw(text, source) {
     const raw = String(text || '').trim();
     if (!raw) return { ok: false, msg: '붙여 넣은 글이 없어요' };
-    const isPickle = raw.replace(/\s/g, '').indexOf(HEAD.replace(/\s/g, '')) >= 0 || /^\s*\{/.test(raw) || /^\s*\d{4}-\d{2}-\d{2}\s*\|/m.test(raw);
-    if (isPickle) {
+    if (isPickle(raw)) {
       const p = parse(raw);
       const a = A();
       if (p.key && p.key !== a.key && /^GK-/.test(p.key)) return { ok: false, msg: '다른 가게 열쇠가 적힌 글이에요. 피클에게 새 글을 받아 주세요' };
@@ -386,7 +388,7 @@
       const msg = r.n ? r.n + '건 넣었어요 (' + W[0] + u.won(r.sales) + W[1] + u.won(r.out) + ')' + (r.dup ? ', 이미 있던 ' + r.dup + '건은 뺐어요' : '') + (p.bad.length ? ', 못 읽은 줄 ' + p.bad.length + '개' : '') : '모두 이미 들어와 있어요';
       return { ok: true, n: r.n, id: r.id, msg };
     }
-    if (GC.sms) { const r = GC.sms.ingest(raw, 'sms'); return { ok: !!(r.n || r.cancel), n: r.n, id: r.id, msg: GC.sms.say(r) }; }
+    if (GC.sms) { const r = GC.sms.ingest(raw, 'sms'); return { ok: !!(r.n || r.cancel || r.part), n: r.n, id: r.id, msg: GC.sms.say(r) }; }
     return { ok: false, msg: '읽지 못했어요' };
   }
 
@@ -409,7 +411,7 @@
     ], finish: (f) => {
       const r = ingestText(f.txt, 'paste');
       ui.refresh();
-      ui.toast(r.msg, r.ok && r.id ? { label: '되돌리기', run: () => { undo(r.id); ui.refresh(); } } : null);
+      ui.undoToast(r.msg, r.ok && r.undo);
     } });
   }
 
@@ -422,7 +424,7 @@
       const shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n');
       const inbox = GC.sms && GC.sms.fromHash(location.hash);
       if (inbox && inbox.length) {
-        const r = GC.sms.ingest(inbox, 'sms'); res = { msg: GC.sms.say(r), id: r.id, ok: !!(r.n || r.cancel) };
+        const k = st.track(() => GC.sms.ingest(inbox, 'sms')); const r = k.out; res = { msg: GC.sms.say(r), undo: k.undo, ok: !!(r.n || r.cancel || r.part) };
       } else if (shared.trim() && (q.has('text') || q.has('share'))) {
         res = ingestText(shared, 'share');
       }
@@ -451,12 +453,13 @@
         statusRow(sm, '아직 들어온 카드 문자가 없어요') +
         '<ol class="steps-ol" style="margin-top:12px"><li><b>안드로이드 문자 도우미</b>를 설치하시면 카드 승인 문자가 올 때마다 모아 두었다가, 가게콕핏을 열 때 지출로 바로 넣어요.</li>' +
         '<li>도우미 없이도 돼요. 문자를 <b>길게 눌러 공유 → 가게콕핏</b>을 고르시면 바로 들어가요.</li>' +
-        '<li>승인 취소 문자가 오면 같은 결제를 장부에서 빼요.</li></ol>' +
+        '<li>승인 취소 문자가 오면 같은 결제를 장부에서 빼고, 부분취소면 그만큼 줄여요.</li></ol>' +
         '<button class="btn soft block" data-act="inlet-paste" style="margin-top:12px">복사한 문자 붙여 넣기</button>' +
         (cards.length ? '<div class="sec-label" style="margin-top:16px">들어온 카드</div>' + cards.map((x) => {
           const sc = (cfg().cards || {})[x.card] || 'store';
           return '<div class="switch"><span>' + esc(x.card) + ' <small class="muted">' + x.n + '건</small></span><div class="seg"><button data-act="card-scope" data-card="' + esc(x.card) + '" data-v="store" aria-pressed="' + (sc === 'store') + '">가게 카드</button><button data-act="card-scope" data-card="' + esc(x.card) + '" data-v="personal" aria-pressed="' + (sc === 'personal') + '">개인 카드</button></div></div>';
         }).join('') : '') + '</div>' +
+        (st.rules().length ? '<div class="panel"><h3>매달 저절로 적는 고정비</h3>' + st.rules().map((r) => '<div class="item"><div class="it"><b>' + esc(r.category) + ' ' + esc(u.won(r.amount)) + '</b><span>매달 ' + r.day + '일</span></div><button class="btn sm ghost" data-act="rule-off" data-id="' + esc(r.id) + '">그만두기</button></div>').join('') + '</div>' : '') +
         (bs.length ? '<div class="panel"><h3>최근 들어온 것</h3>' + bs.slice(0, 8).map((b) =>
           '<div class="item"><div class="it"><b>' + esc(when(b.at)) + ' · ' + b.n + '건</b><span>' + esc((SRC[b.source] || '') + ' · ' + (b.from === b.to ? u.dateLabel(b.from) : u.dateLabel(b.from) + '~' + u.dateLabel(b.to)) + (b.sales ? ' · 매출 ' + u.man(b.sales) : '') + (b.out ? ' · 지출 ' + u.man(b.out) : '')) + '</span></div>' +
           '<button class="btn sm ghost" data-act="inlet-undo" data-id="' + esc(b.id) + '">되돌리기</button></div>').join('') + '</div>' : '');
@@ -473,11 +476,12 @@
       case 'inlet-paste': pasteFlow(); return true;
       case 'inlet-undo': undoAsk(b.dataset.id); return true;
       case 'pickle-in': pickleIn(); return true;
+      case 'rule-off': st.dropRule(b.dataset.id); if (document.querySelector('.sh-wrap')) ui.closeSheet(); ui.refresh(); ui.toast('다음 달부터는 저절로 적지 않아요'); return true;
       case 'card-scope': { const n = GC.sms.setCardScope(b.dataset.card, b.dataset.v); ui.refresh(); ui.toast(b.dataset.card + '는 ' + (b.dataset.v === 'personal' ? '개인 카드' : '가게 카드') + '로 넣을게요' + (n ? '. 이미 들어온 ' + n + '건도 바꿨어요' : '')); return true; }
     }
     return false;
   }
 
   GC.screens.ai = GC.screens.inlet; // 예전 "AI 비서" 화면은 연결 화면으로 합침
-  GC.auto = { sync, primeDemo, parse, ingest, ingestText, undo, batches, report, reportHtml, prompt, receiptPrompt, guideFile, guideHtml, act, when, takeIncoming, isAuto, get byPickle() { return byPickle; }, HEAD, _A: A, _sharePrompt: sharePrompt };
+  GC.auto = { isPickle, sync, primeDemo, parse, ingest, ingestText, undo, batches, report, reportHtml, prompt, receiptPrompt, guideFile, guideHtml, act, when, takeIncoming, isAuto, get byPickle() { return byPickle; }, HEAD, _A: A, _sharePrompt: sharePrompt };
 })(window.GC);

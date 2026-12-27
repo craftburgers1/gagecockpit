@@ -45,6 +45,7 @@
       (e.memo ? '<div class="r"><span>메모</span><b>' + esc(e.memo) + '</b></div>' : '') +
       (e.link ? '<div class="r"><span>연결한 주소</span><b><a href="' + esc(safeUrl(e.link)) + '" target="_blank" rel="noopener">' + esc(e.linkLabel || '열기') + '</a></b></div>' : '') +
       (e.by === 'pickle' ? '<div class="r"><span>적은 이</span><b>AI 비서</b></div>' : '') +
+      (e.rec ? '<div class="r"><span>매달 저절로</span><b>' + (st.rules().some((r) => r.id === e.rec) ? '적고 있어요<button type="button" data-act="rule-off" data-id="' + esc(e.rec) + '">그만두기</button>' : '그만두셨어요') + '</b></div>' : '') +
       (e.copiedFromMonth ? '<div class="r"><span>가져온 곳</span><b>' + esc(u.monthLabel(e.copiedFromMonth)) + ' 고정비</b></div>' : '') + '</div>' +
       (e.receipts && e.receipts.length ? '<div class="sec-label" style="margin-top:20px">붙인 영수증</div><div class="thumbs">' + e.receipts.map((r, i) => '<button data-view="' + i + '"><img src="' + r.thumb + '" alt="영수증"></button>').join('') + '</div>' : '') +
       shopLink(e) +
@@ -63,8 +64,9 @@
       if (d === 'link') linkFlow(e);
       if (d === 'shop') priceSheet(e, shopQuery(e));
       if (d === 'dup') GC.flows.write({ type: e.type, category: e.category, scope: e.scope || 'store', amount: e.amount, memo: e.memo || '', date: u.today() });
-      if (d === 'del') { const r = st.remove(e.id); ui.refresh(); ui.toast('지웠어요', { label: '되돌리기', run: () => { st.restore(r); ui.refresh(); ui.toast('되돌렸어요'); } }); }
+      if (d === 'del') { const k = st.track(() => st.remove(e.id)); ui.refresh(); ui.undoToast('지웠어요', k.undo); }
     });
+    return el;
   }
   // 장 본 것은 같은 물건 최저가를 바로 찾아볼 수 있게 (지금 앱의 장바구니 버튼, 검색어 규칙도 같음)
   function shopQuery(e) {
@@ -148,7 +150,9 @@
     ], finish: (f) => {
       const A = f.what === 'all'; const patch = {}; if (A || f.what === 'amount') patch.amount = f.amount; if (A || f.what === 'date') patch.date = f.date; if (A || f.what === 'memo') patch.memo = f.memo.trim();
       if (A || f.what === 'category') { patch.category = f.category; patch.type = f.type; if (f.type !== 'sales') patch.scope = f.scope; }
-      st.update(e.id, patch); ui.refresh(); ui.toast('고쳤어요'); setTimeout(() => detail(e.id), 350);
+      const k = st.track(() => st.update(e.id, patch)); ui.refresh();
+      let sh; setTimeout(() => { sh = detail(e.id); }, 350);
+      ui.undoToast('고쳤어요', () => { k.undo(); if (sh && sh.isConnected) ui.closeSheet(sh); });
     } });
   }
   function linkFlow(e) {
@@ -284,6 +288,10 @@
     let rows;
     try { const wb = await readBook(files[0]); rows = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' }); }
     catch (e) { ui.toast('이 파일은 읽지 못했어요'); return; }
+    importRows(rows);
+  }
+  // 표 한 장(엑셀 파일 · 홈 칸에 붙여 넣은 표) → 장부에 옮기기
+  function importRows(rows) {
     let hi = -1, cD = -1, cM = -1, cA = -1;
     for (let i = 0; i < Math.min(20, rows.length); i++) { const d = findCol(rows[i], DATE_H), a = findCol(rows[i], AMT_H); if (d >= 0 && a >= 0) { hi = i; cD = d; cA = a; cM = findCol(rows[i], MER_H); break; } }
     if (hi < 0) { ui.sheet('<p class="cf-msg">날짜와 금액 칸을 찾지 못했어요.</p><p class="muted">첫 줄 근처에 "승인일자", "가맹점명", "합계금액" 같은 제목이 있는 파일이면 돼요. 카드사나 홈택스에서 받은 원래 파일을 그대로 넣어 주세요.</p>', { title: '파일을 읽지 못했어요' }); return; }
@@ -325,9 +333,9 @@
       { name: '확인', q: '이렇게 옮길게요.', body: (f) => { const on = f.items.filter((x) => x.on); return '<div class="receipt"><div class="r"><span>건수</span><b>' + on.length + '건</b></div><div class="r"><span>항목</span><b>' + esc(f.scope === 'personal' ? '개인 · ' + f.cat : guessSummary(f, true)) + '</b></div>' + (f.scope === 'mixed' && on.some((x) => x.sc === 'personal') ? '<div class="r"><span>개인</span><b>' + esc(f.pcat) + ' ' + on.filter((x) => x.sc === 'personal').length + '건</b></div>' : '') + '<div class="r total"><span>합계</span><b>' + u.won(on.reduce((a, x) => a + x.amount, 0)) + '</b></div></div>'; } }
     ], finish: (f) => {
       const on = f.items.filter((x) => x.on);
-      on.forEach((x) => { const sc = f.scope === 'mixed' ? x.sc : f.scope;
-        st.add({ type: 'variable', scope: sc, date: x.date, category: sc === 'personal' ? (f.scope === 'mixed' ? f.pcat : f.cat) : x.guess || f.cat, amount: x.amount, memo: x.memo }); });
-      ui.toast(on.length + '건을 장부에 옮겼어요'); ui.refresh();
+      const k = st.track(() => on.forEach((x) => { const sc = f.scope === 'mixed' ? x.sc : f.scope;
+        st.add({ type: 'variable', scope: sc, date: x.date, category: sc === 'personal' ? (f.scope === 'mixed' ? f.pcat : f.cat) : x.guess || f.cat, amount: x.amount, memo: x.memo }); }));
+      ui.undoToast(on.length + '건을 장부에 옮겼어요', k.undo); ui.refresh();
     } });
   }
 
@@ -601,5 +609,5 @@
     return false;
   }
 
-  GC.tools = { guessCat, detail, attachPhoto, bestPricePrompt, yesterdayPicklePrompt, shareYesterdayPickle, intake, yesterdaySheet, importExcel, exportXlsx, exportPick, act, journal, pnl, trial };
+  GC.tools = { guessCat, detail, attachPhoto, bestPricePrompt, yesterdayPicklePrompt, shareYesterdayPickle, intake, yesterdaySheet, importExcel, importRows, exportXlsx, exportPick, act, journal, pnl, trial };
 })(window.GC);

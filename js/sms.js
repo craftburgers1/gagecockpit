@@ -4,7 +4,7 @@
      1) 안드로이드 문자 도우미 앱(android/): 문자가 오면 모아 두었다가 앱을 열 때 #inbox= 로 넘겨줘요.
      2) 공유: 문자를 길게 눌러 공유 → 가게콕핏 (manifest share_target, ?text=)
      3) 붙여 넣기: 복사한 문자를 연결 화면에서 붙여 넣기
-   승인 취소 문자가 오면 같은 가게 · 같은 금액의 줄을 지워요. 입금 · 해외 결제 · 거절 문자는 넣지 않아요. */
+   승인 취소 문자가 오면 두 달 안 같은 가게 · 같은 금액의 줄을 지우고, 부분취소면 그만큼 줄여요. 짝을 못 찾으면 그대로 두고 알려요. 입금 · 해외 결제 · 거절 문자는 넣지 않아요. */
 (function (GC) {
   'use strict';
   const u = GC.u; const st = GC.store;
@@ -15,8 +15,12 @@
   const HEAD = new RegExp('^\\s*(?:\\[(' + CARDS + ')[^\\]]*\\]|(' + CARDS + ')(?:카드|체크카드|체크|은행|뱅크)?\\s*(?:[A-Z]{1,3}\\s)?\\s*(?:\\(([\\d*]{3,5})\\)|([\\d*]{4}))?\\s*(?:체크)?\\s*(승인취소|취소|승인|사용|결제|출금)?)');
   const NAME = /(?:^|\s)[가-힣A-Z]\*[가-힣A-Z]{0,2}님?(?=\s|$|\d)/g;
 
+  // v64.28 빈 줄 · [Web발신] 없이 이어 붙인 문자도 카드 이름으로 시작하는 줄에서 나눈다 (「하나마트」 같은 가게 이름은 아님)
+  const CUT = new RegExp('\\n(?=\\[?(?:' + CARDS + ')(?:카드|체크카드|체크|은행|뱅크)?\\]?\\s*(?:\\(?[\\d*]{3,5}\\)?\\s*)?(?:\\n|(?:체크)?(?:승인|부분|취소|출금|사용|결제|\\d{1,2}/\\d{1,2})))');
+  // 카드 문자처럼 생겼나: 카드 이름 + 결제 말 + 날짜나 시각
+  const looks = (x) => /\[(Web|국외|국제)발신\]/.test(x) || (new RegExp('(?:' + CARDS + ')').test(x) && /승인|일시불|체크카드|누적|취소|출금/.test(x) && /\d{1,2}\/\d{1,2}|\d{1,2}:\d{2}/.test(x) && /[\d,]{3,}\s*원/.test(x));
   function split(text) {
-    return String(text || '').replace(/\r/g, '').split(/\n\s*\n|(?=\[Web발신\])|(?=\[국외발신\])|(?=\[국제발신\])/).map((s) => s.trim()).filter((s) => s && !/^\[(Web|국외|국제)발신\]$/.test(s));
+    return String(text || '').replace(/\r/g, '').split(/\n\s*\n|(?=\[Web발신\])|(?=\[국외발신\])|(?=\[국제발신\])/).flatMap((s) => s.split(CUT)).map((s) => s.trim()).filter((s) => s && !/^\[(Web|국외|국제)발신\]$/.test(s));
   }
 
   // 문자 한 통 읽기 → { ok, cancel, date, time, amount, merchant, card, last4 } 또는 { ok:false, why }
@@ -26,7 +30,7 @@
     let m = raw.replace(/\[(Web|국외|국제)발신\]/g, '').replace(/\r/g, '').trim();
     if (!m) return { ok: false, why: '빈 문자' };
     if (/거절|한도초과|미성립|승인불가|잔액부족/.test(m)) return { ok: false, why: '거절된 결제' };
-    const cancel = /승인\s*취소|결제\s*취소|취소\s*승인|매입취소|(?:^|\s)취소(?:\s|$)/.test(m);
+    const cancel = /취소(?!\s*(?:시|하|문의|는|가능|방법))/.test(m); const part = cancel && /(부분|일부)\s*취소/.test(m);
     const spend = /승인|출금|결제|사용|일시불|할부/.test(m);
     if (/입금/.test(m) && !/출금|승인/.test(m)) return { ok: false, why: '입금 문자' };
     if (!spend && !cancel) return { ok: false, why: '결제 문자가 아니에요' };
@@ -60,7 +64,7 @@
     // 가게 이름: 남은 덩어리 중에서
     m = m.replace(NAME, '\n')
       .replace(/\(?\s*일시불\s*\)?|\(?\s*할부\s*\d*\s*(개월)?\s*\)?|\d+\s*개월/g, '\n')
-      .replace(/체크카드\s*출금|체크카드|체크\s*승인|승인\s*취소|승인|출금|결제|사용|취소/g, '\n')
+      .replace(/체크카드\s*출금|체크카드|체크\s*승인|(부분|일부)\s*취소|승인\s*취소|취소\s*승인|매입\s*취소|승인|출금|결제|사용|취소/g, '\n')
       .replace(/\d+[*]+\d*|[*]{2,}\d*/g, '\n')
       .replace(/[\/|·]/g, '\n');
     const parts = m.split(/\n/).map((s) => s.replace(/\s+/g, ' ').trim()).filter((s) => s.length >= 2 && !/^[\d\s.,:()원-]+$/.test(s) && !/^님$/.test(s) && !new RegExp('^(' + CARDS + ')(카드)?$').test(s));
@@ -70,7 +74,7 @@
     if (op > cl) merchant = merchant.replace(/^\(+\s*/, '').replace(/\((?![^()]*\))/g, '');
     if (cl > op) merchant = merchant.replace(/\s*\)+$/, '').replace(/(^|[^(]*?)\)/, '$1');
     merchant = merchant.trim().slice(0, 40);
-    return { ok: true, cancel, date, time, amount, merchant, card, last4 };
+    return { ok: true, cancel, part, date, time, amount, merchant, card, last4 };
   }
 
   const normMer = (x) => String(x || '').replace(/[㈜]|\(주\)|주식회사|\s+/g, '').toLowerCase();
@@ -101,46 +105,60 @@
   // 받은 문자들을 장부에 넣기 (묻지 않음). 결과를 돌려줌
   function ingest(text, source) {
     const msgs = Array.isArray(text) ? text : split(text);
-    const out = { n: 0, sum: 0, dup: 0, cancel: 0, skip: [], rows: [], id: '', unknown: 0 };
-    const have = new Set(S().ledger.filter((e) => e.smsKey).map((e) => e.smsKey));
-    const add = []; const del = [];
+    const out = { n: 0, sum: 0, dup: 0, cancel: 0, part: 0, alone: 0, skip: [], rows: [], id: '', unknown: 0 };
+    const A = GC.auto._A(); const gone = A.gone = A.gone || {}; // 취소로 뺀 결제 · 이미 반영한 취소 문자 → 같은 문자를 또 붙여도 되살아나거나 두 번 빠지지 않게
+    Object.keys(gone).forEach((k) => { if (gone[k] < u.addDays(u.today(), -200)) delete gone[k]; });
+    const have = new Set(S().ledger.filter((e) => e.smsKey).map((e) => e.smsKey).concat(Object.keys(gone)));
+    // 피클이나 손으로 이미 적은 같은 결제(날짜 · 금액 · 가게가 같은 줄)
+    const typed = new Set(S().ledger.filter((e) => !e.smsKey && e.type !== 'sales').map((e) => e.date + '|' + e.amount + '|' + normMer(e.memo)));
+    const add = []; const cancels = [];
     msgs.forEach((msg) => {
       const at = msg && typeof msg === 'object' && +msg.at ? new Date(+msg.at) : null;
       const r = read(typeof msg === 'string' ? msg : msg.t, at && !isNaN(at) ? at.getFullYear() + '-' + u.pad(at.getMonth() + 1) + '-' + u.pad(at.getDate()) : undefined);
       if (!r.ok) { out.skip.push(r.why); return; }
       const k = keyOf(r);
-      if (r.cancel) {
-        const hit = S().ledger.filter((e) => e.by === 'sms' && e.amount === r.amount && normMer(e.memo) === normMer(r.merchant) && !del.includes(e) && e.date >= u.addDays(r.date, -60) && e.date <= r.date)
-          .sort((a, b) => (b.date + (b.time || '') > a.date + (a.time || '') ? 1 : -1))[0];
-        if (hit) { del.push(hit); out.cancel++; } else out.skip.push('맞는 승인이 없는 취소 문자');
-        return;
-      }
+      if (r.cancel) { cancels.push([r, '취소|' + k]); return; } // 취소는 승인을 다 읽은 뒤에 (한꺼번에 붙이면 취소가 먼저 올 수도 있음)
+      if (!r.merchant || !typed.has(r.date + '|' + r.amount + '|' + normMer(r.merchant))) { /* 새 결제 */ } else { out.dup++; return; }
       if (have.has(k)) { out.dup++; return; }
       have.add(k);
       const scope = scopeFor(r);
       const category = catFor(r.merchant, scope);
-      if (category === '미분류') out.unknown++;
       add.push({ date: r.date, type: 'variable', scope, category, known: category !== '미분류', amount: r.amount, memo: r.merchant || cardKey(r), extra: { card: cardKey(r), time: r.time, smsKey: k } });
     });
-    if (del.length) { const ids = new Set(del.map((e) => e.id)); S().ledger = S().ledger.filter((e) => !ids.has(e.id)); }
+    cancels.forEach(([r, k]) => {
+      if (have.has(k)) { out.dup++; return; }
+      const near = (x) => x.type !== 'sales' && !x.dead && normMer(x.memo) === normMer(r.merchant || cardKey(r)) && x.date >= u.addDays(r.date, -60) && x.date <= r.date;
+      const when = (x) => x.date + ((x.extra ? x.extra.time : x.time) || '');
+      const find = (f) => S().ledger.concat(add).filter((x) => near(x) && f(x.amount)).sort((x, y) => when(y).localeCompare(when(x)))[0];
+      const hit = (r.part && find((n) => n > r.amount)) || find((n) => n === r.amount);
+      if (!hit) { out.alone++; out.skip.push('맞는 승인이 없는 취소 문자'); return; }
+      have.add(k); gone[k] = r.date;
+      if (hit.amount > r.amount) { hit.amount -= r.amount; out.part++; return; } // 부분취소
+      const sk = hit.extra ? hit.extra.smsKey : hit.smsKey; if (sk) gone[sk] = r.date;
+      hit.dead = 1; out.cancel++;
+    });
+    S().ledger = S().ledger.filter((e) => !e.dead); for (let i = add.length - 1; i >= 0; i--) if (add[i].dead) add.splice(i, 1);
+    out.unknown = add.filter((x) => !x.known).length;
     if (add.length) {
       if (!cfg().variable.includes('미분류') && add.some((x) => x.category === '미분류')) { /* 미분류는 항목 목록에 넣지 않음: 고르면 사라지게 */ }
       const r = GC.auto.ingest(add, source || 'sms', Date.now());
       out.id = r.id; out.n = r.n; out.dup += r.dup;
       out.sum = add.reduce((a, x) => a + x.amount, 0);
       out.rows = S().ledger.filter((e) => e.batch === r.id);
-    } else if (del.length) st.save();
-    if (out.n || out.cancel) { const a = GC.auto._A(); a.smsAt = Date.now(); st.save(); }
+    }
+    if (out.n || out.cancel || out.part) { const a = GC.auto._A(); a.smsAt = Date.now(); st.save(); }
     return out;
   }
   function say(r) {
-    if (!r.n && !r.cancel) {
+    if (!r.n && !r.cancel && !r.part) {
       if (r.dup) return '이미 넣은 문자예요';
       return r.skip.length ? '넣을 카드 결제 문자가 없었어요 (' + [...new Set(r.skip)].slice(0, 2).join(', ') + ')' : '읽을 문자가 없었어요';
     }
     const bits = [];
     if (r.n) bits.push('카드 문자 ' + r.n + '건, ' + u.won(r.sum) + '을 지출로 넣었어요');
     if (r.cancel) bits.push('승인 취소 ' + r.cancel + '건은 장부에서 뺐어요');
+    if (r.part) bits.push('부분취소 ' + r.part + '건은 그만큼 줄였어요');
+    if (r.alone) bits.push('짝이 되는 결제를 못 찾은 취소 ' + r.alone + '건은 그대로 두었어요');
     return bits.join('. ');
   }
 
@@ -169,5 +187,5 @@
     } catch (e) { return null; }
   }
 
-  GC.sms = { read, split, ingest, say, cards, setCardScope, fromHash, catFor, normMer };
+  GC.sms = { read, split, looks, ingest, say, cards, setCardScope, fromHash, catFor, normMer };
 })(window.GC);

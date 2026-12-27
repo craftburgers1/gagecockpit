@@ -109,7 +109,7 @@
           return f.category ? '' : '하나를 골라 주세요.'; },
         showNext: (f) => !!(f.newT || f.category) }, // v64.8: 「＋ 직접 적기」로 이름을 적을 때도 다음 버튼이 보이게
       { name: '얼마', q: (f) => esc(f.category) + ', 얼마예요?', lead: '숫자를 누르시면 바로 읽어 드려요.',
-        body: (f) => ui.amountPad(f, 'amount'), check: (f) => f.amount > 0 ? '' : '금액을 눌러 주세요.' },
+        body: (f) => (f.type === 'sales' ? lastHtml(f.category, f.date) : '') + ui.amountPad(f, 'amount'), check: (f) => f.amount > 0 ? '' : '금액을 눌러 주세요.' },
       { name: '언제', q: '언제 일이에요?', auto: (f, k, v) => v !== 'other',
         body: (f) => '<div class="pills">' + ui.pill('when', 'today', '오늘', f.when, u.dateLabel(u.today()) === '오늘' ? shortDate(u.today()) : '') + ui.pill('when', 'yday', '어제', f.when, shortDate(u.addDays(u.today(), -1))) + ui.pill('when', 'other', '다른 날', f.when) + '</div>' +
           '<div id="otherDate" ' + (f.when === 'other' ? '' : 'hidden') + ' style="margin-top:16px"><input class="iv-in" type="date" data-k="date" value="' + esc(f.date) + '"></div>',
@@ -123,7 +123,7 @@
           r('종류', f.type === 'sales' ? L.in : L.out + (pocket ? '' : (f.scope === 'personal' ? ' · 개인' : ' · 가게')), 0) +
           r('항목', f.category, 1) + r('날짜', u.dateLabel(f.date) + (u.dateLabel(f.date).includes('월') ? '' : ' · ' + shortDate(f.date)), 3) +
           (String(f.memo || '').trim() ? r('메모', f.memo.trim(), 4) : '') +
-          '<div class="r total"><span>금액</span><b>' + u.won(f.amount) + '<button type="button" data-goto="2">고치기</button></b></div></div>' +
+          '<div class="r total"><span>금액</span><b>' + u.won(f.amount) + '<button type="button" data-goto="2">고치기</button></b></div></div>' + (f.type === 'sales' ? lastHtml(f.category, f.date) : '') +
           '<p class="muted small" style="margin-top:16px;text-align:center">' + esc(u.readWon(f.amount)) + '</p>',
         click: (e, f) => { const b = e.target.closest('[data-goto]'); if (!b) return; const want = ['무엇을', '어디서', '얼마', '언제', '메모'][+b.dataset.goto];
           const idx = steps.filter((s) => !s.when || s.when(f)).findIndex((s) => s.name === want); if (idx >= 0) ui.ivGo(idx); } }
@@ -137,9 +137,9 @@
       const sameDay = f.type === 'sales' ? st.S.ledger.filter((e) => e.type === 'sales' && e.date === f.date) : [];
       const clash = TOT.test(f.category) ? sameDay.some((e) => !TOT.test(e.category) && CH.test(e.category)) : CH.test(f.category) && sameDay.some((e) => TOT.test(e.category));
       const save = () => {
-        const row = st.add({ type: f.type, date: f.date, category: f.category, amount: f.amount, memo: (f.memo || '').trim(), scope: f.type === 'sales' ? undefined : f.scope, link: pre.link || '' });
+        const k = st.track(() => st.add({ type: f.type, date: f.date, category: f.category, amount: f.amount, memo: (f.memo || '').trim(), scope: f.type === 'sales' ? undefined : f.scope, link: pre.link || '' })); const row = k.out;
         if (pre.onSaved) pre.onSaved(row);
-        doneSheet(row, pre);
+        doneSheet(row, pre, k.undo);
       };
       const dl = u.dateLabel(f.date);
       if (clash) return ui.confirmBox(dl + (/^(오늘|어제|그제)$/.test(dl) ? '는' : '에는') + ' 이미 ' + (TOT.test(f.category) ? '홀 · 배달 매출이 나눠서' : '총매출이') + ' 적혀 있어요. 함께 적으면 두 번 세지 않게 총매출은 합계에서 빼고 보여 드려요. 그래도 적을까요?', '그래도 적기', '적지 않기', save);
@@ -147,6 +147,9 @@
     } });
   }
   const shortDate = (d) => { const x = u.parse(d); return (x.getMonth() + 1) + '월 ' + x.getDate() + '일 ' + u.WD[x.getDay()] + '요일'; };
+
+  // v64.28 매출 금액 칸 옆 「지난주 토요일 52만」 — 같은 항목 · 같은 요일
+  function lastHtml(c, d) { const p = st.lastSay(c, d); return p ? '<p class="lastwk">' + p.label + ' ' + p.wd + '요일 <b>' + esc(p.man) + '</b></p>' : ''; }
 
   function recallBox() {
     const list = st.S.ledger.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).filter((e, i, arr) => arr.findIndex((x) => x.category === e.category && x.amount === e.amount) === i).slice(0, 3);
@@ -185,7 +188,7 @@
     inp.value = b.dataset.memo; inp.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-  function doneSheet(row, pre) {
+  function doneSheet(row, pre, undo) {
     const c = st.S.config;
     const m = st.month(u.ym(row.date));
     const line = row.type === 'sales'
@@ -196,11 +199,13 @@
       '<p class="muted fade" style="--d:.4s">' + esc(row.category) + ' ' + u.won(row.amount) + '<br>' + esc(line) + '</p></div>' +
       '<div class="fade" style="--d:.6s;display:grid;gap:12px;margin-top:20px">' +
       (pre.next ? '<button class="btn pri block" data-d="next">' + esc(pre.next.label) + '</button>' : '<button class="btn pri block" data-d="more">하나 더 적기</button>') +
-      '<div class="row2"><button class="btn ghost" data-d="photo">' + ui.ic('camera') + ' 영수증 붙이기</button><button class="btn ghost" data-d="home">처음으로</button></div></div>');
+      '<div class="row2"><button class="btn ghost" data-d="photo">' + ui.ic('camera') + ' 영수증 붙이기</button><button class="btn ghost" data-d="home">처음으로</button></div><button class="link" data-d="undo" style="justify-self:center">방금 적은 것 되돌리기</button></div>');
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-d]'); if (!b) return; GC.ui.closeSheet(el);
       const d = b.dataset.d;
       if (d === 'more') write({ kind: row.type === 'sales' ? 'in' : 'out', date: row.date });
+      if (d === 'undo') { undo(); ui.toast('되돌렸어요'); }
+      if (d === 'home') ui.undoToast('장부에 적었어요', () => { undo(); });
       if (d === 'next') pre.next.run();
       if (d === 'photo') GC.tools.attachPhoto(row.id);
       if (d === 'home') { if (GC.ui.current().name !== 'home') GC.ui.home(); else GC.ui.refresh(); }
@@ -215,14 +220,14 @@
     if (!y.missing.length) { ui.toast('어제 매출은 다 적혀 있어요'); return; }
     const f = {}; y.missing.forEach((c, i) => { f['a' + i] = 0; });
     const steps = y.missing.map((c, i) => ({ name: c, q: '어제 ' + esc(c) + '은 얼마였어요?', lead: hintFor(c), skip: '없었어요', skipKeys: ['a' + i], next: () => '다음',
-      body: (f) => ui.amountPad(f, 'a' + i), check: (f) => f['a' + i] > 0 ? '' : '금액을 눌러 주세요. 어제 이 매출이 없었으면 "없었어요"를 누르세요.' }));
+      body: (f) => lastHtml(c, y.date) + ui.amountPad(f, 'a' + i), check: (f) => f['a' + i] > 0 ? '' : '금액을 눌러 주세요. 어제 이 매출이 없었으면 "없었어요"를 누르세요.' }));
     steps.push({ name: '확인', q: '어제 매출을 이렇게 적을게요.', next: () => '장부에 적기',
       body: (f) => '<div class="receipt">' + y.list.map((x) => { const i = y.missing.indexOf(x.c); const v = i >= 0 ? f['a' + i] || 0 : x.amt;
         return '<div class="r"><span>' + esc(x.c) + (i >= 0 ? '' : ' <span class="tag">적혀 있음</span>') + '</span><b>' + (v ? u.won(v) : '없음') + '</b></div>'; }).join('') +
         '<div class="r total"><span>어제 합계</span><b>' + u.won(y.list.reduce((a, x) => { const i = y.missing.indexOf(x.c); return a + (i >= 0 ? f['a' + i] || 0 : x.amt); }, 0)) + '</b></div></div>' });
     ui.ask({ name: '어제 매출', form: f, steps, finish: (f) => {
-      let n = 0; y.missing.forEach((c, i) => { if (f['a' + i] > 0) { st.add({ type: 'sales', date: y.date, category: c, amount: f['a' + i], memo: '' }); n++; } });
-      ui.toast(n ? '어제 매출 ' + n + '건을 적었어요' : '적을 것이 없었어요'); ui.refresh();
+      const k = st.track(() => y.missing.forEach((c, i) => { if (f['a' + i] > 0) st.add({ type: 'sales', date: y.date, category: c, amount: f['a' + i], memo: '' }); }));
+      ui.undoToast(k.n ? '어제 매출 ' + k.n + '건을 적었어요' : '적을 것이 없었어요', k.n && k.undo); ui.refresh();
     } });
   }
   function hintFor(c) {
@@ -249,8 +254,8 @@
         check: (f) => f.pick.length ? '' : '하나 이상 남겨 주세요.' }
     ], finish: (f) => {
       const picked = due.filter((d) => f.pick.includes(d.from));
-      picked.forEach((d) => st.add({ type: 'fixed', scope: d.scope, date: d.date, category: d.category, amount: d.amount, memo: d.memo || '', copiedFromMonth: u.prevYm(k) }));
-      ui.toast(W + ' ' + picked.length + '건을 적었어요'); ui.refresh();
+      const tr = st.track(() => picked.forEach((d) => st.add({ type: 'fixed', scope: d.scope, date: d.date, category: d.category, amount: d.amount, memo: d.memo || '', copiedFromMonth: u.prevYm(k) })));
+      ui.undoToast(W + ' ' + picked.length + '건을 적었어요', tr.undo); ui.refresh();
     } });
   }
 

@@ -65,6 +65,7 @@
       '<button class="btn sm ghost mctx-b" data-act="fixed-in">고정비·예정 지출 넣기</button>';
     return h ? '<div class="mctx-w">' + h + '</div>' : '';
   }
+  // v64.28 이익률은 「만 원 팔면」 카드(js/slip.js)로 옮겨 한 번만. 장부가 한 달치 안 되면 이익률은 어디에도 안 보여 줌
   function homeNums(m, k, t) {
     const [, end] = [k + '-01', k + '-' + u.pad(u.daysIn(...k.split('-').map(Number)))];
     const fut = st.inRange(u.addDays(t, 1), end).filter((e) => e.type !== 'sales');
@@ -73,7 +74,7 @@
     const bits = [];
     if (fut.length) bits.push('앞으로 나갈 돈 ' + fut.length + '건 ' + u.man(futSum));
     if (f) bits.push('이대로면 이달 말 ' + u.man(Math.round(f.net / 10000) * 10000) + ' 남을 것 같아요');
-    return '<div class="sum3 home-n"><div><span>매출</span><b>' + u.man(m.sales) + '</b></div><div><span>가게 지출</span><b>' + u.man(m.store) + '</b></div><div><span>이익률</span><b>' + (m.margin == null ? '-' : m.margin + '%') + '</b></div></div>' + marginCtx(m, k, t) +
+    return '<div class="sum3 home-n two"><div><span>매출</span><b>' + u.man(m.sales) + '</b></div><div><span>가게 지출</span><b>' + u.man(m.store) + '</b></div></div>' + GC.slip.html(t) + (GC.slip.ready(t) ? marginCtx(m, k, t) : st.fixedDue(k).length ? '<button class="btn sm ghost mctx-b" data-act="fixed-in">고정비·예정 지출 넣기</button>' : '') +
       (bits.length ? '<p class="home-f" data-act="brief">' + esc(bits.join(' · ')) + '</p>' : '');
   }
   screens.home = {
@@ -82,7 +83,8 @@
       const c = cfg(); const t = u.today(); const k = u.ym(t); const l = L();
       const cmp = st.compare(k); const m = cmp.cur; const p = cmp.prev; const now = cmp.curToDate;
       const y = pocket() ? null : st.yesterday();
-      const due = st.fixedDue().filter((d) => d.date <= u.addDays(t, 3));
+      st.runRules(); // v64.28 새 달이면 「매달 저절로」 고정비를 먼저 적어 둠
+      const due = st.fixedDue().filter((d) => d.date <= u.addDays(t, 3) && !st.rules().some((r) => r.category === d.category && r.scope === d.scope));
       const dSales = p.sales ? Math.round((now.sales - p.sales) / p.sales * 100) : null;
       let say = '';
       if (pocket()) say = '이번 달 ' + l.sales + ' ' + u.man(m.sales) + ', ' + l.out + ' ' + u.man(m.store + m.personal) + '이에요.';
@@ -95,6 +97,8 @@
       // v64.19 자정~새벽엔 아직 정산 전이라 「손으로 적어야 하나?」 오해만 산다 → 06:00부터, 피클 먼저 (타일·요약 화면은 그대로)
       if (yOk && new Date().getHours() >= 6) nudges.push({ id: 'yday', cls: 'soft', icon: 'sun', text: '어제 <b>' + esc(y.missing.join(', ')) + '</b>' + u.josa(y.missing[y.missing.length - 1], '이', '가').slice(y.missing[y.missing.length - 1].length) + ' 아직 비어 있어요.<small class="muted nudge-hint">피클이 어제 매출을 채워 넣어요. 아직 안 들어왔으면 피클에게 부탁해 보세요.</small>', acts: [['yday-pickle', '🤖 피클에게 채워달라고 하기', 'pri'], ['yday-fill', '직접 적기', 'ghost'], ['yday-off', '어제는 쉬었어요', 'ghost'], ['yday', '어제 매출 보기', 'ghost']] });
       if (GC.backfill.worthAsking()) nudges.push({ id: 'backfill', icon: 'book', text: st.S.ledger.length < 40 ? '아직 장부가 가벼워요. <b>지난 내역도 함께 채워</b> 볼까요?' : '<b>지난 내역도 채워</b> 두면 지난해와 견줄 수 있어요.', acts: [['backfill', '함께 채우기', 'pri'], ['nudge-later', '나중에', 'ghost']] });
+      const rh = st.recHint(); // v64.28 석 달 내리 나간 고정비 → 매달 저절로
+      if (rh) nudges.push({ id: 'rec', icon: 'receipt', text: '<b>' + esc(u.josa(rh.category, '이', '가')) + '</b> 석 달 내리 ' + rh.day + '일쯤 ' + u.man(rh.amount) + ' 나갔어요. 매달 저절로 적을까요?', acts: [['rec-on', '그렇게 하기', 'pri'], ['rec-no', '이번 달은 괜찮아요', 'ghost']] });
       if (due.length) nudges.push({ id: 'fixed', icon: 'receipt', text: '이번 달 <b>' + esc(due.slice(0, 2).map((d) => d.category).join(', ')) + (due.length > 2 ? ' 등 ' + due.length + '건' : '') + '</b>, 지난달처럼 적을까요?', acts: [['fixed-all', '네, 적어 주세요', 'pri'], ['nudge-later', '나중에', 'ghost']] });
       const pn = GC.pocket.nudge(); if (pn) nudges.unshift(pn); // v64.14 호칭 · 예산이 비었으면 먼저
       const hide = S().seen['nudge-' + t] || [];
@@ -106,14 +110,14 @@
         '<section class="brief fade" style="--d:.5s"><div class="eyebrow">이번 달 ' + l.net + '</div>' +
         '<div class="big"><span data-count="' + netNow + '">0</span><small>원</small></div>' +
         '<p class="say">' + say + '</p>' +
-        (!pocket() && m.sales ? homeNums(m, k, t) : '') + (!pocket() ? GC.bench.html(t) + GC.deposit.html(t) : '') +
+        (pocket() ? '' : m.sales ? homeNums(m, k, t) : GC.slip.html(t)) + (!pocket() ? GC.bench.html(t) + GC.deposit.html(t) : '') +
         (goal ? '<div class="meter"><i style="--w:' + Math.min(100, u.pct(pocket() ? Math.max(0, netNow) : m.sales, goal)) + '%"></i></div><div class="meter-l"><span>' + (pocket() ? '모을 돈 ' : '목표 ') + u.man(goal) + '</span><span>' + u.pct(pocket() ? Math.max(0, netNow) : m.sales, goal) + '%</span></div>' : '') +
         '</section>' + GC.pocket.html(t) +
         shown.map((n, i) => '<div class="nudge fade ' + (n.cls || '') + '" style="--d:' + (.6 + i * .1) + 's"><div class="dot">' + ic(n.icon) + '</div><div><p>' + n.text + '</p><div class="acts">' +
           n.acts.map(([a, lb, cls]) => '<button class="btn sm ' + cls + '" data-act="' + a + '" data-n="' + n.id + '">' + lb + '</button>').join('') + '</div></div></div>').join('') +
         '<h2 class="ask-title fade" style="--d:.7s">무엇을 도와드릴까요?</h2>' +
-        '<form class="qform fade" style="--d:.75s" data-quick autocomplete="off"><label for="qIn">한 줄로 말씀하셔도 알아서 적어 드려요</label>' +
-        '<div class="qrow"><input id="qIn" enterkeyhint="done" placeholder="' + esc(quickExample()) + '" maxlength="80">' +
+        '<form class="qform fade" style="--d:.75s" data-quick autocomplete="off"><label for="qIn">' + (pocket() ? '말하듯 여러 건을 한 번에, 카드 문자도 붙여 넣으세요' : '말하듯 여러 건을 한 번에, 카드 문자도 통째로 붙여 넣으세요') + '</label>' +
+        '<div class="qrow"><textarea id="qIn" rows="1" enterkeyhint="done" placeholder="' + esc(quickExample()) + '"></textarea>' +
         (GC.quick.canListen() ? '<button type="button" class="qmic" data-act="q-mic" aria-label="말로 적기">' + ic('mic') + '</button>' : '') +
         '<button type="submit" class="qgo">적기</button></div><p class="qhint" id="qHint" aria-live="polite"></p></form>' +
         '<button type="button" class="btn block qr-photo fade" data-act="in-photo" style="--d:.8s">📷 영수증 사진으로 넣기</button>' +
@@ -135,18 +139,27 @@
   };
   function quickExample() {
     const c = cfg();
-    if (pocket()) return '예) 어제 ' + (c.variable[0] || '장보기') + ' 3만 5천 원';
-    const app = (c.apps && c.apps[0]) || '홀';
-    return '예) 어제 ' + app + ' 32만 원';
+    if (pocket()) return '예) 어제 편의점 4500원, 버스 1500원';
+    const app = (c.apps && c.apps[0]) || '포장';
+    return '예) 어제 홀 85만 ' + app + ' 32만, 양파 3만 5천원';
   }
   function bindQuick(el) {
     const f = el.querySelector('[data-quick]'); if (!f) return;
     const inp = f.querySelector('#qIn'); const hint = f.querySelector('#qHint');
-    const show = () => { const v = inp.value.trim(); if (!v) { hint.textContent = ''; return; }
-      const p = GC.quick.parse(v); const d = GC.quick.describe(p);
-      hint.innerHTML = d ? '<span>이렇게 알아들었어요</span> ' + esc(d) : '<span>조금 더 말씀해 주세요</span> 예) 식자재 12만 원'; };
+    const show = () => { inp.style.height = ''; if (inp.scrollHeight > inp.clientHeight + 4) inp.style.height = Math.min(160, inp.scrollHeight + 2) + 'px';
+      const v = inp.value.trim(); if (!v) { hint.textContent = ''; return; }
+      const k = GC.quick.kindOf(v), say = (a, b) => { hint.innerHTML = '<span>' + a + '</span> ' + esc(b); };
+      if (k === 'many') { const r = GC.quick.many(v); return say(r.length + '건으로 알아들었어요', r.map((x) => x.category + ' ' + u.man(x.amount)).join(' · ')); }
+      if (k === 'sms') return say('카드 문자', GC.sms.split(v).length + '통이에요. 「적기」를 누르면 바로 넣어요');
+      if (k === 'auto' || k === 'table') return say(k === 'auto' ? '피클이 준 글' : '표', '이에요. 「적기」를 눌러 주세요');
+      const d = GC.quick.describe(GC.quick.parse(v));
+      if (d) say('이렇게 알아들었어요', d); else say('조금 더 말씀해 주세요', '예) 식자재 12만 원'); };
+    const send = () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } GC.quick.take(v, () => { inp.value = ''; if (inp.isConnected) show(); }); };
     inp.addEventListener('input', show);
-    f.addEventListener('submit', (e) => { e.preventDefault(); const v = inp.value.trim(); if (!v) { inp.focus(); return; } GC.quick.start(v); inp.value = ''; show(); });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+    // 카드 문자는 붙여 넣는 순간 바로 등록(되돌리기 있음). 다른 말을 적던 중이면 기다림
+    inp.addEventListener('paste', () => { const had = inp.value.trim(); setTimeout(() => { if (!had && GC.quick.kindOf(inp.value) === 'sms') send(); }, 0); });
+    f.addEventListener('submit', (e) => { e.preventDefault(); send(); });
   }
   let rec = null;
   function quickMic(b) {
@@ -231,7 +244,7 @@
     const net = pocket() ? s.sales - s.store : s.net;
     const pm = prev ? (pocket() ? null : prev.margin) : null;
     cards.push({ eyebrow: pocket() ? '남은 돈' : '가게에 남은 돈', h: (pocket() ? '' : l.sales + '에서 지출을 빼면<br>') + '<b>' + esc(u.man(net)) + '</b>' + (pocket() ? '이 남았어요.' : '이 남아요.'),
-      body: pocket() ? '' : '<div class="figure">' + (s.sales ? s.margin : '-') + '<small style="font-size:1rem;color:var(--sub)"> % 이익률</small></div>' + (!isYear && per === curK ? marginCtx(s, curK, t) : '') + (pm != null && prev.sales ? '<p class="muted" style="margin:0">' + PL + ' 같은 기간은 ' + pm + '%였어요.</p>' : ''),
+      body: pocket() ? '' : GC.slip && !GC.slip.ready(t) ? '<p class="slip-need">' + GC.slip.NEED + '</p>' : '<div class="figure">' + (s.sales ? s.margin : '-') + '<small style="font-size:1rem;color:var(--sub)"> % 이익률</small></div>' + (!isYear && per === curK ? marginCtx(s, curK, t) : '') + (pm != null && prev.sales ? '<p class="muted" style="margin:0">' + PL + ' 같은 기간은 ' + pm + '%였어요.</p>' : ''),
       note: pocket() ? '' : '이익률은 남은 돈을 매출로 나눈 값이에요.' });
     // 6. 월말 예상
     if (!isYear && per === curK && !pocket()) {
@@ -340,7 +353,7 @@
   function itemRow(e) {
     const inc = e.type === 'sales';
     const fut = e.date > u.today();
-    return '<button class="item' + (fut ? ' fut' : '') + '" data-act="detail" data-id="' + esc(e.id) + '">' + (pocket() && !inc ? GC.pocket.chip(e.category) : '') + '<div class="it"><b>' + (e.sticker ? '<span class="it-stk">' + GC.bridge.stickerHtml(e.sticker, 20) + '</span>' : '') + esc(e.category) + (fut ? '<span class="tag">예정</span>' : '') + (e.est ? '<span class="tag">어림</span>' : '') + (e.copiedFromMonth ? '<span class="tag">지난달처럼</span>' : '') + (e.link ? '<span class="tag">링크</span>' : '') +
+    return '<button class="item' + (fut ? ' fut' : '') + '" data-act="detail" data-id="' + esc(e.id) + '">' + (pocket() && !inc ? GC.pocket.chip(e.category) : '') + '<div class="it"><b>' + (e.sticker ? '<span class="it-stk">' + GC.bridge.stickerHtml(e.sticker, 20) + '</span>' : '') + esc(e.category) + (fut ? '<span class="tag">예정</span>' : '') + (e.est ? '<span class="tag">어림</span>' : '') + (e.copiedFromMonth ? '<span class="tag">지난달처럼</span>' : '') + (e.rec ? '<span class="tag">매달</span>' : '') + (e.link ? '<span class="tag">링크</span>' : '') +
       (e.scope === 'personal' ? '<span class="tag p">개인</span>' : '') + (e.type === 'fixed' ? '<span class="tag">고정</span>' : '') + (e.by === 'pickle' ? '<span class="tag ai">AI</span>' : '') + (e.by === 'auto' ? '<span class="tag au">자동</span>' : '') + (e.by === 'sms' ? '<span class="tag au">문자</span>' : '') + (e.receipts && e.receipts.length ? '<span class="tag">영수증</span>' : '') + (e.src && GC.backfill.TAG(e.src) ? '<span class="tag bf">' + esc(GC.backfill.TAG(e.src)) + '</span>' : '') +
       '</b><span>' + esc(e.memo || u.dateLabel(e.date)) + '</span></div><span class="ia' + (inc ? ' gain' : '') + '">' + (inc ? '+' : '') + u.won(e.amount) + '</span></button>';
   }
@@ -497,7 +510,8 @@
       '<h3>현황 보기</h3><p>"이번 달 현황 보기"를 누르시면 기간을 여쭤본 뒤, 매출 · 지출 · 남은 돈 · 이달 말 예상을 한 장씩 보여 드려요.</p>' +
       '<h3>어제 매출 확인</h3><p>매출 칸마다 어제 돈이 적혔는지 봐 드려요. 빠진 곳은 바로 이어서 적을 수 있어요.</p>' +
       '<h3>영수증 · 카드내역</h3><p>영수증 사진을 붙이거나, 홈택스 · 카드사 엑셀 파일을 올리시면 지출로 한 번에 옮겨 드려요. 같은 건은 두 번 적지 않아요.</p>' +
-      '<h3>고치거나 지우기</h3><p>"장부 내역"에서 한 건을 누르면 고치기와 지우기가 나와요. 지운 뒤에도 바로 "되돌리기"를 누르시면 살아나요.</p>' +
+      '<h3>고치거나 지우기</h3><p>"장부 내역"에서 한 건을 누르면 고치기와 지우기가 나와요. 적거나 고치거나 지운 뒤에도 바로 "되돌리기"를 누르시면 이전으로 돌아가요.</p>' +
+      '<h3>한 칸에 여러 건 적기</h3><p>첫 화면 칸에 ' + (pocket() ? '"어제 편의점 4500원, 버스 1500원"' : '"어제 홀 85만 배민 32만, 마트에서 양파 3만 5천원"') + '처럼 적으시면 여러 건을 나눠서 보여 드려요. 카드 승인 · 취소 문자 여러 통을 통째로 붙여 넣으셔도 돼요.</p>' +
       '<h3>글씨가 작으면</h3><p>설정에서 글씨 크기를 "크게"나 "아주 크게"로 바꾸세요.</p></div>'
   };
 
@@ -554,6 +568,10 @@
       case 'fixed-in': { const n = st.fixedDue(u.ym(u.today())).length;
         return ui.sheet('<div class="choices fx-in">' + choice('fixed-all', 'receipt', '지난달 고정비 불러오기', n ? '아직 안 적은 ' + n + '건을 한 번에' : '지난달 고정비를 이번 달로') +
           choice('fixed-write', 'pen', '고정비·예정 지출 직접 넣기', '날짜에서 「다른 날」을 고르면 앞으로 낼 날도 넣을 수 있어요') + '</div>', { title: '고정비·예정 지출 넣기' }); }
+      case 'slip': return GC.slip.open(b.dataset.g);
+      case 'rec-on': { const h = st.recHint(); if (!h) return ui.refresh(); let r; const k = st.track(() => { r = st.addRule(h); }); ui.refresh();
+        return ui.undoToast(u.josa(h.category, '을', '를') + ' 매달 ' + h.day + '일에 저절로 적을게요', () => { k.undo(); st.dropRule(r.id); }); }
+      case 'rec-no': { const h = st.recHint(); if (h) { const A = GC.auto._A(); A.recNo = Object.assign({}, A.recNo, { [h.category]: u.ym(u.today()) }); st.save(); } return ui.refresh(); }
       case 'fixed-write': ui.closeSheet(); return GC.flows.write({ kind: 'out', scope: 'store' });
       case 'fixed-copy': { const k = (p && p.k && p.k.length === 7) ? p.k : u.ym(u.today()); return GC.flows.fixedAll(k); }
       case 'nudge-later': { const k = 'nudge-' + u.today(); S().seen[k] = (S().seen[k] || []).concat(b.dataset.n); st.save(); return ui.refresh(); }
