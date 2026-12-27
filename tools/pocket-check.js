@@ -3,13 +3,13 @@
 // 실행: 저장소 폴더에서 node tools/pocket-check.js [스크린샷 폴더]  (FIREBASE_DIR 은 app-check 와 같음)
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), vm = require('vm');
-const ROOT = path.resolve(__dirname, '..'), PORT = 8779, BASE = `http://localhost:${PORT}/gagecockpit/`, SHOTS = process.argv[2];
+const ROOT = path.resolve(__dirname, '..'), PORT = 8779, BASE = `http://localhost:${PORT}/`, SHOTS = process.argv[2];
 const FB = process.env.FIREBASE_DIR || '';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.css': 'text/css' };
 const server = http.createServer((q, r) => {
   const u = decodeURIComponent(new URL(q.url, BASE).pathname);
-  if (!u.startsWith('/gagecockpit/')) { r.writeHead(404); return r.end(); }
-  const f = path.join(ROOT, u.slice('/gagecockpit/'.length) || 'index.html');
+  if (!u.startsWith('/')) { r.writeHead(404); return r.end(); }
+  const f = path.join(ROOT, u.slice('/'.length) || 'index.html');
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 });
@@ -23,7 +23,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const SW = src('sw.js'), AG = src('ai-agent.txt'), D2 = src('2d.html');
   const emb = (/<script type="text\/plain" id="ai-agent-instructions">([\s\S]*?)<\/script>/.exec(D2) || [])[1] || '';
-  ok('버전 v64.31 (sw.js · 2d.html · 3d.html) · 셸 · app.html 에 js/pocket.js', SW.includes("const VERSION = 'v64.31'") && D2.includes("window.APP_VERSION = 'v64.31'") && src('3d.html').includes("const APP_VERSION = 'v64.31'") &&
+  ok('버전 v64.32 (sw.js · 2d.html · 3d.html) · 셸 · app.html 에 js/pocket.js', SW.includes("const VERSION = 'v64.32'") && D2.includes("window.APP_VERSION = 'v64.32'") && src('3d.html').includes("const APP_VERSION = 'v64.32'") &&
     SW.includes("'js/bench.js', 'js/pocket.js'") && src('app.html').includes('<script src="js/pocket.js"></script>'));
   ok('ai-agent.txt v62: 개인(용돈기입장) 브리핑 · 12번 용돈기입장 단락(basis pocket · k budget/top/fixed/tip · 호칭 nick · 사장님 금지) · 2d.html 사본과 똑같음',
     AG.includes('(v63 · 2026-12-22 ·') && /\[용돈기입장일 때 — 가게 진단 대신 개인 브리핑\]/.test(AG) && AG.includes("basis:'pocket'") && ["k:'budget'", "k:'top'", "k:'fixed'", "k:'tip'"].every((x) => AG.includes(x)) && /호칭은 config\.nick \+ 님\(없으면 「회원님」\)/.test(AG) && emb.trim() === AG.trim());
@@ -99,7 +99,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await next(p); await sleep(900);
     const s6 = await p.evaluate(() => ({ n: document.getElementById('ivName').textContent, q: document.querySelector('#ivStep .iv-q').textContent.replace(/\s+/g, ''), t: document.getElementById('pkPrompt').textContent, nx: document.getElementById('ivNext').textContent, sk: document.getElementById('ivSkip').textContent, no: document.getElementById('ivNo').textContent }));
     ok('인터뷰 마지막 「내 비서(피클)한테 연결하기」: 전용 글(내 주소 · 사용법 · 호칭 · 예산) · 장사 말 0 · 「복사하고 피클로 공유하기」 · 「나중에」 · 7 / 7', s6.n === '피클 연결' && s6.q === '내비서(피클)한테연결하기' && s6.no === '7 / 7' && s6.nx === '복사하고 피클로 공유하기' && s6.sk === '나중에' &&
-      s6.t.includes('https://craftburgers1.github.io/gagecockpit/?mode=pocket&by=pickle') && s6.t.includes('gagecockpit/ai-agent-pocket.txt') && s6.t.includes('내 호칭: 민수님') && s6.t.includes('한 달 예산: 500,000원') && !s6.t.includes('모을 돈 목표') && !SHOPW.test(s6.t) && !/\n\n\n/.test(s6.t), s6);
+      s6.t.includes('https://gagecockpit.com/?mode=pocket&by=pickle') && s6.t.includes('https://gagecockpit.com/ai-agent-pocket.txt') && s6.t.includes('내 호칭: 민수님') && s6.t.includes('한 달 예산: 500,000원') && !s6.t.includes('모을 돈 목표') && !SHOPW.test(s6.t) && !/\n\n\n/.test(s6.t), s6);
     ok('피클 연결 단계 360px 넘침 0', (await over(p)) <= 0); await shot(p, 'pocket-connect');
     // 공유: 되면 홈으로 + 보냄 표시, 닫으면 복사 여부를 사실대로, 둘 다 안 되면 손으로 복사할 글
     const shareAs = async (mode, clip) => { await p.evaluate(([mode, clip]) => { window.__sent = null; document.querySelectorAll('.sh-wrap').forEach((x) => x.remove());

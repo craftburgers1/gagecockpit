@@ -18,7 +18,7 @@
   const RANKS = [['훈련병', 0], ['이병', 1], ['일병', 2], ['상병', 3], ['병장', 5], ['하사', 7], ['중사', 10], ['상사', 13], ['소위', 16], ['중위', 20],
     ['대위', 25], ['소령', 30], ['중령', 36], ['대령', 42], ['준장', 50, '⭐'], ['소장', 65, '⭐⭐'], ['중장', 80, '⭐⭐⭐'], ['대장', 100, '⭐⭐⭐⭐'], ['대통령', 150, '🏆']];
   const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 헷갈리는 0·O·1·I 없음
-  const LINK = 'https://craftburgers1.github.io/gagecockpit/app.html?ref='; // + 코드 + '&start=1' (inviteUrl) — start=1 이 없으면 2d.html 이 소개로 보내 환영 카드를 못 본다
+  const LINK = 'https://gagecockpit.com/app.html?ref='; // + 코드 + '&start=1' (inviteUrl) — start=1 이 없으면 2d.html 이 소개로 보내 환영 카드를 못 본다
   const inviteUrl = code => LINK + code + '&start=1';
   const SHARE_TEXT = '사장님, 제가 쓰는 가게콕핏 초대할게요! 이 링크로 들어와서 시작하면 우리 둘 다 7일 무료로 연장돼요. (지금은 Android 전용이에요)';
   const SKU = 'cockpit_lifetime_9900', PLAY_BILLING = 'https://play.google.com/billing', PLAY_STORE = 'https://play.google.com/store/apps/details?id=com.craftburgers.storecockpit';

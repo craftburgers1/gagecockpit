@@ -1,4 +1,5 @@
-// 가게콕핏(통합판 · https://craftburgers1.github.io/gagecockpit/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// 가게콕핏(통합판 · https://gagecockpit.com/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.32 — 새 주소 gagecockpit.com(맨 위 경로 /). 근태앱은 staff.gagecockpit.com · 셸 파일 목록 변화 없음
 // v64.31 — 자동 연결 화면의 카드 문자 칸을 한 줄로 접어 둠(들어온 문자가 있을 때만 펼침)
 // v64.30 — 소개 첫 화면 버튼 3개를 같은 크기 · 테두리로 맞춤(첫 버튼만 튀던 것)
 // v64.29 — 직원관리 앱 출퇴근 기록을 읽어(읽기 전용) 급여 적기 전에도 만 원 지폐에 사람값을 미리 반영
@@ -35,7 +36,7 @@
 // v64.0 — 계급 띠(홈 맨 위)·「내 계급」 화면·초대 조용한 실패 막기·구매 복원·연결 점검 · 홈(이번 주 띠·타일·자주 찾는 곳) · 새 달력 스티커(2D 와 같은 칸) · 셸 파일: js/kok.js, js/rank.js 추가
 // v63.1 — 📸 영수증 사진: 고르면 금액 인터뷰 대신 사진 + 피클 지시문을 공유 시트로 바로 피클에게(실패하면 다시 보내기 시트) · 셸 파일 목록 변화 없음
 // v63.0 — 통합: 소개(index.html) = 원래 가게콕핏 · 안쪽(app.html) = 컨시어지 · 예전 화면(2d.html)·3D(3d.html)는 더보기 안쪽.
-//   캐시 이름 앞머리를 'gcpit-' 로 바꿨다: 같은 출처(craftburgers1.github.io)의 원래 앱(/BUSINESS/, 'gagecockpit-')과 서로 캐시를 지우지 않게.
+//   캐시 이름 앞머리를 'gcpit-' 로 바꿨다: 옛 주소(craftburgers1.github.io)에서 같은 출처였던 원래 앱(/BUSINESS/, 'gagecockpit-')과 서로 캐시를 지우지 않게.
 // 아래는 원래 가게콕핏 서비스 워커의 설명 그대로:
 // v62.35 — 🏷️ 머리글 이용권 배지(planBadge) · 💳 Play 결제가 실제로 열리는 앱(v3 내부 테스트)에서는 잠금이 꺼져 있어도 9,900원 버튼 · 셸 파일 목록 변화 없음
 // v62.34 — 📤 원탭 친구 초대(공유 시트·링크만으로 둘 다 7일 · 환영 카드) · 💳 Google Play 결제(cockpit_lifetime_9900, TWA 안에서만) · 셸 파일 목록 변화 없음
@@ -44,7 +45,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.31';
+const VERSION = 'v64.32';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',

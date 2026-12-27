@@ -1,17 +1,17 @@
 // v63 통합판: 소개(index.html) → 안쪽(app.html = 컨시어지) 진입 회귀 확인. 원래 v62.14 확인(2d.html → app.html 로 옮김) + 예전 화면(2d.html) 진입 규칙.
 // v62.14 진입 회귀 확인(Playwright). 실행: 저장소 폴더에서 node tools/entry-check.js [스크린샷 폴더]
-// 저장소를 http://localhost:8766/gagecockpit/ 로 직접 띄워(GitHub Pages 와 같은 경로) 아래를 확인한다. 실패가 하나라도 있으면 exit 1.
+// 저장소를 http://localhost:8766/ 로 직접 띄워(GitHub Pages 와 같은 경로) 아래를 확인한다. 실패가 하나라도 있으면 exit 1.
 // ① 새 컨텍스트 / ② /app.html 직접 ③ 재방문(로그인 표시) ④ ?start=1 ⑤ ?by=pickle ⑥ #id_token= ⑦ 입장 뒤 새로고침 ⑧ index↔2d 루프 없음
 // + TWA(standalone·android-app 리퍼러) · 3D→2D · ?guide=1 · #features · 로그인 진행 중 · 피클 설치 확인 화면(?intro=1)
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..'), PORT = 8766, BASE = `http://localhost:${PORT}/gagecockpit/`;
+const ROOT = path.resolve(__dirname, '..'), PORT = 8766, BASE = `http://localhost:${PORT}/`;
 const SHOTS = process.argv[2];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.css': 'text/css' };
 const server = http.createServer((q, r) => {
   const u = decodeURIComponent(new URL(q.url, BASE).pathname);
-  if (!u.startsWith('/gagecockpit/')) { r.writeHead(404); return r.end(); }
-  let f = path.join(ROOT, u.slice('/gagecockpit/'.length) || 'index.html');
+  if (!u.startsWith('/')) { r.writeHead(404); return r.end(); }
+  let f = path.join(ROOT, u.slice('/'.length) || 'index.html');
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 });
@@ -81,7 +81,7 @@ const page = s => s.replace(BASE, '/');
           below: k && R(k).top >= Math.max(R(p1).bottom, R(s1).bottom), same: k && ['minHeight', 'paddingTop', 'fontSize'].every(x => getComputedStyle(k)[x] === getComputedStyle(s1)[x]), // 320px 에선 용돈기입장 문구가 두 줄이라 실제 높이 대신 높이 규칙을 비교
           h1: [...document.querySelectorAll('.hero h1 > span')].map(s => n(s)).join(''), fs: getComputedStyle(document.querySelector('.hero h1')).fontSize, over: document.documentElement.scrollWidth - innerWidth };
       });
-      ok(`v62.26 근태앱 버튼·h1 3줄 (${w}px)`, a.cnt === 3 && a.txt === '근태앱 바로가기' && a.href === 'https://craftburgers1.github.io/craftburger/' && a.cls === 'btn btn-secondary' && a.svg && a.below && a.same && a.h1 === '111' && a.over === 0, JSON.stringify(a));
+      ok(`v62.26 근태앱 버튼·h1 3줄 (${w}px)`, a.cnt === 3 && a.txt === '근태앱 바로가기' && a.href === 'https://staff.gagecockpit.com/' && a.cls === 'btn btn-secondary' && a.svg && a.below && a.same && a.h1 === '111' && a.over === 0, JSON.stringify(a));
     }
     await p.setViewportSize({ width: 390, height: 844 });
     // ② /app.html 직접

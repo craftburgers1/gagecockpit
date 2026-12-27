@@ -2,10 +2,10 @@
 // 체험판 샘플 장부로: 페이지 순서(첫 화면 → 달력 → 지출 분석 → 채널) · 탭 2개 · 큰 것부터·% 합 100 · 식자재 드릴다운(감자튀김·음료·주류) · 월 이동 · 팁 문구 · 390/320 넘침·금액 잘림
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..'), PORT = 8767, BASE = `http://localhost:${PORT}/gagecockpit/`, SHOTS = process.argv[2];
+const ROOT = path.resolve(__dirname, '..'), PORT = 8767, BASE = `http://localhost:${PORT}/`, SHOTS = process.argv[2];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain', '.svg': 'image/svg+xml' };
-const server = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, BASE).pathname); let f = path.join(ROOT, u.replace(/^\/gagecockpit\//, '') || 'index.html');
-  if (!u.startsWith('/gagecockpit/') || !f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+const server = http.createServer((q, r) => { const u = decodeURIComponent(new URL(q.url, BASE).pathname); let f = path.join(ROOT, u.replace(/^\//, '') || 'index.html');
+  if (!u.startsWith('/') || !f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 let fail = 0, n = 0; const ok = (name, pass, info) => { n++; if (!pass) fail++; console.log((pass ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? '  — ' + (typeof info === 'string' ? info : JSON.stringify(info)) : '')); };
 const TIP = '🤖 "이번 달 커피에 얼마 썼어?"처럼 피클에게 물어보면 바로 알려드려요';

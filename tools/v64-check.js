@@ -2,13 +2,13 @@
 // 실행: 저장소 폴더에서 node tools/v64-check.js [스크린샷 폴더]  (FIREBASE_DIR 은 app-check 와 같음)
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..'), PORT = 8769, BASE = `http://localhost:${PORT}/gagecockpit/`, SHOTS = process.argv[2];
+const ROOT = path.resolve(__dirname, '..'), PORT = 8769, BASE = `http://localhost:${PORT}/`, SHOTS = process.argv[2];
 const FB = process.env.FIREBASE_DIR || '';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.css': 'text/css' };
 const server = http.createServer((q, r) => {
   const u = decodeURIComponent(new URL(q.url, BASE).pathname);
-  if (!u.startsWith('/gagecockpit/')) { r.writeHead(404); return r.end(); }
-  const f = path.join(ROOT, u.slice('/gagecockpit/'.length) || 'index.html');
+  if (!u.startsWith('/')) { r.writeHead(404); return r.end(); }
+  const f = path.join(ROOT, u.slice('/'.length) || 'index.html');
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 });
@@ -358,7 +358,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     {
       const LONG = ['전담 비서', '[형식]', '짐작하지 마', '항목 이름', '비밀번호', '웹 대시보드', '여신금융협회', '#ai-agent-instructions'];
       const RC = '같이 보낸 영수증 사진을 읽어서 장부에 적어 주세요.';
-      const shortOk = (t) => typeof t === 'string' && t.length < 300 && /https:\/\/craftburgers1\.github\.io\/gagecockpit\/\?(mode=pocket&)?by=pickle/.test(t) && t.includes('앱 안에 있는 피클 안내') && !LONG.some((x) => t.includes(x));
+      const shortOk = (t) => typeof t === 'string' && t.length < 300 && /https:\/\/gagecockpit\.com\/\?(mode=pocket&)?by=pickle/.test(t) && t.includes('앱 안에 있는 피클 안내') && !LONG.some((x) => t.includes(x));
       ({ c, p } = await demoPage());
       await p.addScriptTag({ url: BASE + 'soloPickle.js' });
       const sp = await p.evaluate(async () => {
@@ -434,7 +434,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const a = cs.find((x) => x.dataset.act === 'alba'); if (a) a.click(); window.open = keep; return { n: cs.length, first: cs[0] && cs[0].textContent, url, tgt }; });
       for (const m of ['light', 'dark']) { await look(p, m, 'm'); await p.evaluate(() => document.querySelector('.chips').scrollIntoView({ block: 'center' })); await sleep(200); if (m === 'light') await shot(p, '19b-home-chips'); ok('홈 칩 7개 360px 넘침 0 (' + m + ')', (await over(p)) <= 0); }
       await look(p, 'light', 'm');
-      ok('홈 「자주 찾는 곳」 맨 앞 「직원관리」 → 근태관리 앱 새 창', ch.n === 7 && ch.first === '직원관리' && ch.url === 'https://craftburgers1.github.io/craftburger/' && ch.tgt === '_blank', ch);
+      ok('홈 「자주 찾는 곳」 맨 앞 「직원관리」 → 근태관리 앱 새 창', ch.n === 7 && ch.first === '직원관리' && ch.url === 'https://staff.gagecockpit.com/' && ch.tgt === '_blank', ch);
       // 「다른 일 보기」: × · 바깥 · 끌어 닫기
       const open = async () => { await p.evaluate(() => { GC.ui.go('home'); }); await sleep(300); await p.click('[data-act="more"]'); await sleep(500); };
       const isOpen = () => p.evaluate(() => !!document.querySelector('.sh-wrap:not(.closing)'));

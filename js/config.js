@@ -21,5 +21,5 @@ window.GC_CONFIG = window.GC_CONFIG || {
     messagingSenderId: '975736531',
     appId: '1:975736531:web:a0e140c464331bb2ea0e26'
   },
-  appUrl: 'https://craftburgers1.github.io/gagecockpit/'
+  appUrl: 'https://gagecockpit.com/'
 };

@@ -1,7 +1,9 @@
 # gagecockpit
 가게콕핏 — 오리지널 인트로·콕냥 + 새 컨시어지 화면 통합
 
-주소: https://craftburgers1.github.io/gagecockpit/
+주소: https://gagecockpit.com/ (`CNAME`. 옛 주소 craftburgers1.github.io/gagecockpit/ 는 GitHub 가 새 주소로 넘김) · 직원 근태앱: https://staff.gagecockpit.com/
+
+`.well-known/assetlinks.json` 은 Play 앱(`com.craftburgers.storecockpit`)이 주소창 없이 열리게 하는 파일, `.nojekyll` 은 GitHub Pages 가 그 폴더를 빼지 않게 하는 파일이에요. 둘 다 지우지 마세요.
 
 | 파일 | 하는 일 |
 |---|---|

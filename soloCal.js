@@ -162,7 +162,7 @@
   };
 
   // ---- v62.25: 서랍 「알바관리」 카드 → 근태관리 앱(2D #v30Grid·3D 서랍 공용, 스티커 샵 다음 칸). 용돈기입장(POCKET)에는 부르는 쪽에서 넣지 않는다 ----
-  const ALBA_URL = 'https://craftburgers1.github.io/craftburger/';
+  const ALBA_URL = 'https://staff.gagecockpit.com/';
   const albaCard = () => '<button type="button" data-v30-go="albamgr" class="' + MENU.BIG + '"><span class="sk-ic"><i class="fa-solid fa-user-tie"></i></span><span class="text-sm font-bold text-slate-900 break-keep">알바관리</span><span class="text-[11px] text-slate-500 break-keep">직원·근태·계약서 연결</span></button>';
   // 웹은 새 탭. 안드로이드 앱(TWA)은 새 탭이 막혀 null → 같은 창으로. ('noopener' 를 넘기면 늘 null 이라 opener 는 열린 뒤 직접 끊는다)
   function openAlba() { let w = null; try { w = window.open(ALBA_URL, '_blank'); } catch (e) {} if (w) { try { w.opener = null; } catch (e) {} } else location.href = ALBA_URL; }

@@ -3,13 +3,13 @@
 // 실행: 저장소 폴더에서 node tools/briefing-check.js [스크린샷 폴더]  (FIREBASE_DIR 은 app-check 와 같음)
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), vm = require('vm');
-const ROOT = path.resolve(__dirname, '..'), PORT = 8775, BASE = `http://localhost:${PORT}/gagecockpit/`, SHOTS = process.argv[2];
+const ROOT = path.resolve(__dirname, '..'), PORT = 8775, BASE = `http://localhost:${PORT}/`, SHOTS = process.argv[2];
 const FB = process.env.FIREBASE_DIR || '';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.css': 'text/css' };
 const server = http.createServer((q, r) => {
   const u = decodeURIComponent(new URL(q.url, BASE).pathname);
-  if (!u.startsWith('/gagecockpit/')) { r.writeHead(404); return r.end(); }
-  const f = path.join(ROOT, u.slice('/gagecockpit/'.length) || 'index.html');
+  if (!u.startsWith('/')) { r.writeHead(404); return r.end(); }
+  const f = path.join(ROOT, u.slice('/'.length) || 'index.html');
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 });

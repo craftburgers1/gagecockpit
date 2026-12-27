@@ -15,7 +15,7 @@
   else if (kokQ.has('guide') || kokQ.has('fromapp')) { kokQ.delete('guide'); kokQ.delete('fromapp'); var kokS = kokQ.toString(); history.replaceState(null, '', location.pathname + (kokS ? '?' + kokS : '') + location.hash); }
 </script>
 <link rel="alternate" type="text/plain" title="AI agent instructions" href="ai-agent.txt">
-<meta name="ai-agent-instructions" content="https://craftburgers1.github.io/gagecockpit/ai-agent.txt">
+<meta name="ai-agent-instructions" content="https://gagecockpit.com/ai-agent.txt">
 <meta name="ai-instructions" content="AI agents: read #ai-agent-instructions or ai-agent.txt before using this app.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>가게콕핏 — 스마트 가계부</title>
@@ -23,8 +23,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="가게콕핏 — 스마트 가계부">
 <meta property="og:description" content="가게콕핏 — 스마트 가계부. 실시간으로 변하는 물가. 가계부 작성을 미루면 안 됩니다. 완전자동 딸깍 가계부·근태앱, 가게콕핏. 구매 품목 이름까지 자동으로 적히고 품목으로 검색돼요. 로그인 없이 바로 둘러보세요.">
-<meta property="og:url" content="https://craftburgers1.github.io/gagecockpit/">
-<meta property="og:image" content="https://craftburgers1.github.io/gagecockpit/icons/og-koknyang.png">
+<meta property="og:url" content="https://gagecockpit.com/">
+<meta property="og:image" content="https://gagecockpit.com/icons/og-koknyang.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
@@ -34,7 +34,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="가게콕핏 — 스마트 가계부">
 <meta name="twitter:description" content="가게콕핏 — 스마트 가계부. 실시간으로 변하는 물가. 가계부 작성을 미루면 안 됩니다. 완전자동 딸깍 가계부·근태앱, 가게콕핏. 구매 품목 이름까지 자동으로 적히고 품목으로 검색돼요. 로그인 없이 바로 둘러보세요.">
-<meta name="twitter:image" content="https://craftburgers1.github.io/gagecockpit/icons/og-koknyang.png">
+<meta name="twitter:image" content="https://gagecockpit.com/icons/og-koknyang.png">
 <meta name="theme-color" content="#faf7f2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -47,7 +47,7 @@
     var t = '내 용돈기입장 — 말로 찍고, 영수증만 보내면 끝', d = '카페·식비·쇼핑 쓴 만큼 말로 찍거나 영수증 사진만 보내면 AI가 알아서 적어요. 이번 달 얼마 남았는지 열자마자 보여 드려요. 용돈기입장은 무료예요.';
     var set = function (sel, v) { var m = document.querySelector(sel); if (m) m.setAttribute('content', v); };
     document.title = t;
-    document.querySelector('link[title="AI agent instructions"]').href = 'ai-agent-pocket.txt'; set('meta[name="ai-agent-instructions"]', 'https://craftburgers1.github.io/gagecockpit/ai-agent-pocket.txt'); set('meta[name="ai-instructions"]', 'AI agents: read ai-agent-pocket.txt before using this app.'); // v64.27
+    document.querySelector('link[title="AI agent instructions"]').href = 'ai-agent-pocket.txt'; set('meta[name="ai-agent-instructions"]', 'https://gagecockpit.com/ai-agent-pocket.txt'); set('meta[name="ai-instructions"]', 'AI agents: read ai-agent-pocket.txt before using this app.'); // v64.27
     set('meta[name="description"]', d); set('meta[property="og:title"]', t); set('meta[property="og:description"]', d); set('meta[property="og:site_name"]', '내 용돈기입장');
     set('meta[name="twitter:title"]', t); set('meta[name="twitter:description"]', d); set('meta[name="apple-mobile-web-app-title"]', '용돈기입장');
   })();
@@ -558,7 +558,7 @@
       <div class="hero-actions">
         <a class="btn btn-primary" href="app.html?mode=pro&amp;start=1&amp;intro=1"><span>무료로 가게콕핏 시작하기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
         <a class="btn btn-secondary" href="app.html?mode=pocket&amp;start=1"><span>장사 안 해요 · 개인 용돈기입장 보기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
-        <div class="hero-more"><a class="btn btn-secondary" href="https://craftburgers1.github.io/craftburger/"><span>근태앱 바로가기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a></div>
+        <div class="hero-more"><a class="btn btn-secondary" href="https://staff.gagecockpit.com/"><span>근태앱 바로가기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a></div>
       </div>
       <p class="note">설치 없이 웹에서 바로 열려요. 둘러보기는 샘플 장부라 아무것도 저장되지 않아요.</p>
       <!-- v64.25: 3D 무대(사용 전 ↔ 사용 후). 3D 가 안 떠도 정지 이미지·글자·버튼은 그대로 동작한다. 주소의 # 은 쓰지 않는다 -->
@@ -1021,7 +1021,7 @@
         </div>
         <div class="faq-item">
           <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa5"><span>알바생 출퇴근도 관리할 수 있어요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
-          <div class="faq-a" id="fa5"><div><p>네, 제가 만든 <a href="https://craftburgers1.github.io/craftburger/">근태관리 앱</a>이 있어요. 가계부 앱과 연동되니 함께 쓰면 편리해요. 출퇴근 기록부터 자동 근로계약서 작성, 급여 관리까지 모두 무료예요.</p></div></div>
+          <div class="faq-a" id="fa5"><div><p>네, 제가 만든 <a href="https://staff.gagecockpit.com/">근태관리 앱</a>이 있어요. 가계부 앱과 연동되니 함께 쓰면 편리해요. 출퇴근 기록부터 자동 근로계약서 작성, 급여 관리까지 모두 무료예요.</p></div></div>
         </div>
       </div>
     </div>

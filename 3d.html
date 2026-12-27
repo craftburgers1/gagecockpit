@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="alternate" type="text/plain" title="AI agent instructions" href="ai-agent.txt">
-<meta name="ai-agent-instructions" content="https://craftburgers1.github.io/gagecockpit/ai-agent.txt">
+<meta name="ai-agent-instructions" content="https://gagecockpit.com/ai-agent.txt">
 <meta name="ai-instructions" content="AI agents: read #ai-agent-instructions or ai-agent.txt before using this app.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>가게콕핏 3D — 스마트 가계부</title>
@@ -13,8 +13,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="가게콕핏 3D — 스마트 가계부">
 <meta property="og:description" content="카운터 안쪽 내 자리에서 둘러보는 1인칭 3D 가계부 시제품 — 가게콕핏">
-<meta property="og:url" content="https://craftburgers1.github.io/gagecockpit/3d.html">
-<meta property="og:image" content="https://craftburgers1.github.io/gagecockpit/icons/og-koknyang.png">
+<meta property="og:url" content="https://gagecockpit.com/3d.html">
+<meta property="og:image" content="https://gagecockpit.com/icons/og-koknyang.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/png">
@@ -24,7 +24,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="가게콕핏 3D — 스마트 가계부">
 <meta name="twitter:description" content="카운터 안쪽 내 자리에서 둘러보는 1인칭 3D 가계부 시제품 — 가게콕핏">
-<meta name="twitter:image" content="https://craftburgers1.github.io/gagecockpit/icons/og-koknyang.png">
+<meta name="twitter:image" content="https://gagecockpit.com/icons/og-koknyang.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
@@ -2056,7 +2056,7 @@ async function liveSave(act, btn) {
   liveRefresh();
 }
 // 근태관리(다른 Firebase 프로젝트): 그 프로젝트 전용 로그인(solo3dStaffAuth) 후 그 uid로 읽기만
-const STAFF_APP_URL = 'https://craftburgers1.github.io/craftburger/';
+const STAFF_APP_URL = 'https://staff.gagecockpit.com/';
 const ST = { app: null, auth: null, db: null, user: null, state: 'off', staffs: [], att: [], gotS: false, gotA: false, unsubS: null, unsubA: null };
 async function initStaffAuth() {
   try {
@@ -2146,7 +2146,7 @@ function toast(msg, bad) { toastEl.textContent = msg; toastEl.classList.toggle('
 /* =========================================================
    🤖 AI 비서(피클) 자동입력 안내 — 별도 오버레이
    ========================================================= */
-const PICKLE_URL = 'https://craftburgers1.github.io/gagecockpit/?by=pickle', LEDGER_URL = 'https://craftburgers1.github.io/gagecockpit/', STAFF_URL2 = 'https://craftburgers1.github.io/craftburger/';
+const PICKLE_URL = 'https://gagecockpit.com/?by=pickle', LEDGER_URL = 'https://gagecockpit.com/', STAFF_URL2 = 'https://staff.gagecockpit.com/';
 // v64.4: 피클에게 보내는 글은 2~3줄 짧은 글 하나(soloPickle.shortPrompt). 자세한 할 일은 피클이 앱 안 안내·ai-agent.txt에서 스스로 읽는다.
 const aiShortText = pocket => (window.soloPickle && soloPickle.shortPrompt) ? soloPickle.shortPrompt(undefined, pocket) : `가게콕핏(${LEDGER_URL}${pocket ? '?mode=pocket&by=pickle' : '?by=pickle'}) 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요!`;
 const AI_PROS = {
@@ -3582,7 +3582,7 @@ function reportCard() {
   L.forEach((r, i) => { const y = 710 + i * 130; x.fillStyle = '#4a3b30'; x.font = F(44, 800); x.fillText(r.label, 120, y); x.textAlign = 'right'; x.fillText(`${r.r.toFixed(1)}%`, W - 120, y); x.textAlign = 'left';
     x.fillStyle = '#f1ece4'; x.beginPath(); x.roundRect(120, y + 66, W - 240, 18, 9); x.fill(); x.fillStyle = '#ef8a74'; x.beginPath(); x.roundRect(120, y + 66, Math.max(18, (W - 240) * Math.min(100, r.r) / 100), 18, 9); x.fill(); });
   x.fillStyle = '#8a7667'; x.font = F(34, 600); x.fillText(`기록한 날 ${dp}일 · 전표 ${c.n}건` + (B.pickle ? ` · 🤖 자동입력 ${B.pickle}건` : ''), 90, H - 190);
-  x.fillStyle = '#4a3b30'; x.font = F(40, 800); x.fillText('가게콕핏 PRO 가계부', 90, H - 130); x.fillStyle = '#8a7667'; x.font = F(30, 600); x.fillText('craftburgers1.github.io/gagecockpit', 90, H - 78);
+  x.fillStyle = '#4a3b30'; x.font = F(40, 800); x.fillText('가게콕핏 PRO 가계부', 90, H - 130); x.fillStyle = '#8a7667'; x.font = F(30, 600); x.fillText('gagecockpit.com', 90, H - 78);
   return cvs;
 }
 async function shareReport(btn) {
@@ -4583,7 +4583,7 @@ if (window.soloI18n) { const I = window.soloI18n;
    벽걸이 달력 = 2D 풀화면 달력(연·월·‹›·월 합계·오늘 링·주 수 맞춤 + ▾다른 기능 서랍) · 날짜 창 = 2D 날짜 창(+ 3D 의 두 번 눌러 삭제 · 이 날짜에 입력)
    스티커 = 2D 피커(무료 8팩 + 프리미엄 4팩 + 떼기 + ✦스티커 샵) · 테마·글꼴·꾸미기 = 2D 와 같은 키(soloGagebuTheme · soloGagebuFont)
    저장 위치는 그대로: 날짜 스티커 soloGagebuStickers:* + settings/stickers{map} · 항목 스티커 = 장부 문서 sticker 칸 merge(붙인 적 없는 문서는 손대지 않음) · 체험은 저장 안 함 ==== */
-const APP_VERSION = 'v64.31'; // 2d.html window.APP_VERSION · sw.js VERSION 과 같은 값
+const APP_VERSION = 'v64.32'; // 2d.html window.APP_VERSION · sw.js VERSION 과 같은 값
 const STK_ITEM = {}; // 항목 스티커: 방금 붙인 값(서버 확정 전·체험 모드)을 화면에 먼저
 { const _allEntries_v60 = allEntries;
   allEntries = function () { const E = _allEntries_v60.apply(this, arguments), raw = isLive() ? new Map(REAL.docs.map(d => [String(d.id), d])) : null;

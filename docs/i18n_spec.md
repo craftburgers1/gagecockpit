@@ -7,7 +7,7 @@
 
 ## 0. 저장소·현재 상태
 
-- 저장소: `craftburgers1/BUSINESS` (브랜치 `main`, GitHub Pages 공개 배포: https://craftburgers1.github.io/gagecockpit/ , 2d.html / 3d.html)
+- 저장소: `craftburgers1/BUSINESS` (브랜치 `main`, GitHub Pages 공개 배포: https://gagecockpit.com/ , 2d.html / 3d.html)
 - 현재 라이브 버전 **v39**(커밋 `2463afd`). 파일 구성:
   - `index.html` — 2d.html로 넘기는 얇은 진입 파일
   - `2d.html` — 2D 가계부 본체(약 354KB, 3,900줄대). **첫 화면(4모드 선택 창)과 앱의 거의 모든 기능이 여기에 있다**
@@ -102,7 +102,7 @@
 - Firebase `alluser-77808` config, `window.setDoc(` 등 저장 경로, 체험 모드 차단(`isDemoMode`, `demoGuard`, `DEMO_LEDGER`)
 - Google Drive 영수증(클라이언트 ID `327718577440-...`, `drive.file`, `솔로운영_영수증`), GIS
 - 통합 크레딧 지갑(`users/{uid}/wallet/main`) 적립·차감 규칙(+2/+3/+5, 꾸미기 구매·환불)
-- `ADMIN_EMAIL`, `community_board`, 근태앱 링크(`craftburgers1.github.io/craftburger`)
+- `ADMIN_EMAIL`, `community_board`, 근태앱 링크(`staff.gagecockpit.com`)
 - KST 날짜 로직, 영업일 02:00~익일 02:00, 월말 정산 규칙
 - `manifest.json`/`sw.js` 동작, 홈 화면 추가
 - **기존 한국어 문자열 자체를 고치지 마라**(ko 화면 동일성). 오타 수정도 하지 마라.

@@ -3,11 +3,11 @@
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..'), [, , SHOTS, FONT] = process.argv;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.css': 'text/css' };
-const server = http.createServer((q, r) => { const u = new URL(q.url, 'http://x').pathname.replace('/gagecockpit/', '/'), f = path.join(ROOT, u === '/' ? 'index.html' : u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
+const server = http.createServer((q, r) => { const u = new URL(q.url, 'http://x').pathname.replace('/', '/'), f = path.join(ROOT, u === '/' ? 'index.html' : u); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
 let bad = 0; const ok = (n, p, i) => { if (!p) bad++; console.log((p ? 'PASS ' : 'FAIL ') + n + (i ? '  — ' + i : '')); };
 
 (async () => {
-  await new Promise(r => server.listen(0, r)); const BASE = `http://localhost:${server.address().port}/gagecockpit/`;
+  await new Promise(r => server.listen(0, r)); const BASE = `http://localhost:${server.address().port}/`;
   const gl = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   async function open(o = {}, url = '') {
     const c = await gl.newContext({ viewport: { width: o.w || 390, height: o.h || 844 }, deviceScaleFactor: o.dpr || 1, reducedMotion: o.reduce ? 'reduce' : 'no-preference', serviceWorkers: 'block', userAgent: o.ua });

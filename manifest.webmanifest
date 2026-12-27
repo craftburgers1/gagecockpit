@@ -3,9 +3,9 @@
   "short_name": "가게콕핏",
   "description": "가게콕핏 — 스마트 가계부. 물어보는 대로 답만 하면 되는 자동 기입 가계부(가게콕핏 PRO · 무료 용돈기입장)",
   "lang": "ko",
-  "id": "/gagecockpit/",
-  "start_url": "/gagecockpit/",
-  "scope": "/gagecockpit/",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#f4f1ec",
   "theme_color": "#f6f2ea",
@@ -16,7 +16,7 @@
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "share_target": {
-    "action": "/gagecockpit/app.html",
+    "action": "/app.html",
     "method": "GET",
     "params": { "title": "title", "text": "text", "url": "url" }
   }

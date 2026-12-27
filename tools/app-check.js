@@ -6,13 +6,13 @@
 // 있으면 그 파일로 대신 준다 — 없으면 SDK 를 못 불러 로그인 버튼에 안내 문구가 뜨는 것까지만 본다.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..'), PORT = 8768, BASE = `http://localhost:${PORT}/gagecockpit/`, SHOTS = process.argv[2];
+const ROOT = path.resolve(__dirname, '..'), PORT = 8768, BASE = `http://localhost:${PORT}/`, SHOTS = process.argv[2];
 const FB = process.env.FIREBASE_DIR || '';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.css': 'text/css' };
 const server = http.createServer((q, r) => {
   const u = decodeURIComponent(new URL(q.url, BASE).pathname);
-  if (!u.startsWith('/gagecockpit/')) { r.writeHead(404); return r.end(); }
-  const f = path.join(ROOT, u.slice('/gagecockpit/'.length) || 'index.html');
+  if (!u.startsWith('/')) { r.writeHead(404); return r.end(); }
+  const f = path.join(ROOT, u.slice('/'.length) || 'index.html');
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 });
@@ -135,7 +135,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await mock('ok'); const f1 = await pickPhotos(2, 'album'); const r1 = await state();
     ok('영수증 사진 부제 그대로 → 소스 선택 시트 「📷 지금 바로 찍기」·「🖼️ 앨범에서 고르기」', /피클에게 바로 보내 장부에 적어요/.test(f1.sub) && f1.btns.join('|') === '📷 지금 바로 찍기|🖼️ 앨범에서 고르기', f1);
     ok('앨범에서 고르기 → image/* · 여러 장 · capture 없음', f1.multi && f1.accept === 'image/*' && f1.capture === null, f1);
-    ok('사진 고르면 인터뷰로 안 감 · 짧은 글(2~3줄) 클립보드 복사', !r1.iv && r1.clip.length < 300 && r1.clip.includes('https://craftburgers1.github.io/gagecockpit/?by=pickle') && r1.clip.includes('앱 안에 있는 피클 안내') && r1.clip.includes('같이 보낸 영수증 사진을 읽어서 장부에 적어 주세요.') && !/짐작하지 마|\[형식\]/.test(r1.clip), { iv: r1.iv, clip: r1.clip });
+    ok('사진 고르면 인터뷰로 안 감 · 짧은 글(2~3줄) 클립보드 복사', !r1.iv && r1.clip.length < 300 && r1.clip.includes('https://gagecockpit.com/?by=pickle') && r1.clip.includes('앱 안에 있는 피클 안내') && r1.clip.includes('같이 보낸 영수증 사진을 읽어서 장부에 적어 주세요.') && !/짐작하지 마|\[형식\]/.test(r1.clip), { iv: r1.iv, clip: r1.clip });
     ok('바로 navigator.share(사진 2장 + 지시문, 「가게콕핏 영수증」) → 「피클로 보냈어요」', r1.sh.length === 1 && r1.sh[0].n === 2 && r1.sh[0].type === 'image/png' && r1.sh[0].title === '가게콕핏 영수증' && r1.sh[0].text === r1.clip && /피클로 보냈어요/.test(r1.toast) && !r1.rp, { sh: r1.sh.map((x) => [x.n, x.title]), toast: r1.toast, rp: r1.rp });
     await mock('ok'); const f0 = await pickPhotos(1, 'cam'); const r0 = await state();
     ok('지금 바로 찍기 → image/* · capture="environment" · 한 장(multiple 아님)', f0.accept === 'image/*' && f0.capture === 'environment' && !f0.multi, f0);
@@ -228,7 +228,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     // 7) 바로가기: ?mode=pocket 기억 · ?ref= 저장 · ?testgate=1 미리보기 · 직접 열면 소개로
     const c2 = await ctx(); const q = await c2.newPage(); watch(q, 'links');
     await q.goto(BASE + 'app.html', { waitUntil: 'domcontentloaded' }); await sleep(600);
-    ok('app.html 직접(시작 표시 없음) → 소개로', /\/gagecockpit\/(index\.html)?$/.test(q.url()), q.url());
+    ok('app.html 직접(시작 표시 없음) → 소개로', /\/(index\.html)?$/.test(q.url()), q.url());
     await q.goto(BASE + 'app.html?mode=pocket&start=1&ref=kok-abcd', { waitUntil: 'domcontentloaded' }); await sleep(600);
     const s1 = await q.evaluate(() => ({ mode: sessionStorage.getItem('gcc.mode'), ref: localStorage.getItem('soloPendingRef') }));
     ok('?mode=pocket 기억 · ?ref=KOK- 저장', s1.mode === 'pocket' && s1.ref === 'KOK-ABCD', s1);

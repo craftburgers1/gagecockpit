@@ -2,10 +2,10 @@
 // 실행: 저장소 폴더에서 node tools/slip-check.js [스크린샷 폴더] — 실패가 하나라도 있으면 exit 1
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(__dirname, '..'), PORT = 8791, BASE = `http://localhost:${PORT}/gagecockpit/`, SHOTS = process.argv[2];
+const ROOT = path.resolve(__dirname, '..'), PORT = 8791, BASE = `http://localhost:${PORT}/`, SHOTS = process.argv[2];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' };
 const server = http.createServer((q, r) => {
-  const f = path.join(ROOT, decodeURIComponent(new URL(q.url, BASE).pathname).slice('/gagecockpit/'.length) || 'index.html');
+  const f = path.join(ROOT, decodeURIComponent(new URL(q.url, BASE).pathname).slice('/'.length) || 'index.html');
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 });

@@ -31,7 +31,7 @@
 
 ```bash
 npm i -g @bubblewrap/cli
-bubblewrap init --manifest https://craftburgers1.github.io/gagecockpit/manifest.json
+bubblewrap init --manifest https://gagecockpit.com/manifest.webmanifest
 ```
 
 `twa-manifest.json` 에 Play 결제를 켜요.
@@ -43,8 +43,9 @@ bubblewrap init --manifest https://craftburgers1.github.io/gagecockpit/manifest.
 그다음 `bubblewrap update` → `bubblewrap build` → 새 .aab 를 업로드해요.
 
 **Digital Asset Links(assetlinks.json)**: TWA 가 주소창 없이 열리려면 사이트 쪽에 `/.well-known/assetlinks.json` 이 있어야 해요.
-⚠️ GitHub Pages 프로젝트 사이트(`craftburgers1.github.io/gagecockpit/`)는 도메인 맨 위(`craftburgers1.github.io/.well-known/`)에 파일을 둘 수 없어요.
-`craftburgers1/craftburgers1.github.io` 저장소(사용자 사이트)에 `.well-known/assetlinks.json` 을 올리거나, 자체 도메인을 연결해야 해요.
+새 주소에는 이 저장소의 `.well-known/assetlinks.json` 이 `https://gagecockpit.com/.well-known/assetlinks.json` 으로, 근태앱은 craftburger 저장소의 같은 파일이 `https://staff.gagecockpit.com/` 쪽으로 나가요(`.nojekyll` 이 있어야 올라가요).
+새 .aab 는 `twa-manifest.json` 에서 `host: gagecockpit.com`, `startUrl: /`, `webManifestUrl`·`iconUrl`·`fullScopeUrl` 을 새 주소로 바꾸고, `additionalTrustedOrigins: ["staff.gagecockpit.com"]` 을 넣고, `appVersionCode` 를 올려서 만들어요. 패키지 이름과 서명 키는 그대로 써요.
+옛 .aab 를 쓰는 사람을 위해 `craftburgers1.github.io/.well-known/assetlinks.json` 도 지우지 않아요.
 내용은 `bubblewrap fingerprint generateAssetLinks` 로 만들고, Play 앱 서명 키의 SHA-256(Play Console → 앱 무결성)을 꼭 넣어요.
 
 ## 4. Digital Goods API 요구 조건
@@ -105,7 +106,7 @@ bubblewrap init --manifest https://craftburgers1.github.io/gagecockpit/manifest.
 ## 8. 남은 일 요약
 
 - [ ] Play Console: 결제 프로필, 통신판매업 신고, 인앱 상품 3개 등록
-- [ ] TWA: bubblewrap `playBilling` 켜고 빌드, assetlinks.json 을 사용자 사이트(또는 자체 도메인)에
+- [ ] TWA: bubblewrap `playBilling` 켜고 빌드, 새 주소(gagecockpit.com)로 다시 만든 .aab 올리기
 - [ ] `PLAY_APP_ID` 채우기
 - [ ] Cloud Function: 서버 검증 + acknowledge(3일 안) + 환불 반영
 - [ ] Firestore 규칙 확인(위 6번), 서버 생기면 `unlockedPacks` 쓰기 잠그기

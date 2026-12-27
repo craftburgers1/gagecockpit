@@ -11,7 +11,7 @@ window.SOLO_ADMIN_EMAILS = ['solojayoungup@gmail.com', 'craftburgers@gmail.com']
 (function () {
   'use strict';
   var TWA = 'soloTwa', STAMP = 'soloAuthRedirectAt:', busy = {}, resumed = {}, ret = null;
-  // 웹 OAuth 클라이언트 ID(프로젝트별). 승인된 리디렉션 URI 는 .../BUSINESS/2d.html · 3d.html 두 개뿐
+  // 웹 OAuth 클라이언트 ID(프로젝트별). 승인된 리디렉션 URI 는 https://gagecockpit.com/ 의 2d.html · 3d.html · app.html(옛 주소는 /BUSINESS/2d.html · 3d.html)
   var CLIENT = { 'alluser-77808': '327718577440-7unk22te5b409hj5ikoa0uo1dhgf4a9q.apps.googleusercontent.com' };
   function st(store, k, v) { try { var s = window[store]; if (v === undefined) return s.getItem(k); if (v === null) s.removeItem(k); else s.setItem(k, v); } catch (e) {} return null; }
   function tr(s) { try { return window.soloI18n ? window.soloI18n.t(s) : s; } catch (e) { return s; } }

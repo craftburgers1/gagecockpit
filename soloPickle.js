@@ -44,7 +44,7 @@
      그래서 지침을 고쳐도 사용자는 이 문장을 다시 복사할 필요가 없다. 문장은 여기 한 곳에서만 관리한다. */
   // v64.4 피클에게 보내는 글은 2~3줄로 짧게 — 자세한 할 일은 피클이 앱(?by=pickle)의 「피클이 읽을 안내」와 ai-agent.txt 에서 스스로 읽는다.
   //   새 앱(js/auto.js prompt())도 같은 문장. 2D · 3D 의 피클 복사 버튼은 모두 이 문장을 쓴다.
-  var APP_URL = 'https://craftburgers1.github.io/gagecockpit/';
+  var APP_URL = 'https://gagecockpit.com/';
   var SHORT = {
     ko: function (u) { return '가게콕핏(' + u + ') 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요!'; },
     en: function (u) { return 'This is the StoreCockpit app (' + u + '). After logging in together with the owner, read the Pickle guide inside the app and figure out how you can help me!'; },
@@ -63,7 +63,7 @@
   function prompt(opt) {
     opt = opt || {};
     var p = load(), salon = opt.mode === 'salon', food = opt.mode === 'restaurant';
-    var L = opt.ledgerUrl || 'https://craftburgers1.github.io/gagecockpit/?by=pickle', S = opt.staffUrl || 'https://craftburgers1.github.io/craftburger/';
+    var L = opt.ledgerUrl || 'https://gagecockpit.com/?by=pickle', S = opt.staffUrl || 'https://staff.gagecockpit.com/';
     var r = revOf(p.rev), known = [];
     if (food) known.push('- 업종: 식당·카페'); else if (salon) known.push('- 업종: 미용실');
     if (r && r.k !== 'unk') known.push('- 작년 연매출: ' + r.label + (r.credit && !p.isNew ? ' → 카드 수수료율 신용 ' + r.credit + '% / 체크 ' + r.check + '%' : ''));

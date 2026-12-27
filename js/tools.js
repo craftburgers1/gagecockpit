@@ -592,7 +592,7 @@
       case 'in-photo': ui.closeSheet(); photoFirst(); return true;
       case 'in-excel': ui.closeSheet(); importExcel(); return true;
       case 'backup-save': backupSave(); return true;
-      case 'alba': window.open('https://craftburgers1.github.io/craftburger/', '_blank', 'noopener'); return true;
+      case 'alba': window.open('https://staff.gagecockpit.com/', '_blank', 'noopener'); return true;
       case 'backup-load': backupLoad(); return true;
       case 'rc-m': p.k = (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(p.k); ui.refresh(); return true;
       case 'rc-view': viewShot(p, +b.dataset.n); return true;
