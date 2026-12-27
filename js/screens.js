@@ -54,6 +54,8 @@
     const low = s.sales > 0 && (st.fixedDue(k).length > 0 || mf === 0 || mf < prevFixed / 2);
     return { mf, pro, dm, low };
   }
+  // v64.29 출퇴근 기록 사람값까지 넣은 이익률(만 원 지폐와 같은 숫자)
+  const clockSay = (t) => { const m = GC.slip.pick(t); return m && m.clock ? '<p class="muted" style="margin:0">출퇴근 기록으로 쌓인 사람값 ' + u.man(m.clock) + '까지 넣으면 <b>' + u.pct(m.sales - m.out, m.sales) + '%</b>예요.</p>' : ''; };
   function marginCtx(s, k, t) {
     const x = fixedMath(s, k, t); let h = '<p class="mctx-o">' + esc(GC.bench.ownerLine(cfg(), st.actual(S().ledger))) + '</p>'; // v64.17 이익률 기준(사장님 인건비 빼기 전 / 뺀 뒤)
     if (x.mf > 0) h += '<p class="mctx-d">일할 반영 예상 이익률 <b>' + (x.dm == null ? '-' : x.dm + '%') + '</b></p><p class="mctx-s">※ 고정비를 이번 달 일수로 나눠 오늘까지 일할 환산한 추정치예요</p>';
@@ -174,7 +176,7 @@
     const el = ui.sheet('<p class="cf-msg serif" style="font-size:1.3rem;font-weight:300">' + u.reveal('다른 일도 도와드릴게요.') + '</p>' +
       grp('살펴보기', [['go:calendar', 'cal', '달력', '날마다 얼마 벌고 썼는지, 그날의 한 줄'], ['go:list', 'list', '장부 내역', '찾기, 고치기, 지우기'], ['go:analysis', 'pie', '지출 분석', '지난달 같은 날까지와 견주기'],
         pocket() ? null : ['go:ledger', 'book', '복식장부', '손익계산서, 시산표, 엑셀로 받기'], ['go:receipts', 'camera', '영수증함', '붙여 둔 영수증 사진']]) +
-      grp('정리하기', [['backfill', 'book', '지난 장부 채우기', '포스, 메일 영수증, 고정비, 문자로 한 번에'], ['fixed-copy', 'receipt', pocket() ? '지난달 매달 나가는 돈 불러오기' : '지난달 고정비 불러오기', '보고 계신 달에 지난달처럼 한 번에'], ['go:cats', 'tag', '항목 정리', '항목 이름 바꾸기, 더하기, 빼기'], ['goal', 'goal', pocket() ? '모을 돈 정하기' : '이번 달 목표', '목표를 정하면 얼마나 왔는지 알려 드려요'],
+      grp('정리하기', [['backfill', 'book', '지난 장부 채우기', '포스, 메일 영수증, 고정비, 문자로 한 번에'], ['fixed-copy', 'receipt', pocket() ? '지난달 매달 나가는 돈 불러오기' : '지난달 고정비 불러오기', '보고 계신 달에 지난달처럼 한 번에'], ['go:cats', 'tag', '항목 정리', '항목 이름 바꾸기, 더하기, 빼기'], pocket() ? null : ['staff', 'people', '사람값 잇기', '직원관리 앱 출퇴근 기록으로 이번 달 인건비 미리 보기'], ['goal', 'goal', pocket() ? '모을 돈 정하기' : '이번 달 목표', '목표를 정하면 얼마나 왔는지 알려 드려요'],
         pocket() ? null : ['go:channels', 'plug', '매출 연결', '포스와 배달앱 매출이 잘 들어오는지']]) +
       grp('계산해 보기', [pocket() ? ['go:jobs', 'pen', '내 알바비', '일한 시간만 적으면 받을 돈을 셈해 드려요'] : ['go:menus', 'receipt', '메뉴 원가', '한 개 팔면 얼마 남는지, 알맞은 판매가'], pocket() ? null : ['alba', 'people', '직원관리', '근태 · 근무표 · 급여는 직원관리 앱에서 (새 창)']]) +
       grp('도움', [['go:inlet', 'spark', '자동 입력', '피클이 매일 아침 매출과 지출을 채워요'], ['go:settings', 'gear', '설정', '글씨 크기 · 글씨체, 밝기, 가게 정보'], ['go:help', 'help', '사용 설명서', '처음이시면 여기부터']]) +
@@ -244,7 +246,7 @@
     const net = pocket() ? s.sales - s.store : s.net;
     const pm = prev ? (pocket() ? null : prev.margin) : null;
     cards.push({ eyebrow: pocket() ? '남은 돈' : '가게에 남은 돈', h: (pocket() ? '' : l.sales + '에서 지출을 빼면<br>') + '<b>' + esc(u.man(net)) + '</b>' + (pocket() ? '이 남았어요.' : '이 남아요.'),
-      body: pocket() ? '' : GC.slip && !GC.slip.ready(t) ? '<p class="slip-need">' + GC.slip.NEED + '</p>' : '<div class="figure">' + (s.sales ? s.margin : '-') + '<small style="font-size:1rem;color:var(--sub)"> % 이익률</small></div>' + (!isYear && per === curK ? marginCtx(s, curK, t) : '') + (pm != null && prev.sales ? '<p class="muted" style="margin:0">' + PL + ' 같은 기간은 ' + pm + '%였어요.</p>' : ''),
+      body: pocket() ? '' : GC.slip && !GC.slip.ready(t) ? '<p class="slip-need">' + GC.slip.NEED + '</p>' : '<div class="figure">' + (s.sales ? s.margin : '-') + '<small style="font-size:1rem;color:var(--sub)"> % 이익률</small></div>' + (!isYear && per === curK ? clockSay(t) + marginCtx(s, curK, t) : '') + (pm != null && prev.sales ? '<p class="muted" style="margin:0">' + PL + ' 같은 기간은 ' + pm + '%였어요.</p>' : ''),
       note: pocket() ? '' : '이익률은 남은 돈을 매출로 나눈 값이에요.' });
     // 6. 월말 예상
     if (!isYear && per === curK && !pocket()) {
@@ -568,6 +570,9 @@
       case 'fixed-in': { const n = st.fixedDue(u.ym(u.today())).length;
         return ui.sheet('<div class="choices fx-in">' + choice('fixed-all', 'receipt', '지난달 고정비 불러오기', n ? '아직 안 적은 ' + n + '건을 한 번에' : '지난달 고정비를 이번 달로') +
           choice('fixed-write', 'pen', '고정비·예정 지출 직접 넣기', '날짜에서 「다른 날」을 고르면 앞으로 낼 날도 넣을 수 있어요') + '</div>', { title: '고정비·예정 지출 넣기' }); }
+      case 'staff': ui.closeSheet(); return GC.staff.sheet();
+      case 'staff-on': return GC.staff.connect();
+      case 'staff-off': return GC.staff.off();
       case 'slip': return GC.slip.open(b.dataset.g);
       case 'rec-on': { const h = st.recHint(); if (!h) return ui.refresh(); let r; const k = st.track(() => { r = st.addRule(h); }); ui.refresh();
         return ui.undoToast(u.josa(h.category, '을', '를') + ' 매달 ' + h.day + '일에 저절로 적을게요', () => { k.undo(); st.dropRule(r.id); }); }

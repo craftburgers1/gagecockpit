@@ -12,5 +12,14 @@ window.GC_CONFIG = window.GC_CONFIG || {
     appId: '1:327718577440:web:c1b4717066a8434d30a345',
     measurementId: 'G-VT2NKC3ZY2'
   },
+  // v64.29 직원관리 앱 프로젝트(3d.html staffConfig 와 같은 값). 사장님이 직접 이었을 때만 js/staff.js 가 읽기 전용으로 씀
+  staff: {
+    apiKey: 'AIzaSyCD4M452qAiF7JnG7Z9wcI_qjxNB6cwkbI',
+    authDomain: 'craftburgers-database.firebaseapp.com',
+    projectId: 'craftburgers-database',
+    storageBucket: 'craftburgers-database.firebasestorage.app',
+    messagingSenderId: '975736531',
+    appId: '1:975736531:web:a0e140c464331bb2ea0e26'
+  },
   appUrl: 'https://craftburgers1.github.io/gagecockpit/'
 };

@@ -20,6 +20,7 @@
   function open() {
     try { GC.auto.sync(); } catch (e) { /* 자동 입력은 실패해도 앱은 열림 */ }
     ui.go('home', {}, { replace: true });
+    if (GC.staff && !(st.S.config && st.S.config.mode === 'pocket') && !st.S.demo) GC.staff.start();
     try { if (GC.bridge) GC.bridge.ready(); } catch (e) { /* 이용권 확인은 실패해도 앱은 열림 */ }
     let r = null; try { r = GC.auto.takeIncoming(); } catch (e) { r = null; }
     if (r) { ui.refresh(); setTimeout(() => ui.undoToast(r.msg, r.ok && r.undo), 400); }
@@ -73,6 +74,7 @@
     } catch (e) { GC.cloud.err = e.message; ui.refresh(); ui.toast(e.message); }
   }
   async function logout() {
+    if (GC.staff) await GC.staff.leave();
     await GC.cloud.signOut();
     st.reset(); applyPrefs();
     ui.go('welcome', {}, { replace: true });

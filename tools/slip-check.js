@@ -1,4 +1,4 @@
-// v64.28 확인: 만 원 지폐(셈 · 30일 안전장치) · 여러 건 말하듯 적기 · 카드 문자 취소/부분취소 · 되돌리기 · 지난주 같은 요일 · 석 달 고정비 자동 규칙 · 메뉴 33% 맞는 값 · 용돈기입장 회귀
+// v64.28 확인: 만 원 지폐(셈 · 30일 안전장치) · 여러 건 말하듯 적기 · 카드 문자 취소/부분취소 · 되돌리기 · 지난주 같은 요일 · 석 달 고정비 자동 규칙 · 메뉴 33% 맞는 값 · 출퇴근 기록 사람값(가짜 Firestore) · 용돈기입장 회귀
 // 실행: 저장소 폴더에서 node tools/slip-check.js [스크린샷 폴더] — 실패가 하나라도 있으면 exit 1
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -135,6 +135,38 @@ const NOW = new Date(2026, 11, 20, 10, 0, 0); // 2026-12-20 일요일
     await shot(p, 'menus'); await p.click('[data-act="menu-open"]'); await sleep(400); const mt = await p.textContent('.sh-wrap');
     ok('결과: 가게에서/배달앱에서 남는 돈 · 두 값 · 수수료가 어림값이라는 말', ['가게에서 팔면5,800원 남아요', '배달앱에서 팔면3,100원 남아요', '33% 맞는 값 · 홀9,700원', '33% 맞는 값 · 배달앱13,900원', '30%로 어림한 값'].every((w) => mt.includes(w)), mt);
     await shot(p, 'menu-open');
+
+    // ── 5b) 출퇴근 기록 사람값(읽기 전용 · 가짜 Firebase) ──
+    const pay = await p.evaluate(() => GC.staff.sum([{ id: 'a', wage: 10000 }, { id: 'b', wage: 0 }, { id: 'c', wage: 9000 }], [
+      { staffId: 'a', startTime: '2026-12-01T10:00', endTime: '2026-12-01T15:00', pay: 60000 }, // 저장된 일급 그대로
+      { staffId: 'a', startTime: '2026-12-02T10:00', endTime: '2026-12-02T18:00' }, // 8시간 − 60분 = 7시간
+      { staffId: 'a', startTime: '2026-12-20T08:00' }, // 근무 중 2시간
+      { staffId: 'a', startTime: '2026-12-18T08:00' }, // 퇴근 안 찍힌 지난 날은 0
+      { staffId: 'a', startTime: '2026-11-30T10:00', endTime: '2026-11-30T15:00', pay: 99999 },
+      { staffId: 'b', startTime: '2026-12-03T10:00', endTime: '2026-12-03T15:00', pay: 1 }],
+      [{ staffId: 'b', wageType: 'monthly', monthlyBasePay: 3100000, isStaffSigned: true, createdAt: '2026-01-01' }], '2026-12-20T10:00'));
+    ok('사람값 셈: 일급 · 휴게 · 근무 중 · 지난달 제외 · 월급제는 날수만큼 · 이번 달 안 나온 사람 제외', pay.won === 60000 + 70000 + 20000 + 2000000 && pay.n === 2, pay);
+    await p.evaluate(() => GC.ui.closeSheet()); await sleep(400); await seed(p, days('2026-11-01', 60));
+    const link = await p.evaluate(async () => {
+      const C = GC.cloud._C, keep = { M: C.M, user: C.user }, st = GC.store, wait = (n) => new Promise((r) => setTimeout(r, n)), wrote = [], subs = {}, out = {};
+      const D = { staffs: [['a', { name: '민수', wage: 10000, bank: 'x' }]], attendance: [['r', { staffId: 'a', startTime: '2026-12-05T10:00', endTime: '2026-12-05T15:00', pay: 2000000 }]], contracts: null };
+      const snap = (n) => ({ docs: D[n].map(([id, v]) => ({ id, data: () => v })) }); const auth = { currentUser: null }; let onUser;
+      C.user = { uid: 'boss', email: 'boss@example.com' };
+      C.M = { A: { getApps: () => [], initializeApp: (c, n) => ({ c, n }) }, U: { getAuth: () => auth, setPersistence: async () => {}, onAuthStateChanged: (a, f) => { onUser = f; f(null); }, GoogleAuthProvider: function () { this.setCustomParameters = () => {}; }, signInWithPopup: async () => { auth.currentUser = { uid: 's1' }; onUser(auth.currentUser); }, signOut: async () => { auth.currentUser = null; onUser(null); } },
+        F: new Proxy({ getFirestore: () => ({}), collection: (d, ...a) => a.join('/'), where: (...a) => a, query: (c) => c, onSnapshot: (c, f, e) => { const n = c.split('/').pop(); subs[n] = f; setTimeout(() => D[n] ? f(snap(n)) : e(new Error('denied')), 0); return () => { delete subs[n]; }; } }, { get: (o, k) => o[k] || (() => { wrote.push(k); }) }) };
+      st.S.demo = false; const rows = JSON.stringify(st.S.ledger); const card = () => document.querySelector('.slip-box').textContent; const left = () => document.querySelector('.slip-h h3').textContent;
+      GC.ui.home(); await wait(500); out.before = [left(), /직원관리 앱과 잇기/.test(card())];
+      document.querySelector('.slip-c').click(); await wait(400); await GC.staff.connect(); await wait(800); out.sheet = document.querySelector('[data-staff-link]').textContent; GC.ui.closeSheet(); await wait(400); out.after = [left(), /쌓인 사람값 200만/.test(card())]; out.store = localStorage.getItem('gcc.staffLink'); out.same = JSON.stringify(st.S.ledger) === rows;
+      D.attendance.push(['r2', { staffId: 'a', startTime: '2026-12-06T10:00', endTime: '2026-12-06T15:00', pay: 1000000 }]); subs.attendance(snap('attendance')); await wait(800); out.live = left();
+      st.S.ledger.push({ id: '99', type: 'fixed', scope: 'store', date: '2026-12-10', category: '인건비', amount: 4000000, by: 'owner' }); GC.ui.home(); await wait(500); out.hand = [left(), /쌓인 사람값/.test(card())]; st.S.ledger.pop();
+      C.user = { uid: 'other' }; GC.ui.home(); await wait(500); out.other = left(); C.user = { uid: 'boss' };
+      await GC.staff.leave(); GC.ui.home(); await wait(500); out.off = [left(), localStorage.getItem('gcc.staffLink'), Object.keys(subs).length, auth.currentUser]; out.wrote = wrote; 
+      Object.assign(C, keep); st.S.demo = true; return out; });
+    ok('잇기 전: 7,000원 남음 + 「직원관리 앱과 잇기」', link.before[0] === '만 원 팔면 7,000원 남아요' && link.before[1], link);
+    ok('이은 뒤: 사람값이 지폐에 바로(6,000원) · 새 출퇴근이 찍히면 저절로(5,500원)', link.after[0] === '만 원 팔면 6,000원 남아요' && link.after[1] && /이번 달 1명.*2,000,000원.*그만 잇기/.test(link.sheet) && link.live === '만 원 팔면 5,500원 남아요', link);
+    ok('인건비를 적은 달은 그 금액만(5,000원, 이중 계산 없음)', link.hand[0] === '만 원 팔면 5,000원 남아요' && !link.hand[1], link);
+    ok('읽기만: 근태 쪽 쓰기 0 · 장부 줄 그대로 · 기기에는 합계만(이름 없음)', !link.wrote.length && link.same && !/민수/.test(link.store) && JSON.parse(link.store).won === 2000000, link);
+    ok('다른 계정이면 안 씀 · 로그아웃하면 연결과 합계가 모두 지워짐', link.other === '만 원 팔면 7,000원 남아요' && link.off[0] === link.other && link.off[1] === null && link.off[2] === 0 && link.off[3] === null, link);
 
     // ── 6) 용돈기입장 ──
     const q = await open('mode=pocket&start=1');
