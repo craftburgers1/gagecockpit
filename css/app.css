@@ -781,3 +781,10 @@ html[data-typeface="gowun-dodum"], html[data-typeface="ssurround-air"], html[dat
 .lastwk { margin: 0 0 12px; text-align: center; font-size: .92rem; color: var(--sub); } .lastwk b { color: var(--ink); font-weight: 600; }
 .item .it > .m-want { margin-top: 2px; font-size: .82rem; color: var(--gold-ink); white-space: normal; }
 .sum3.two { grid-template-columns: 1fr 1fr; }
+
+/* v64.31 자동 연결: 카드 문자 칸은 한 줄로 접어 둠 */
+.panel.sms-fold { padding: 0 16px; }
+.sms-t { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; text-align: left; font-size: .94rem; font-weight: 600; letter-spacing: -.02em; }
+.sms-t svg { flex: none; width: 18px; height: 18px; } .sms-t small { font-size: .76rem; font-weight: 400; color: var(--mute); }
+.sms-t::after { content: '▸'; margin-left: auto; font-size: 1.3rem; line-height: 1; color: var(--gold-ink); } .sms-t[aria-expanded="true"]::after { content: '▾'; }
+#smsFold { padding: 4px 0 16px; } #smsFold > .small { margin: 8px 2px 0; } #smsFold > .item { margin-bottom: 12px; }

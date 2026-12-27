@@ -106,6 +106,22 @@ const NOW = new Date(2026, 11, 20, 10, 0, 0); // 2026-12-20 일요일
     ok('안내문 속 「취소 시」는 취소가 아님 · 거절/입금/해외 제외', await p.evaluate(() => { const R = GC.sms.read; return !R('신한카드 승인 5,000원 12/18 10:00 행복마트 취소 시 연락').cancel && !R('신한카드 승인거절 5,000원 한도초과').ok && !R('신한은행 입금 5,000원').ok && !R('신한카드 승인 USD 12.50 12/18').ok; }));
     ok('자동 판별: 문장 · 카드 문자 · 표 · 피클 글', (await p.evaluate(() => ['홀 85만', '홀 85만 배민 3만', '신한카드(1234)승인\n5,000원\n12/18 10:00 행복마트', '승인일자\t가맹점명\t합계금액\n2026-12-01\t행복마트\t5000', '2026-12-01 | 매출 | 홀 매출 | 5000'].map(GC.quick.kindOf).join())) === 'one,many,sms,table,auto');
 
+    // ── 3b) 자동 연결: 카드 문자 칸 접기(v64.31) ──
+    await p.evaluate(() => GC.ui.closeSheet()); await p.setViewportSize({ width: 390, height: 844 });
+    await seed(p, days('2026-11-01', 60)); await p.evaluate(() => GC.ui.go('inlet')); await sleep(600); await p.addStyleTag({ content: '#toast{display:none!important}' });
+    const fold = () => p.evaluate(() => { const b = document.querySelector('.sms-t'), f = document.getElementById('smsFold'), P = b.closest('.panel'); return { ex: b.getAttribute('aria-expanded'), vis: f.checkVisibility(), h: Math.round(b.getBoundingClientRect().height), ph: Math.round(P.getBoundingClientRect().height), arrow: getComputedStyle(b, '::after').content, txt: f.innerText.trim(), ol: P.querySelectorAll('ol').length, one: [b.querySelector('span'), f.querySelector('p')].every((e) => { const r = document.createRange(); r.selectNodeContents(e); const t = [...r.getClientRects()].map((x) => x.bottom); return !t.length || Math.max(...t) - Math.min(...t) < 8; }), old: /도우미|승인 취소 문자가/.test(document.querySelector('main').textContent) }; });
+    let fo = await fold(); await shot(p, 'inlet-shut');
+    ok('카드 문자 없음: 얇은 한 줄로 접힘 · 1·2·3 설명과 도우미 말 없음', fo.ex === 'false' && !fo.vis && fo.h >= 44 && fo.ph <= 60 && fo.arrow === '"▸"' && fo.one && !fo.ol && !fo.old, fo);
+    await p.click('.sms-t'); fo = await fold(); await shot(p, 'inlet-open');
+    ok('누르면 붙여 넣기 버튼 + 짧은 한 줄만', fo.ex === 'true' && fo.vis && fo.arrow === '"▾"' && fo.one && fo.txt.replace(/\n+/g, '|') === '복사한 문자 붙여 넣기|문자를 길게 눌러 가게콕핏에 공유해도 돼요', fo);
+    await p.evaluate(() => GC.ui.refresh()); await sleep(200); const f1 = await fold(); await p.click('.sms-t'); await p.evaluate(() => GC.ui.refresh()); await sleep(200); const f2 = await fold();
+    ok('다시 그려도 펼침/접힘 그대로 · 다시 누르면 접힘 · 390px 넘침 0', f1.vis && !f2.vis && f2.ex === 'false' && (await over(p)) === 0, [f1, f2]);
+    await p.click('.sms-t'); await p.click('[data-act="inlet-paste"]'); await sleep(500); ok('「복사한 문자 붙여 넣기」가 붙여 넣기 화면을 엶', await p.evaluate(() => !!document.querySelector('#iv.on textarea'))); await p.click('#ivClose'); await sleep(500);
+    await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForFunction(() => window.GC && GC.store.S.setup && document.querySelector('h1.hello'), null, { timeout: 15000 }).catch(() => {}); await sleep(600);
+    await p.evaluate(() => { GC.sms.ingest('[Web발신]\n신한카드(1234)승인 민*수 12,000원 일시불 12/19 12:30 행복마트 누적100,000원', 'sms'); GC.ui.go('inlet'); }); await sleep(500); fo = await fold();
+    ok('들어온 카드 문자가 있으면 저절로 펼쳐지고 카드별 칸도 보임', fo.vis && /들어왔어요/.test(fo.txt) && /개인 카드/.test(fo.txt), fo);
+    await p.setViewportSize({ width: 360, height: 780 }); await p.evaluate(() => GC.ui.home()); await sleep(300);
+
     // ── 4) 지난주 같은 요일 · 석 달 고정비 ──
     await seed(p, days('2026-11-01', 48)); // 12-18 까지
     await p.evaluate(() => { GC.store.S.ledger.find((e) => e.type === 'sales' && e.date === '2026-12-12').amount = 520000; });

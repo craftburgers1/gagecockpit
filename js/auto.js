@@ -434,11 +434,13 @@
   }
 
   // ── 연결 화면 ──
+  let smsOpen = null; // v64.31 카드 문자 칸: 직접 누르기 전에는 들어온 문자가 있을 때만 펼침. 누른 뒤에는 화면을 다시 그려도 그대로
   GC.screens.inlet = {
     title: '자동 연결',
     render() {
       const bs = batches(); const pk = bs.find((b) => b.source !== 'sms'); const sm = bs.find((b) => b.source === 'sms');
       const cards = GC.sms ? GC.sms.cards() : [];
+      const open = smsOpen === null ? !!(sm || cards.length) : smsOpen;
       const cloud = GC.cloud && GC.cloud.on(); const signed = cloud && GC.cloud.signedIn();
       const statusRow = (b, none) => '<div class="item"><div class="it"><b>' + (b ? esc(whenAt(b.at)) + ' ' + b.n + '건 들어왔어요' : none) + '</b><span>' + (b ? esc((b.sales ? '매출 ' + u.man(b.sales) + ' · ' : '') + '지출 ' + u.man(b.out)) : '') + '</span></div>' + (b ? '<button class="btn sm ghost" data-act="inlet-undo" data-id="' + esc(b.id) + '">되돌리기</button>' : '') + '</div>';
       return '<p class="muted" style="margin:8px 4px 16px">한 번 연결해 두시면 매출과 지출이 저절로 들어오고, 첫 화면에서 "자동으로 등록됐어요"라고만 알려 드려요. 다시 여쭙지 않아요.</p>' +
@@ -449,16 +451,14 @@
         '<button class="btn pri block" data-act="pickle-share" style="margin-top:12px">' + ic('spark') + ' 복사하고 피클로 공유하기</button>' +
         '<p class="muted small" style="margin:12px 2px 8px">피클에게 가는 글은 이것뿐이에요</p><div class="prompt">' + esc(prompt()) + '</div>' +
         '<p class="muted small" style="margin:8px 2px 4px">자세한 안내는 피클이 앱에 들어오면 스스로 읽어요.</p></div>' +
-        '<div class="panel"><h3>' + ic('phone') + ' 카드 문자는 휴대폰에서 바로</h3>' +
-        statusRow(sm, '아직 들어온 카드 문자가 없어요') +
-        '<ol class="steps-ol" style="margin-top:12px"><li><b>안드로이드 문자 도우미</b>를 설치하시면 카드 승인 문자가 올 때마다 모아 두었다가, 가게콕핏을 열 때 지출로 바로 넣어요.</li>' +
-        '<li>도우미 없이도 돼요. 문자를 <b>길게 눌러 공유 → 가게콕핏</b>을 고르시면 바로 들어가요.</li>' +
-        '<li>승인 취소 문자가 오면 같은 결제를 장부에서 빼고, 부분취소면 그만큼 줄여요.</li></ol>' +
-        '<button class="btn soft block" data-act="inlet-paste" style="margin-top:12px">복사한 문자 붙여 넣기</button>' +
+        '<div class="panel sms-fold"><button class="sms-t" data-act="inlet-sms" aria-expanded="' + open + '" aria-controls="smsFold">' + ic('phone') + '<span>카드 문자 붙여넣기 <small>(선택 · 안 하셔도 돼요)</small></span></button>' +
+        '<div id="smsFold"' + (open ? '' : ' hidden') + '>' + (sm ? statusRow(sm) : '') +
+        '<button class="btn soft block" data-act="inlet-paste">복사한 문자 붙여 넣기</button>' +
+        '<p class="muted small">문자를 길게 눌러 가게콕핏에 공유해도 돼요</p>' +
         (cards.length ? '<div class="sec-label" style="margin-top:16px">들어온 카드</div>' + cards.map((x) => {
           const sc = (cfg().cards || {})[x.card] || 'store';
           return '<div class="switch"><span>' + esc(x.card) + ' <small class="muted">' + x.n + '건</small></span><div class="seg"><button data-act="card-scope" data-card="' + esc(x.card) + '" data-v="store" aria-pressed="' + (sc === 'store') + '">가게 카드</button><button data-act="card-scope" data-card="' + esc(x.card) + '" data-v="personal" aria-pressed="' + (sc === 'personal') + '">개인 카드</button></div></div>';
-        }).join('') : '') + '</div>' +
+        }).join('') : '') + '</div></div>' +
         (st.rules().length ? '<div class="panel"><h3>매달 저절로 적는 고정비</h3>' + st.rules().map((r) => '<div class="item"><div class="it"><b>' + esc(r.category) + ' ' + esc(u.won(r.amount)) + '</b><span>매달 ' + r.day + '일</span></div><button class="btn sm ghost" data-act="rule-off" data-id="' + esc(r.id) + '">그만두기</button></div>').join('') + '</div>' : '') +
         (bs.length ? '<div class="panel"><h3>최근 들어온 것</h3>' + bs.slice(0, 8).map((b) =>
           '<div class="item"><div class="it"><b>' + esc(when(b.at)) + ' · ' + b.n + '건</b><span>' + esc((SRC[b.source] || '') + ' · ' + (b.from === b.to ? u.dateLabel(b.from) : u.dateLabel(b.from) + '~' + u.dateLabel(b.to)) + (b.sales ? ' · 매출 ' + u.man(b.sales) : '') + (b.out ? ' · 지출 ' + u.man(b.out) : '')) + '</span></div>' +
@@ -473,6 +473,7 @@
       case 'pickle-share': if (document.querySelector('.sh-wrap')) ui.closeSheet(); sharePrompt(); return true;
       case 'inlet-copy': ui.copy(prompt(), '복사했어요. 피클 앱에 붙여 넣어 주세요'); return true;
       case 'inlet-show': showPrompt(); return true;
+      case 'inlet-sms': smsOpen = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', smsOpen); document.getElementById('smsFold').hidden = !smsOpen; return true;
       case 'inlet-paste': pasteFlow(); return true;
       case 'inlet-undo': undoAsk(b.dataset.id); return true;
       case 'pickle-in': pickleIn(); return true;

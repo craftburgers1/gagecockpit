@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://craftburgers1.github.io/gagecockpit/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.31 — 자동 연결 화면의 카드 문자 칸을 한 줄로 접어 둠(들어온 문자가 있을 때만 펼침)
 // v64.30 — 소개 첫 화면 버튼 3개를 같은 크기 · 테두리로 맞춤(첫 버튼만 튀던 것)
 // v64.29 — 직원관리 앱 출퇴근 기록을 읽어(읽기 전용) 급여 적기 전에도 만 원 지폐에 사람값을 미리 반영
 // v64.28 — 만 원 팔면 얼마 남나(지폐 쪼개기 · 한 달치 안 쌓이면 숨김) · 여러 건 말하듯 적기 · 카드 문자 취소/부분취소 · 되돌리기 · 지난주 같은 요일 · 매달 저절로 고정비 · 메뉴 33% 맞는 값 · 셸에 js/slip.js 추가
@@ -43,7 +44,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.30';
+const VERSION = 'v64.31';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
