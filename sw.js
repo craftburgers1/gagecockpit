@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://gagecockpit.com/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.33 — 만 원 지폐의 인건비를 근로계약서 기준 월 예상 급여로(이번 달 · 지난달, 중간 입 · 퇴사는 날수만큼) · 급여명세서를 보낸 직원은 그 금액으로 교체 · 3D 직원 화면에서 퇴사자 제외 · 셸 파일 목록 변화 없음
 // v64.32 — 새 주소 gagecockpit.com(맨 위 경로 /). 근태앱은 staff.gagecockpit.com · 셸 파일 목록 변화 없음
 // v64.31 — 자동 연결 화면의 카드 문자 칸을 한 줄로 접어 둠(들어온 문자가 있을 때만 펼침)
 // v64.30 — 소개 첫 화면 버튼 3개를 같은 크기 · 테두리로 맞춤(첫 버튼만 튀던 것)
@@ -45,7 +46,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.32';
+const VERSION = 'v64.33';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',

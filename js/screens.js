@@ -54,8 +54,8 @@
     const low = s.sales > 0 && (st.fixedDue(k).length > 0 || mf === 0 || mf < prevFixed / 2);
     return { mf, pro, dm, low };
   }
-  // v64.29 출퇴근 기록 사람값까지 넣은 이익률(만 원 지폐와 같은 숫자)
-  const clockSay = (t) => { const m = GC.slip.pick(t); return m && m.clock ? '<p class="muted" style="margin:0">출퇴근 기록으로 쌓인 사람값 ' + u.man(m.clock) + '까지 넣으면 <b>' + u.pct(m.sales - m.out, m.sales) + '%</b>예요.</p>' : ''; };
+  // v64.33 근로계약서 기준 예상 인건비까지 넣은 이익률(만 원 지폐와 같은 숫자). 지폐가 지난달을 보여 줄 때는 이번 달 이야기가 아니라서 뺌
+  const clockSay = (t) => { const m = GC.slip.pick(t); return m && m.clock && m.k === u.ym(t) ? '<p class="muted" style="margin:0">' + GC.slip.CLOCK + ' ' + u.man(m.clock) + '까지 넣으면 <b>' + u.pct(m.sales - m.out, m.sales) + '%</b>예요.</p>' : ''; };
   function marginCtx(s, k, t) {
     const x = fixedMath(s, k, t); let h = '<p class="mctx-o">' + esc(GC.bench.ownerLine(cfg(), st.actual(S().ledger))) + '</p>'; // v64.17 이익률 기준(사장님 인건비 빼기 전 / 뺀 뒤)
     if (x.mf > 0) h += '<p class="mctx-d">일할 반영 예상 이익률 <b>' + (x.dm == null ? '-' : x.dm + '%') + '</b></p><p class="mctx-s">※ 고정비를 이번 달 일수로 나눠 오늘까지 일할 환산한 추정치예요</p>';

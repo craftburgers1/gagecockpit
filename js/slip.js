@@ -33,10 +33,10 @@
     });
     return m;
   }
-  // v64.29 급여를 적기 전이면 출퇴근 기록으로 쌓인 사람값을 미리 넣음. 인건비가 한 건이라도 적혀 있으면 그 금액만(이중 계산 금지)
-  const CLOCK = '출퇴근 기록으로 쌓인 사람값';
+  // v64.33 급여를 적기 전이면 그 달(이번 달 · 지난달) 근로계약서 기준 예상 인건비를 미리 넣음. 인건비가 한 건이라도 적혀 있으면 그 금액만(이중 계산 금지)
+  const CLOCK = '근로계약서 기준 예상 인건비';
   function clock(m) {
-    m.hand = m.groups.people > 0; const a = !m.hand && !st.S.demo && GC.staff && GC.staff.accrued(); if (!a) return m;
+    m.hand = !!m.cats.people; const a = !m.hand && !st.S.demo && GC.staff && GC.staff.accrued(m.k); if (!a) return m;
     m.clock = a.won; m.out += a.won; m.groups.people = a.won; m.cats.people = { [CLOCK]: a.won }; return m;
   }
   // 보여 줄 달의 셈. 기준에 못 미치면 null
@@ -49,7 +49,7 @@
     const k = u.ym(t), p1 = u.prevYm(k), p2 = u.prevYm(p1), last = full(p1);
     if (!last && !full(p2) && !full(u.prevYm(p2))) return null;
     const now = monthOf(rows, k);
-    return now.days.size >= NOW_DAYS && now.outN >= MIN_OUT ? clock(now) : last;
+    return now.days.size >= NOW_DAYS && now.outN >= MIN_OUT ? clock(now) : last && clock(last);
   }
   const ready = (t) => !!pick(t);
 
@@ -65,7 +65,7 @@
       '<div class="slip" role="img" aria-label="' + esc(s.parts.map((p) => p.n + ' ' + u.won(p.won)).join(', ') + ', ' + (loss ? '모자란 돈 ' : '남은 돈 ') + u.won(Math.abs(s.left))) + '">' +
       s.parts.map((p) => piece('c-' + p.k, p.n, p.won)).join('') + (s.left > 0 ? piece('keep-me', '남은 돈', s.left) : '') + '</div>' +
       '<div class="slip-key">' + s.parts.map((p) => '<button data-act="slip" data-g="' + p.k + '"><i class="c-' + p.k + '"></i><span>' + p.n + '</span><b>' + u.won(p.won) + '</b></button>').join('') + '</div>' +
-      (m.clock ? '<button class="slip-c" data-act="staff">' + CLOCK + ' <b>' + u.man(m.clock) + '</b>을 미리 넣었어요. 예상 지출은 ' + u.man(m.out) + '이에요</button>' :
+      (m.clock ? '<button class="slip-c" data-act="staff">' + CLOCK + ' <b>' + u.man(m.clock) + '</b>을 ' + (now ? '한 달치로 ' : '') + '미리 넣었어요. 예상 지출은 ' + u.man(m.out) + '이에요</button>' :
         now && !m.hand && !st.S.demo && GC.staff && !GC.staff.linked() ? '<button class="slip-c" data-act="staff">이번 달 인건비가 아직 없어요. <b>직원관리 앱과 잇기</b></button>' : '') +
       '<p class="slip-n">' + NOTE + '</p></div>';
   }
@@ -79,5 +79,5 @@
       '<p class="muted small">' + NOTE + '</p>', { title: '만 원에서 ' + n + '에 나간 돈' });
   }
 
-  GC.slip = { PARTS, NEED, NOTE, partOf, cut, pick, ready, html, open };
+  GC.slip = { PARTS, NEED, NOTE, CLOCK, partOf, cut, pick, ready, html, open };
 })(window.GC);
