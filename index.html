@@ -128,8 +128,14 @@
   .hero-know .close { margin:14px 0 0; padding-top:14px; border-top:1px solid var(--rule-light); font-size:15.5px; font-weight:600; line-height:1.55; color:var(--ink); }
   .hero-know .past { margin:8px 0 0; font-size:14px; font-weight:400; line-height:1.55; color:var(--muted); text-wrap:balance; } /* v62.20: 마무리 문장에 붙는 보조 설명 */
   .hero-actions, .pk-actions { margin-top:24px; display:flex; justify-content:center; align-items:center; gap:14px; flex-wrap:wrap; }
-  .hero-actions .btn-primary, .pk-actions .btn-primary { min-height:54px; font-size:16px; }
-  .hero-actions .btn-secondary, .pk-actions .btn-secondary { min-height:48px; padding-block:10px; background:var(--paper); border:1px solid var(--rule-light); color:var(--ink); } /* v62.17: 주 버튼보다 한 단계 가볍게 */
+  .pk-actions .btn-primary { min-height:54px; font-size:16px; }
+  .pk-actions .btn-secondary { min-height:48px; padding-block:10px; background:var(--paper); border:1px solid var(--rule-light); color:var(--ink); } /* v62.17: 주 버튼보다 한 단계 가볍게 */
+  /* v64.30 히어로 세 버튼은 같은 크기 · 글씨 · 테두리로 나란히. 첫 버튼만 바탕이 은은한 버터색(어둡게 채우면 나머지가 안 보임) */
+  .hero-actions .btn { min-height:54px; min-width:344px; padding:10px 14px 10px 24px; border:1.5px solid var(--brass); background:#fffdf9; color:var(--ink); font-size:16px; font-weight:600; }
+  .hero-actions .btn-primary { background:var(--butter); }
+  .hero-actions .btn:hover { background:var(--cream); }
+  .hero-actions .btn svg { box-sizing:content-box; width:12px; height:12px; padding:8px; border-radius:50%; background:var(--butter); color:#7d6136; }
+  .hero-actions .btn-primary svg { background:#fffdf9; }
   .hero-more { flex-basis:100%; } /* v62.26: 근태앱 버튼은 늘 두 버튼 아래 줄 */
   .note { margin-top:16px; font-size:13px; color:var(--muted); }
 
@@ -395,6 +401,7 @@
     .hero-actions, .pk-actions { margin-top:20px; gap:10px; }
     .hero .note { margin-top:14px; }
     .btn { width:100%; }
+    .hero-actions .btn { min-width:0; gap:10px; padding-left:20px; font-size:min(16px, 4.1vw); }
     .strip { margin-top:56px; padding-bottom:52px; }
     .strip-row { grid-template-columns:1fr; gap:12px; }
     .chips { gap:10px 20px; }
