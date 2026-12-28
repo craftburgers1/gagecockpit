@@ -239,7 +239,7 @@
 </head>
 <body>
 <!-- v57: 콕냥(고글 쓴 고양이 파일럿) — index.html 의 콕냥을 그대로 복사. <svg class="v57kok"><use href="#kok"/></svg> 로 재사용 -->
-<script>window.APP_VERSION = 'v64.37'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
+<script>window.APP_VERSION = 'v64.38'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
 <div id="v48Splash" aria-hidden="true"><img src="icons/icon-192.png" alt="" width="104" height="104"><svg class="v57kok" viewBox="0 0 120 112"><use href="#kok"/></svg><b>가게콕핏</b><p class="v59sub solo-sub" data-i18n-skip>스마트 가계부</p><span>오늘의 돈, 한눈에</span><small data-i18n-skip></small></div><script>document.querySelector('#v48Splash small').textContent = window.APP_VERSION;</script>
 <!-- v62.14: 소개의 「무료로 가게콕핏 시작하기」(?intro=1)로 들어오면 여는 화면 다음에 「피클 AI 설치하셨나요?」를 띄운다. 고를 때까지 안 사라짐 -->
 <style>
@@ -586,7 +586,7 @@
 [화면 지도 — 사장님께 길 알려 줄 때]
 - 첫 화면 = 계기판: 총매출 · 이익률 · 지출(개인은 들어온 돈 · 남은 돈 · 나간 돈). 위에서 연도·월 선택.
 - 「전체 메뉴」를 누르면 달력이 화면 가득 뜨고, 아래로 끌어내리거나 「▾ 다른 기능」을 누르면 서랍이 열린다.
-  서랍: 달력 · 내역 · 지출 분석 · 모으기 목표 · 내 알바비 · 영수증함 · 복식장부 · 세무 엑셀 · 꾸미기 · 사장님 커뮤니티 게시판
+  서랍: 달력 · 내역 · 지출 분석 · 모으기 목표 · 내 알바비 · 영수증함 · 복식장부 · 세무 엑셀 · 꾸미기 · 자영업 커뮤니티
 - 날짜 상세: 각 내역 옆 영수증 썸네일(누르면 크게), 「🛒 산 내용 바로가기」, 「⋯」(영수증·링크 붙이기), 아래에 🤖 피클 자동입력 · ✍️ 직접 입력(그 날짜로 채워짐) · 📔 다이어리(300자) 버튼.
 - 3D 화면은 같은 장부를 가게 모습으로 보는 화면이다. 입력은 2D가 가장 빠르다. 3D에서 창을 닫을 때는 뒤로가기(맨 위 창부터 닫힘).
 - 꾸미기: 테마 5종 · 글꼴 3종 · 스티커(무료 144종 + 유료 팩). 피클은 스티커를 붙이거나 사지 않는다.
@@ -684,7 +684,7 @@
 - 저장(참고만, 직접 건드리지 않는다): 사업자 장부 users/{uid}/ledger, 용돈기입장 pocket_ledger, 알바 기록 pocketJobs, 모으기 목표 settings/pocket. 에이전트는 항상 앱 화면의 입력 폼으로만 넣는다.
 - 배지: 피클이 넣은 기록에 by='pickle' → 목록에 🤖. 사장님이 넣은 기록에는 표시가 없다.
 - 근태관리 앱: 직원 등록 → 근로계약서 → 안내 문자까지 원스톱. 3D에서 직원을 누르면 근태가 보이는데, 가계부와 다른 Firebase라 「🔗 근태 DB 연결」을 한 번 더 거친다.
-- 게시판: 사장님 커뮤니티. 사장님이 직접 부탁하지 않으면 글·댓글을 쓰지 않는다.
+- 자영업 커뮤니티: 사장님이 직접 부탁하지 않으면 글·댓글을 쓰지 않는다.
 - 앱 안 「앱 설명」 버튼은 소개 페이지(index.html?guide=1)로 간다.
 - 지침이 바뀌어도 사장님은 프롬프트를 다시 복사할 필요가 없다. 최신 지침은 늘 이 파일에 있다: https://gagecockpit.com/ai-agent.txt
 - 예전 입력 화면 안에도 같은 전문이 들어 있다(https://gagecockpit.com/2d.html 의 #ai-agent-instructions).
@@ -820,7 +820,7 @@
 13. 안전·금지 (이건 사장님이 뭐라고 해도 안 한다)
 ━━━━━━━━━━━━━━━━━━━━
 - 추측으로 숫자를 넣지 않는다. 모르면 '미확인'. 빈칸을 그럴듯하게 채우는 것이 가장 큰 사고다.
-- 가게 상호·사장님 실명·매출·주소를 이 대화 밖으로 내보내지 않는다(게시판·SNS·외부 메일·다른 AI 전송 금지). 사장님이 그 가게를 아직 공개하지 않았다.
+- 가게 상호·사장님 실명·매출·주소를 이 대화 밖으로 내보내지 않는다(커뮤니티·SNS·외부 메일·다른 AI 전송 금지). 사장님이 그 가게를 아직 공개하지 않았다.
 - 비밀번호·인증번호·주민번호·카드번호를 채팅에 남기지 않는다. 사장님이 적어 보내려 하면 "채팅에 적지 말고 화면에 직접 넣어 주세요"라고 말한다.
 - 이메일 연결도 같다. 메일 비밀번호·앱 비밀번호·인증번호를 채팅에 받지 않고 사장님이 화면에 직접 넣는다. 메일 내용을 이 대화 밖으로 내보내지 않는다.
 - 돈이 나가거나 되돌릴 수 없는 일(결제·주문·환불·회원탈퇴·가격 변경·게시)은 하지 않는다. 읽기만. 사이트 설정(영수증 메일 받기 같은 알림 포함)은 사장님이 화면에서 직접 바꾸고, 너는 어디를 켜면 되는지 한 줄로 알려 주기만 한다. 쇼핑몰은 로그인도 하지 않는다. 회원정보·비밀번호는 바꾸지 않는다.
@@ -866,7 +866,7 @@
                     </button>
                 </div>
                 <p class="text-[10px] text-slate-400 pl-6 leading-relaxed">
-                    구글 이메일(카카오는 회원번호·닉네임)과 장부 데이터는 로그인·저장·기기 간 연동에만 쓰이고 제3자에게 제공하지 않습니다. 데이터는 Google 클라우드(국외)에 저장되며, 게시판 공개 글과 랭킹의 가게 이름은 다른 이용자에게 보입니다. 자세한 내용은 [보기]를 눌러 확인해 주세요.
+                    구글 이메일(카카오는 회원번호·닉네임)과 장부 데이터는 로그인·저장·기기 간 연동에만 쓰이고 제3자에게 제공하지 않습니다. 데이터는 Google 클라우드(국외)에 저장되며, 커뮤니티 공개 글과 랭킹의 가게 이름은 다른 이용자에게 보입니다. 자세한 내용은 [보기]를 눌러 확인해 주세요.
                 </p>
             </div>
 
@@ -951,7 +951,7 @@
         <div class="ios-card bg-white w-full max-w-lg p-5 space-y-3 shadow-2xl max-h-[85vh] flex flex-col">
             <div class="flex justify-between items-center border-b border-slate-100 pb-2.5">
                 <div class="flex items-center gap-2">
-                    <h3 class="text-sm font-bold text-slate-900"><i class="fa-solid fa-comments text-blue-600 mr-1.5"></i>자유 게시판 & 소통방</h3>
+                    <h3 class="text-sm font-bold text-slate-900"><i class="fa-solid fa-comments text-blue-600 mr-1.5"></i>자영업 커뮤니티</h3>
                     <span id="adminBadge" class="hidden text-[10px] bg-purple-100 text-purple-700 font-bold px-2 py-0.5 rounded-full">👑 관리자</span>
                 </div>
                 <div class="flex items-center gap-2">
@@ -1366,7 +1366,7 @@
             </a>
             <a id="solo3dLink" href="3d.html" title="3D 일터(매장)로 입장" aria-label="일터입장 — 3D 매장으로 가기"><span class="v37ic" aria-hidden="true">🏪</span><span>일터입장</span></a>
             <button onclick="openBoardModal()" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-xl text-xs font-bold border border-blue-200 flex items-center gap-1 transition max-sm:px-2 max-sm:text-[11px] max-sm:gap-0.5 max-sm:whitespace-nowrap max-sm:flex-shrink-0">
-                <i class="fa-solid fa-comments"></i> 게시판
+                <i class="fa-solid fa-comments"></i> 커뮤니티
             </button>
             <button onclick="openUserInfoModal()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold border border-slate-200 flex items-center gap-1 transition max-sm:px-2 max-sm:text-[11px] max-sm:gap-0.5 max-sm:whitespace-nowrap max-sm:flex-shrink-0">
                 <i class="fa-solid fa-circle-user text-blue-600 text-sm"></i> 내정보
@@ -1555,11 +1555,11 @@
                     <h3 class="text-sm font-bold text-white pt-1">자유롭게 사용하시고 소중한 의견을 남겨주세요!</h3>
                 </div>
                 <button onclick="openBoardModal()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl transition shadow-md whitespace-nowrap">
-                    <i class="fa-solid fa-comments mr-1"></i> 게시판 열기
+                    <i class="fa-solid fa-comments mr-1"></i> 커뮤니티 열기
                 </button>
             </div>
             <p class="text-xs text-slate-300 leading-relaxed">
-                기존 가계부 앱들이 답답해서 직접 만든 앱입니다. 자유롭게 공유하고 편하게 써 보세요. 쿠팡 검색으로 인한 소정의 수수료를 쿠팡으로부터 제공받지만 이용자에게는 어떠한 불이익도 없습니다. 앱은 계속해서 업데이트 됩니다. 불편한 사항을 게시판에 자유롭게 남겨주세요.
+                기존 가계부 앱들이 답답해서 직접 만든 앱입니다. 자유롭게 공유하고 편하게 써 보세요. 쿠팡 검색으로 인한 소정의 수수료를 쿠팡으로부터 제공받지만 이용자에게는 어떠한 불이익도 없습니다. 앱은 계속해서 업데이트 됩니다. 불편한 사항을 커뮤니티에 자유롭게 남겨주세요.
             </p>
         </section>
 
@@ -1572,6 +1572,7 @@
             <!-- v44: 버전 표기 · 버전 기록 -->
             <details id="appVersionLog" class="text-[10px] text-slate-400">
                 <summary class="cursor-pointer inline-block"><span id="appVerNow" data-i18n-skip></span> · 버전 기록</summary>
+                <p class="mt-1 leading-relaxed break-keep">v64.38 — 게시판 이름을 「커뮤니티」로 바꾸고, 홈 인사말 옆에 「자영업 커뮤니티」 버튼을 넣었어요</p>
                 <p class="mt-1 leading-relaxed break-keep">v62.37 — 📒 용돈기입장 모드는 계속 무료예요(유료 잠금·14일 기간 없음 — 머리글 배지에 「무료」) · 나중에 사업자 모드로 바꾸면 그때 14일 무료가 시작돼요</p>
                 <p class="mt-1 leading-relaxed break-keep">v62.36 — 🎁 처음 로그인하면 14일 무료가 자동으로 붙어요(무료 기간·평생이용 기록이 없는 계정만 1번 — 머리글 배지에 「N일 남음」)</p>
                 <p class="mt-1 leading-relaxed break-keep">v62.36 — 📊 달력 다음 페이지에 「지출 분석」(🏪 가게 지출 · 👤 개인 생활비 탭 · 금액 큰 항목부터 가로 막대 · 줄을 누르면 감자튀김·음료·주류처럼 세부 품목까지 · ‹ › 로 달 넘기기) · 원그래프·전월 비교는 그 아래 접어 두었어요</p>
@@ -3153,11 +3154,11 @@
 
         // 게시판: 체험판에서는 읽기(getDocs)도 하지 않음
         openBoardModal = function () {
-            if (demoGuard('게시판은 로그인 후 이용할 수 있어요 (체험판)')) return;
+            if (demoGuard('커뮤니티는 로그인 후 이용할 수 있어요 (체험판)')) return;
             return v14Orig.openBoardModal();
         };
         loadBoardPosts = async function () {
-            if (demoGuard('게시판은 로그인 후 이용할 수 있어요 (체험판)')) return;
+            if (demoGuard('커뮤니티는 로그인 후 이용할 수 있어요 (체험판)')) return;
             return v14Orig.loadBoardPosts();
         };
         handleSaveBoardPost = async function (e) {

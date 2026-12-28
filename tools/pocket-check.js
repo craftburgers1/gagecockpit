@@ -23,7 +23,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const SW = src('sw.js'), AG = src('ai-agent.txt'), D2 = src('2d.html');
   const emb = (/<script type="text\/plain" id="ai-agent-instructions">([\s\S]*?)<\/script>/.exec(D2) || [])[1] || '';
-  ok('버전 v64.37 (sw.js · 2d.html · 3d.html) · 셸 · app.html 에 js/pocket.js', SW.includes("const VERSION = 'v64.37'") && D2.includes("window.APP_VERSION = 'v64.37'") && src('3d.html').includes("const APP_VERSION = 'v64.37'") &&
+  ok('버전 v64.38 (sw.js · 2d.html · 3d.html) · 셸 · app.html 에 js/pocket.js', SW.includes("const VERSION = 'v64.38'") && D2.includes("window.APP_VERSION = 'v64.38'") && src('3d.html').includes("const APP_VERSION = 'v64.38'") &&
     SW.includes("'js/bench.js', 'js/pocket.js'") && src('app.html').includes('<script src="js/pocket.js"></script>'));
   ok('ai-agent.txt v62: 개인(용돈기입장) 브리핑 · 12번 용돈기입장 단락(basis pocket · k budget/top/fixed/tip · 호칭 nick · 사장님 금지) · 2d.html 사본과 똑같음',
     AG.includes('(v63 · 2026-12-22 ·') && /\[용돈기입장일 때 — 가게 진단 대신 개인 브리핑\]/.test(AG) && AG.includes("basis:'pocket'") && ["k:'budget'", "k:'top'", "k:'fixed'", "k:'tip'"].every((x) => AG.includes(x)) && /호칭은 config\.nick \+ 님\(없으면 「회원님」\)/.test(AG) && emb.trim() === AG.trim());
@@ -186,11 +186,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('매달 나가는 돈 금액(용돈기입장 목록: 통신비 · 저축 · 템플릿) · 인터뷰 다시 하기(미리 채움)', fx.n === '통신비' && fx.no === '1 / 3' && rd.n === '호칭' && rd.v === '민지님', { fx, rd });
     await p.evaluate(() => GC.ui.home()); await sleep(500);
     ok('홈 인사말 「민지님.」(님 두 번 안 붙음)', /,\s*민지님\.$/.test((await hello(p)).replace(/\s+/g, ' ').trim()), await hello(p));
-    // 피클 안내 · 더보기 게시판
+    // 피클 안내 · 더보기 커뮤니티
     const gd = await p.evaluate(() => ({ g: GC.auto.guideHtml(), more: GC.bridge.items().find((x) => x[0] === 'board') }));
     ok('용돈기입장 「피클이 읽을 안내」: 사장님 0 · 호칭 · 이번 달 예산 · 매달 나가는 돈 · basis pocket · budget/top/fixed/tip · 들어온 돈/나간 돈 적는 법 · 가게 할 일(포스 · 배달앱 · 입금) 없음',
       !/사장님/.test(gd.g) && /호칭/.test(gd.g) && /이번 달 예산/.test(gd.g) && /매달 나가는 돈/.test(gd.g) && gd.g.includes("basis:\\'pocket\\'") === false && gd.g.includes("basis:'pocket'") && ["k:'budget'", "k:'top'", "k:'fixed'", "k:'tip'"].every((x) => gd.g.includes(x)) && /들어온 돈 또는 나간 돈/.test(gd.g) && !/포스 먼저|배달앱|입금 예정/.test(gd.g) && gd.g.includes('ai-agent-pocket.txt') && !gd.g.includes('ai-agent.txt') && gd.g.includes('?mode=pocket&amp;by=pickle') && /1건만 남기/.test(gd.g) && CATS.every((x) => gd.g.includes(x)), gd.g.slice(0, 300));
-    ok('더보기: 「커뮤니티 게시판 · 다른 사람들과 이야기 나누기」', gd.more[2] === '커뮤니티 게시판' && gd.more[3] === '다른 사람들과 이야기 나누기', gd.more);
+    ok('더보기: 「커뮤니티 · 다른 사람들과 이야기 나누기」', gd.more[2] === '커뮤니티' && gd.more[3] === '다른 사람들과 이야기 나누기', gd.more);
     const pin = await p.evaluate(() => { const r = GC.auto.ingestText('[가게콕핏 장부 입력]\n' + GC.u.today() + ' | 나간 돈 | 간식 | 3000 | 편의점\n' + GC.u.today() + ' | 들어온 돈 | 용돈 | 5000 | 심부름', 'pickle'); return { ok: r.ok, msg: r.msg, cat: (GC.store.S.ledger.find((e) => e.memo === '편의점') || {}).category, n: GC.store.S.ledger.filter((e) => e.memo === '편의점' || e.memo === '심부름').map((e) => e.type).sort().join() }; });
     ok('피클 입력 창: 「나간 돈」 · 「들어온 돈」 줄이 들어감 · 옛 이름 「간식」은 카페·간식으로 · 결과도 나간 돈', pin.ok && pin.n === 'sales,variable' && pin.cat === '카페·간식' && /나간 돈 3,000원/.test(pin.msg) && !/매출/.test(pin.msg), pin);
     // 말로 적기 · 카드 문자 항목 짐작 · 「생활·공과금」은 고정비가 아님
@@ -276,7 +276,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const sw = await p3.evaluate(() => document.querySelector('.splash').innerText);
     await p3.$eval('.splash [data-act="demo"]', (x) => x.click()); await p3.waitForSelector('h1.hello', { timeout: 6000 }); await sleep(900);
     const sh = await p3.evaluate(() => ({ diag: !!document.querySelector('.brief .diag'), week: document.querySelectorAll('section.week .wk-d').length, pkb: !!document.querySelector('.pkb'), board: GC.bridge.items().find((x) => x[0] === 'board')[2], g: GC.auto.guideHtml() }));
-    ok('가게 모드(견본): 시작 화면 「사장님, 어서 오세요.」 · 홈 「사장님.」 · 경영 진단 · 이번 주 7칸 · 용돈 카드 없음 · 사장님 게시판', /사장님, 어서 오세요\./.test(sw) && /,\s*사장님\.$/.test((await hello(p3)).replace(/\s+/g, ' ').trim()) && sh.diag && sh.week === 7 && !sh.pkb && sh.board === '사장님 게시판' && sh.g.includes('ai-agent.txt') && !sh.g.includes('ai-agent-pocket') && await p3.evaluate(() => !document.querySelector('.pkw, .pc-i') && !GC.auto.prompt().includes('mode=pocket') && document.querySelector('link[title="AI agent instructions"]').getAttribute('href') === 'ai-agent.txt'), sh);
+    ok('가게 모드(견본): 시작 화면 「사장님, 어서 오세요.」 · 홈 「사장님.」 · 경영 진단 · 이번 주 7칸 · 용돈 카드 없음 · 자영업 커뮤니티', /사장님, 어서 오세요\./.test(sw) && /,\s*사장님\.$/.test((await hello(p3)).replace(/\s+/g, ' ').trim()) && sh.diag && sh.week === 7 && !sh.pkb && sh.board === '자영업 커뮤니티' && sh.g.includes('ai-agent.txt') && !sh.g.includes('ai-agent-pocket') && await p3.evaluate(() => !document.querySelector('.pkw, .pc-i') && !GC.auto.prompt().includes('mode=pocket') && document.querySelector('link[title="AI agent instructions"]').getAttribute('href') === 'ai-agent.txt'), sh);
     await p3.evaluate(() => { GC.store.S.demo = false; const t = GC.u.today(); GC.bench._doc = { forDate: t, forMonth: GC.u.ym(t), basis: 'pocket', lines: [{ k: 'budget', text: '용돈 줄' }] }; GC.ui.refresh(); }); await sleep(300);
     ok('가게 경영 진단은 용돈 브리핑 문서(basis pocket)를 쓰지 않음', await p3.evaluate(() => { const d = document.querySelector('.brief .diag'); return !!d && d.dataset.mode !== 'pickle' && !/용돈 줄/.test(d.textContent); }));
     ok('콘솔 오류 0 (견본 · 가게)', !errors.length, errors.slice(0, 5));

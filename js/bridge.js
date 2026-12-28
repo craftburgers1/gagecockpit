@@ -75,7 +75,7 @@
 
   function board() {
     const c = live();
-    if (!window.soloBoard || !c) { ui.toast(c ? '게시판을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요' : '게시판은 로그인 뒤에 쓸 수 있어요'); return; }
+    if (!window.soloBoard || !c) { ui.toast(c ? '커뮤니티를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요' : '커뮤니티는 로그인 뒤에 쓸 수 있어요'); return; }
     const F = c.M.F; const admins = window.SOLO_ADMIN_EMAILS || [];
     const fs = { collection: F.collection, doc: F.doc, setDoc: F.setDoc, getDoc: F.getDoc, getDocs: F.getDocs, deleteDoc: F.deleteDoc, query: F.query, where: F.where };
     soloBoard.open({ db: c.db, fs, user: { uid: c.user.uid, email: c.user.email }, isAdmin: admins.indexOf(c.user.email) >= 0 });
@@ -103,7 +103,7 @@
   function items() {
     return [
       ['invite', 'gift', '초대코드 · 이용권 · 내 계급', '무료 코드, 친구 초대 +7일, 9,900원 평생이용'],
-      (S() && S().config && S().config.mode === 'pocket') || pocketMode() ? ['board', 'people', '커뮤니티 게시판', '다른 사람들과 이야기 나누기'] : ['board', 'people', '사장님 게시판', '다른 사장님들과 이야기 나누기'],
+      (S() && S().config && S().config.mode === 'pocket') || pocketMode() ? ['board', 'people', '커뮤니티', '다른 사람들과 이야기 나누기'] : ['board', 'people', '자영업 커뮤니티', '다른 사장님들과 이야기 나누기'],
       ['open3d', 'cube', '3D 가게', '같은 장부를 가게 모습으로 보기 (새 화면)'],
       ['classic:deco', 'brush', '꾸미기', '화면 테마와 글꼴'],
       ['stk-shop', 'spark', '스티커 샵', '날짜 · 내역에 붙이는 스티커, 구매 · 구매 복원'],

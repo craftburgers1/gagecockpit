@@ -26,7 +26,7 @@
   var OP_NAME = '운영자'; // 공지 글의 이름(닉네임과 무관)
   var MAX_PHOTO = 3, PHOTO_LIMIT = 240000, REPORT_REASONS = ['광고·도배', '욕설·비방', '개인정보 노출', '기타'];
   // v53: 게시판 운영규칙(머리글 📋 · 글쓰기 화면에서 열림). 이용약관 제5조·제10조와 같은 내용을 쉬운 말로
-  var RULES = [["올리면 안 되는 글", ["손님·직원 등 다른 사람의 얼굴, 실명, 연락처, 주소, 차량번호가 보이는 글과 사진", "욕설, 비방, 차별, 특정 가게나 사람을 깎아내리는 글", "광고, 홍보 링크, 같은 내용을 여러 번 올리는 도배", "음란물, 불법 정보, 사기·도박 권유", "다른 사람의 글과 사진을 허락 없이 가져온 것"]], ["신고와 삭제", ["규칙에 어긋난 글은 글 아래 「신고」로 알려 주세요. 운영자가 확인합니다.", "규칙에 어긋난 글과 댓글은 미리 알리지 않고 지우거나 숨길 수 있어요.", "같은 일이 반복되거나 정도가 심하면 게시판 이용을 제한할 수 있어요."]], ["글의 책임", ["글과 사진의 책임은 올린 사람에게 있어요.", "세금·노무·법률 이야기는 사장님들의 경험담이에요. 중요한 결정은 전문가에게 확인해 주세요."]], ["내 글과 문의", ["내가 쓴 글과 댓글은 언제든 직접 지울 수 있어요.", "삭제 요청이나 건의는 글쓰기의 「운영자에게만 보이기」로 보내 주세요."]]];
+  var RULES = [["올리면 안 되는 글", ["손님·직원 등 다른 사람의 얼굴, 실명, 연락처, 주소, 차량번호가 보이는 글과 사진", "욕설, 비방, 차별, 특정 가게나 사람을 깎아내리는 글", "광고, 홍보 링크, 같은 내용을 여러 번 올리는 도배", "음란물, 불법 정보, 사기·도박 권유", "다른 사람의 글과 사진을 허락 없이 가져온 것"]], ["신고와 삭제", ["규칙에 어긋난 글은 글 아래 「신고」로 알려 주세요. 운영자가 확인합니다.", "규칙에 어긋난 글과 댓글은 미리 알리지 않고 지우거나 숨길 수 있어요.", "같은 일이 반복되거나 정도가 심하면 커뮤니티 이용을 제한할 수 있어요."]], ["글의 책임", ["글과 사진의 책임은 올린 사람에게 있어요.", "세금·노무·법률 이야기는 사장님들의 경험담이에요. 중요한 결정은 전문가에게 확인해 주세요."]], ["내 글과 문의", ["내가 쓴 글과 댓글은 언제든 직접 지울 수 있어요.", "삭제 요청이나 건의는 글쓰기의 「운영자에게만 보이기」로 보내 주세요."]]];
   var STARTERS = [['log', '오늘 장사 어땠어요?'], ['qna', '다른 사장님들께 물어보기'], ['info', '써 보니 좋았던 것 공유'], ['daily', '그냥 수다 떨기']];
 
   var O = null, root = null, io = null;
@@ -92,7 +92,7 @@
     return Array.isArray(a) ? a.filter(function (x) { return x && typeof x.uid === 'string' && x.uid; }) : []; }
   function saveBlocked(a) { try { localStorage.setItem(BKEY, JSON.stringify(a)); memBlocked = null; } catch (e) { memBlocked = a; } }
   function isBlocked(uid) { if (!uid || uid === me()) return false; var a = blockedList(); for (var i = 0; i < a.length; i++) if (a[i].uid === uid) return true; return false; }
-  function block(uid, name) { if (!uid || uid === me() || isBlocked(uid)) return; if (!window.confirm(tr('이 사용자의 글과 댓글을 모두 숨길까요? 내 화면에서만 숨겨지고, 게시판 프로필에서 언제든 풀 수 있어요.'))) return;
+  function block(uid, name) { if (!uid || uid === me() || isBlocked(uid)) return; if (!window.confirm(tr('이 사용자의 글과 댓글을 모두 숨길까요? 내 화면에서만 숨겨지고, 커뮤니티 프로필에서 언제든 풀 수 있어요.'))) return;
     var a = blockedList(); a.push({ uid: uid, name: one(name).slice(0, 30), at: Date.now() }); saveBlocked(a); toast('차단했어요'); }
   function unblock(uid) { saveBlocked(blockedList().filter(function (x) { return x.uid !== uid; })); toast('차단을 풀었어요'); }
   function shown(list) { return (list || []).filter(function (x) { return !isBlocked(x.uid); }); }
@@ -208,7 +208,7 @@
     if (c === 'invalid-argument' || c === 'resource-exhausted' || c === 'out-of-range') return 'big';
     return 'etc';
   }
-  var PHOTO_ERR = { closed: '게시판 사진 저장소가 아직 열리지 않았어요(관리자 설정 1회 필요).', net: '인터넷 연결이 불안정해서 사진을 올리지 못했어요.', big: '사진 용량이 커서 저장하지 못했어요.', auth: '로그인이 풀려서 사진을 올리지 못했어요.', etc: '사진을 올리지 못했어요.' };
+  var PHOTO_ERR = { closed: '커뮤니티 사진 저장소가 아직 열리지 않았어요(관리자 설정 1회 필요).', net: '인터넷 연결이 불안정해서 사진을 올리지 못했어요.', big: '사진 용량이 커서 저장하지 못했어요.', auth: '로그인이 풀려서 사진을 올리지 못했어요.', etc: '사진을 올리지 못했어요.' };
   var SHRINK_ERR = { type: '사진 파일만 올릴 수 있어요', load: '이 사진 형식은 열 수 없어요 (JPG·PNG로 바꿔서 올려 주세요)', big: '사진이 너무 커서 줄일 수 없어요' };
 
   /* ---------- 쓰기 · 지우기 ---------- */
@@ -297,7 +297,7 @@
   var SORTS = [['new', '최신'], ['hot', '인기'], ['re', '댓글순']], SCOPES = [['all', '전체 글'], ['ind', '내 업종'], ['reg', '내 지역'], ['mine', '내 글']];
   function emptyCard(title, sub, btn) { return '<div class="sb-card flat center"><b>' + title + '</b><p>' + sub + '</p>' + (btn || '') + '</div>'; }
   function listView() {
-    var pr = profile(), h = '<div class="sb-top"><div class="sb-cats" role="tablist" aria-label="게시판 분류">' + [['all', '전체']].concat(CATS).map(function (c) {
+    var pr = profile(), h = '<div class="sb-top"><div class="sb-cats" role="tablist" aria-label="커뮤니티 분류">' + [['all', '전체']].concat(CATS).map(function (c) {
       return '<button type="button" role="tab" class="' + (c[0] === 'notice' ? 'nt' : '') + '" aria-selected="' + (S.chip === c[0]) + '" data-act="chip" data-v="' + c[0] + '">' + (c[0] === 'notice' ? '📢 ' : '') + c[1] + '</button>'; }).join('') +
       (O.isAdmin ? '<button type="button" role="tab" aria-selected="' + (S.chip === 'report') + '" data-act="chip" data-v="report">🚨 신고 ' + S.reports.length + '</button>' : '') + '</div></div>';
     h += '<div class="sb-tool"><div class="sb-sch"><span aria-hidden="true">🔍</span><input id="sbQ" type="search" enterkeyhint="search" placeholder="제목 · 내용 · 작성자 검색" value="' + esc(S.q) + '" maxlength="30" aria-label="게시글 검색">' +
@@ -306,7 +306,7 @@
       '<select id="sbScope" class="sb-scope" aria-label="모아 보기">' + SCOPES.map(function (x) { return '<option value="' + x[0] + '"' + (S.tab === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
       '<button type="button" class="sb-wbtn" data-act="write"' + (S.chip !== 'all' && S.chip !== 'report' ? ' data-cat="' + S.chip + '"' : '') + '>✏️ 글쓰기</button></div></div>';
     if (S.posts === null) { var sk = ''; for (var i = 0; i < 7; i++) sk += '<div class="sb-sk" aria-hidden="true"><i></i><i></i></div>'; return h + '<p class="sb-count" role="status">게시글을 불러오고 있어요…</p><div class="sb-list">' + sk + '</div>'; }
-    if (S.err === 'login') return h + emptyCard('로그인하면 사장님들 글을 볼 수 있어요', '게시판은 로그인한 사장님들끼리 이야기하는 곳이에요. 체험 모드에서는 글을 불러오지 못해요.');
+    if (S.err === 'login') return h + emptyCard('로그인하면 사장님들 글을 볼 수 있어요', '커뮤니티는 로그인한 사장님들끼리 이야기하는 곳이에요. 체험 모드에서는 글을 불러오지 못해요.');
     if (S.err) return h + emptyCard('게시글을 불러오지 못했어요', '인터넷 연결을 확인하고 다시 불러와 주세요.', '<button type="button" class="sb-line" data-act="reload">다시 불러오기</button>');
     if (S.chip === 'report' && O.isAdmin) {
       return h + (S.reports.length ? S.reports.slice().sort(function (a, b) { return b.at - a.at; }).map(function (r) { var p = findPost(r.pid);
@@ -351,7 +351,7 @@
     h += '<textarea id="sbBody" class="sb-in" rows="8" maxlength="900" placeholder="' + (d.cat === 'ask' ? '앱에서 불편한 점, 있었으면 하는 기능을 자유롭게 적어 주세요.' : d.cat === 'log' ? '오늘 장사는 어땠나요? 잘된 점, 힘들었던 점을 편하게 남겨 보세요.' : '사장님들과 나누고 싶은 이야기를 적어 주세요.') + '" aria-label="내용">' + esc(d.body) + '</textarea>';
     h += '<div class="sb-photos">' + d.photos.map(function (u, i) { return '<div class="sb-pv"><img src="' + u + '" alt="첨부할 사진 ' + (i + 1) + '"><button type="button" data-act="prm" data-i="' + i + '" aria-label="사진 빼기">✕</button></div>'; }).join('') +
       (d.photos.length < MAX_PHOTO && !d.priv ? '<label class="sb-add"><input id="sbFile" type="file" accept="image/*" multiple hidden><span>📷</span><em>사진 ' + d.photos.length + '/' + MAX_PHOTO + '</em></label>' : '') + '</div>';
-    if (!d.priv) h += '<p class="sb-hint">📷 사진은 3장까지 올릴 수 있어요. 올린 사진은 글에서 크게 보여요.</p>' + (S.store === 'closed' ? '<p class="sb-hint warn">⚠️ 게시판 사진 저장소가 아직 열리지 않아, 지금은 사진이 저장되지 않을 수 있어요.</p>' : '');
+    if (!d.priv) h += '<p class="sb-hint">📷 사진은 3장까지 올릴 수 있어요. 올린 사진은 글에서 크게 보여요.</p>' + (S.store === 'closed' ? '<p class="sb-hint warn">⚠️ 커뮤니티 사진 저장소가 아직 열리지 않아, 지금은 사진이 저장되지 않을 수 있어요.</p>' : '');
     h += '<label class="sb-check"><input id="sbPriv" type="checkbox"' + (d.priv ? ' checked' : '') + '><span>🔒 운영자에게만 보이기 <small>(건의·문의용 · 사진은 못 올려요)</small></span></label>';
     h += '<div class="sb-who"><span>닉네임 <b>' + esc(pr.nick) + '</b>' + (pr.ind ? ' · ' + esc(pr.ind) : '') + (pr.reg ? ' · ' + esc(pr.reg) : '') + '</span><button type="button" class="sb-txtbtn" data-act="profile">바꾸기</button></div>';
     h += '<p class="sb-rule">손님·직원의 얼굴, 실명, 연락처, 차량번호가 보이는 글과 사진은 올리지 말아 주세요. 다른 사람을 비방하거나 광고하는 글은 신고되면 삭제될 수 있어요. <button type="button" class="sb-txtbtn" data-act="rules">운영규칙 보기</button></p>';
@@ -371,7 +371,7 @@
   }
   function render() {
     if (!root) return;
-    var title = S.view === 'list' ? '사장님 커뮤니티' : S.view === 'post' ? '게시글' : S.view === 'write' ? '글쓰기' : '내 프로필', right = '';
+    var title = S.view === 'list' ? '자영업 커뮤니티' : S.view === 'post' ? '게시글' : S.view === 'write' ? '글쓰기' : '내 프로필', right = '';
     if (S.view === 'list') right = '<button type="button" class="sb-ico" data-act="rules" aria-label="운영규칙">📋</button><button type="button" class="sb-ico" data-act="profile" aria-label="내 프로필">👤</button>';
     else if (S.view === 'write') right = '<button type="button" class="sb-done" data-act="submit"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '올리는 중…' : '등록') + '</button>';
     var body = S.view === 'list' ? listView() : S.view === 'post' ? postView() : S.view === 'write' ? writeView() : profileView();
@@ -382,7 +382,7 @@
     h += '<div class="sb-body">' + body + '</div>';
     if (S.view === 'post' && findPost(S.cur) && !findPost(S.cur).priv) h += '<div class="sb-rebar"><textarea id="sbRe" rows="1" maxlength="300" placeholder="' + (me() ? '따뜻한 댓글을 남겨 주세요' : '로그인하면 댓글을 남길 수 있어요') + '" aria-label="댓글 쓰기"></textarea><button type="button" class="sb-done" data-act="resend">등록</button></div>';
     if (S.sheet === 'report') h += '<div class="sb-sheet" data-act="sheetx"><div class="sb-sheetin"><b>신고하는 이유를 골라 주세요</b>' + REPORT_REASONS.map(function (r) { return '<button type="button" class="sb-line wide" data-act="rsend" data-v="' + r + '">' + r + '</button>'; }).join('') + '<button type="button" class="sb-txtbtn" data-act="sheetx">취소</button></div></div>';
-    if (S.sheet === 'rules') h += '<div class="sb-sheet" data-act="sheetx"><div class="sb-sheetin sb-rulebox"><b>게시판 운영규칙</b><div class="sb-rulesc">' + RULES.map(function (r) { return '<p class="sb-ruleh">' + r[0] + '</p><ul>' + r[1].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }).join('') + '<p class="sb-rulef">자세한 내용은 가게콕핏 이용약관을 따릅니다.</p></div><button type="button" class="sb-line wide" data-act="sheetx">확인</button></div></div>';
+    if (S.sheet === 'rules') h += '<div class="sb-sheet" data-act="sheetx"><div class="sb-sheetin sb-rulebox"><b>커뮤니티 운영규칙</b><div class="sb-rulesc">' + RULES.map(function (r) { return '<p class="sb-ruleh">' + r[0] + '</p><ul>' + r[1].map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'; }).join('') + '<p class="sb-rulef">자세한 내용은 가게콕핏 이용약관을 따릅니다.</p></div><button type="button" class="sb-line wide" data-act="sheetx">확인</button></div></div>';
     if (S.viewer) h += '<div class="sb-viewer" data-act="zoomx" tabindex="-1">' + (S.viewer.src ? '<img src="' + S.viewer.src + '" alt="첨부 사진 크게 보기">' : '<p class="sb-vmsg">' + (S.viewer.src === '' ? '사진을 불러오지 못했어요' : '불러오는 중…') + '</p>') +
       '<button type="button" class="sb-vx" data-act="zoomx" aria-label="닫기">×</button>' +
       (S.viewer.n > 1 ? '<span class="sb-vcnt" data-i18n-skip>' + (S.viewer.i + 1) + '/' + S.viewer.n + '</span><button type="button" class="sb-vnav prev" data-act="vprev" aria-label="이전 사진">‹</button><button type="button" class="sb-vnav next" data-act="vnext" aria-label="다음 사진">›</button>' : '') + '</div>';

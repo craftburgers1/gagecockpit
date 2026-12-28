@@ -108,7 +108,9 @@
       const hide = S().seen['nudge-' + t] || [];
       const shown = nudges.filter((n) => !hide.includes(n.id)).slice(0, 2);
       return GC.rank.topHtml(c.name, S().demo) +
-        '<h1 class="hello">' + u.reveal(u.greet() + ',') + '<br>' + '<em>' + u.reveal(pocket() ? GC.pocket.callName() + '.' : '사장님.', 2) + '</em></h1>' +
+        (pocket() ? '' : '<div class="hello-row">') + '<h1 class="hello">' + u.reveal(u.greet() + ',') + '<br>' + '<em>' + u.reveal(pocket() ? GC.pocket.callName() + '.' : '사장님.', 2) + '</em></h1>' +
+        // v64.38 인사말 오른쪽 커뮤니티 버튼(가게 모드만)
+        (pocket() ? '' : '<button type="button" class="hello-cm fade" data-act="board" aria-label="자영업 커뮤니티 열기, 말 못 할 서로의 이야기를 해봐요" style="--d:.3s"><b><i aria-hidden="true">💬</i> 자영업 커뮤니티</b> <span><span>말 못 할 서로의</span> <span>이야기를 해봐요</span></span></button></div>') +
         '<p class="date-line fade" style="--d:.3s">' + esc(u.longDate(t)) + '</p>' + weekHtml(t) +
         GC.auto.reportHtml() +
         '<section class="brief fade" style="--d:.5s"><div class="eyebrow">이번 달 ' + l.net + '</div>' +
@@ -131,7 +133,7 @@
         (pocket() ? tile2('go:list', 'list', '적은 내역', '찾고 고치기') : tile2('yday', 'sun', '어제 매출', y && y.missing.length ? '빠진 곳 ' + y.missing.length + '군데' : u.man(y.total) + ' 벌었어요')) +
         tile2('intake', 'receipt', '영수증 · 카드', '사진이나 엑셀로') + tile2('go:calendar', 'cal', '달력', '스티커도 붙여요') + '</div>' +
         '<div class="sec-label fade" style="--d:.95s">자주 찾는 곳</div><div class="chips fade" style="--d:.95s">' +
-        (pocket() ? [] : [['alba', '직원관리']]).concat([['go:list', '장부 내역'], ['go:analysis', '지출 분석'], pocket() ? ['go:jobs', '내 알바비'] : ['go:ledger', '복식장부'], ['go:receipts', '영수증함'], ['stk-shop', '스티커 샵'], ['board', '게시판']]).map(([a, n]) => '<button class="chip' + (a === 'stk-shop' ? ' shop' : '') + '" data-act="' + a + '">' + esc(n) + '</button>').join('') + '</div>' +
+        (pocket() ? [] : [['alba', '직원관리']]).concat([['go:list', '장부 내역'], ['go:analysis', '지출 분석'], pocket() ? ['go:jobs', '내 알바비'] : ['go:ledger', '복식장부'], ['go:receipts', '영수증함'], ['stk-shop', '스티커 샵'], ['board', '커뮤니티']]).map(([a, n]) => '<button class="chip' + (a === 'stk-shop' ? ' shop' : '') + '" data-act="' + a + '">' + esc(n) + '</button>').join('') + '</div>' +
         '<div class="choices fade" style="--d:1s;margin-top:16px">' + choice('more', 'grid', '다른 일 보기', '설정, 자동 입력, 더 많은 기능') + '</div>' +
         '<p class="foot">' + (S().demo ? '견본 가게예요 · 적으신 내용은 이 기기 안에만 남아요' : S().cloud ? '장부는 내 계정에 저장돼요 · 예전 화면 · 3D 가게와 같은 장부예요' : '적으신 내용은 이 기기 안에만 남아요') + '</p>';
     },
@@ -488,7 +490,7 @@
         '<div class="panel"><h3>도움</h3>' +
         '<button class="item" data-act="go" data-to="inlet"><div class="it"><b>자동 연결</b><span>' + (pocket() ? '카드 문자가 오면 바로 들어와요' : '포스 · 배달앱 · 메일은 피클이, 카드 문자는 휴대폰에서 바로') + '</span></div>' + ic('chev') + '</button>' +
         '<button class="item" data-act="go" data-to="help"><div class="it"><b>사용 설명서</b><span>무엇을 어떻게 하는지</span></div>' + ic('chev') + '</button>' +
-        '<button class="item" data-act="go" data-to="origin"><div class="it"><b>더 많은 기능</b><span>초대 · 이용권, 게시판, 3D 가게, 꾸미기, 스티커, 구글 시트, 언어</span></div>' + ic('chev') + '</button></div>' +
+        '<button class="item" data-act="go" data-to="origin"><div class="it"><b>더 많은 기능</b><span>초대 · 이용권, 커뮤니티, 3D 가게, 꾸미기, 스티커, 구글 시트, 언어</span></div>' + ic('chev') + '</button></div>' +
         '<p class="foot">가게콕핏 새 버전 1.0<br>' + (S().cloud ? '장부는 내 계정에 저장돼요' : S().demo ? '견본 가게예요. 적으신 내용은 이 기기 안에만 남아요' : '적으신 내용은 이 기기 안에만 남아요') + '</p>';
     }
   };
