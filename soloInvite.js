@@ -326,7 +326,7 @@
     document.body.appendChild(bg); const f = bg.querySelector('.kiv-btn'); if (f) f.focus({ preventScroll: true }); return bg;
   }
   function openRefWelcome() {
-    const bg = sheet('kivWel', '사장님 친구가 가게콕핏을 초대했어요!', '<p class="kiv-lead">무료 7일 연장 혜택을 준비해 뒀어요<br>설치 없이 안드로이드·아이폰에서 바로 쓸 수 있어요</p><button type="button" class="kiv-btn warm kiv-share" data-kiv="wgo"></button><button type="button" class="kiv-link" data-kiv="later">나중에</button>');
+    const bg = sheet('kivWel', '사장님 친구가 가게콕핏을 초대했어요!', '<p class="kiv-lead">무료 7일 연장 혜택을 준비해 뒀어요<br>안드로이드·아이폰에서 바로 쓸 수 있어요</p><button type="button" class="kiv-btn warm kiv-share" data-kiv="wgo"></button><button type="button" class="kiv-link" data-kiv="later">나중에</button>');
     paint();
     bg.addEventListener('click', async e => {
       if (e.target === bg) { ses('kivRefLater', '1'); return; }
