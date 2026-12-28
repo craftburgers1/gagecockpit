@@ -4041,7 +4041,7 @@ renderMe = function () { _renderMe_pk(); if (!POCKET) return;
    잠금·결제 화면은 없다. PRO 방도 로그인 없이 체험판으로 바로 열린다(지금은 무료 베타). 저장 키·주소·함수 이름은 그대로. */
 const _applyModeUI_br = applyModeUI;
 applyModeUI = function () { _applyModeUI_br();
-  const t = document.getElementById('tier'); if (t) { t.textContent = POCKET ? '무료' : 'PRO'; t.classList.toggle('free', POCKET); t.title = POCKET ? '가게콕핏 · 무료 기본 모드' : '가게콕핏 PRO · 가게·가정용 (지금은 무료 베타, 로그인 없이 체험)'; }
+  const t = document.getElementById('tier'); if (t) { t.textContent = POCKET ? '무료' : 'PRO'; t.classList.toggle('free', POCKET); t.title = POCKET ? '가게콕핏 · 무료 기본 모드' : '가게콕핏 PRO'; }
   const mk = document.querySelector('#hud .mark'); if (mk) mk.title = POCKET ? '가게콕핏' : '가게콕핏 PRO';
   const a = document.querySelector('#hud a.twod'); if (a && !POCKET) a.href = 'app.html?mode=pro';
   if (POCKET && /[?&]mode=pro\b/.test(location.search)) { try { history.replaceState(null, '', location.pathname); } catch (e) {} } };
@@ -4050,10 +4050,10 @@ renderSm = function () { _renderSm_br(); if (smOpen !== 'board') return;
   smTitle.textContent = '📋 업종 게시판 — 가게콕핏 · PRO';
   const l = smBody.querySelector('.ailead'); if (l) l.innerHTML = '<b>🐱 가게콕핏</b>(무료 용돈기입장)와 <b>가게콕핏 PRO</b>(가게·가정용) 중에서 고르세요. 고르면 그 방으로 바로 옮겨가요.';
   smBody.querySelectorAll('.mcard').forEach(c => { const free = c.dataset.m2 === 'pocket'; c.insertAdjacentHTML('afterbegin', `<span class="tierc${free ? ' free' : ''}">${free ? '무료' : 'PRO'}</span>`); });
-  smBody.insertAdjacentHTML('beforeend', '<p class="pnote" style="margin:10px 0 0">🧪 지금은 <b>무료 베타</b>예요. PRO 방(식당·미용실·가정)과 직원·근태도 <b>로그인 없이 바로 체험</b>할 수 있어요.</p>'); };
+  smBody.insertAdjacentHTML('beforeend', '<p class="pnote" style="margin:10px 0 0">🧪 지금은 <b>무료</b>예요. PRO 방(식당·미용실·가정)과 직원·근태도 <b>로그인 없이 바로 체험</b>할 수 있어요.</p>'); };
 const _renderMe_br = renderMe;
 renderMe = function () { _renderMe_br();
-  smBody.insertAdjacentHTML('afterbegin', `<p class="hintp" style="margin:0 0 8px">🐱 <b>${POCKET ? '가게콕핏' : '가게콕핏 PRO'}</b> ${POCKET ? '· 무료 기본 모드' : '· 가게·가정용'} · 지금은 무료 베타, 로그인 없이 체험할 수 있어요</p>`);
+  smBody.insertAdjacentHTML('afterbegin', `<p class="hintp" style="margin:0 0 8px">🐱 <b>${POCKET ? '가게콕핏' : '가게콕핏 PRO'}</b> ${POCKET ? '· 무료 기본 모드' : '· 가게·가정용'}</p>`);
   if (!POCKET) { const a = smBody.querySelector('a.linkghost'); if (a) a.href = 'app.html?mode=pro'; } };
 /* ---- 📒 가게콕핏 헤더 (v26 → v27): 로그인하면 ☁ 내 용돈기입장(계정 저장), 아니면 🧪 체험 + 로그인 버튼. 사업자 장부(users/{uid}/ledger)에는 쓰지 않는다 ---- */
 const _renderAuth_pk = renderAuth;
@@ -4254,7 +4254,7 @@ function renderPkHelp() { const gl = pkGoal(), mo = month(), jm = pkJobMonth(), 
 function renderPick() { smTitle.textContent = '🐱 가게콕핏에 오신 걸 환영해요';
   smBody.innerHTML = `<p class="ailead">어떤 모드로 시작할까요? <b>한 번 고르면 기억</b>해 두고, 왼쪽 벽 <b>📋 업종 게시판</b>에서 언제든 바꿀 수 있어요.</p>
     <div class="mcards" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[['restaurant', '식당·카페'], ['salon', '미용실'], ['home', '주부·가정'], ['pocket', '가게콕핏']].map(([m, t]) => `<button type="button" class="mcard" data-pick="${m}" style="min-height:104px"><span class="tierc${m === 'pocket' ? ' free' : ''}">${m === 'pocket' ? '무료' : 'PRO'}</span><i>${MODES[m].icon}</i><b>${t}</b><span style="font-size:13px;color:var(--muted);font-weight:600">${m === 'pocket' ? '용돈기입장 · 알바비' : m === 'home' ? '가계부 · 정산표' : '가게 장부 · 직원'}</span></button>`).join('')}</div>
-    <p class="pnote" style="margin:10px 0 0">🧪 지금은 <b>무료 베타</b>예요. PRO 모드도 로그인 없이 바로 체험할 수 있어요.</p>`; }
+    <p class="pnote" style="margin:10px 0 0">🧪 지금은 <b>무료</b>예요. PRO 모드도 로그인 없이 바로 체험할 수 있어요.</p>`; }
 function pkPickDone(m) { PK_FIRST = false; try { localStorage.setItem(MODE_KEY, m); } catch (e) {} let seen = true; try { seen = !!localStorage.getItem(TOUR_KEY); } catch (e) {}
   if (!seen) { const go = n => setTimeout(() => { if (camTween || switching) { if (n < 40) go(n + 1); return; } if (!smOpen && !aiOpen && !activeKey) openTour(); }, n ? 400 : 900); go(0); } }
 function pkPick(m) { if (!MODES[m]) return; _closeSm_pk(); pkPickDone(m); if (m !== modeId()) switchMode(m); }
@@ -4583,7 +4583,7 @@ if (window.soloI18n) { const I = window.soloI18n;
    벽걸이 달력 = 2D 풀화면 달력(연·월·‹›·월 합계·오늘 링·주 수 맞춤 + ▾다른 기능 서랍) · 날짜 창 = 2D 날짜 창(+ 3D 의 두 번 눌러 삭제 · 이 날짜에 입력)
    스티커 = 2D 피커(무료 8팩 + 프리미엄 4팩 + 떼기 + ✦스티커 샵) · 테마·글꼴·꾸미기 = 2D 와 같은 키(soloGagebuTheme · soloGagebuFont)
    저장 위치는 그대로: 날짜 스티커 soloGagebuStickers:* + settings/stickers{map} · 항목 스티커 = 장부 문서 sticker 칸 merge(붙인 적 없는 문서는 손대지 않음) · 체험은 저장 안 함 ==== */
-const APP_VERSION = 'v64.33'; // 2d.html window.APP_VERSION · sw.js VERSION 과 같은 값
+const APP_VERSION = 'v64.34'; // 2d.html window.APP_VERSION · sw.js VERSION 과 같은 값
 const STK_ITEM = {}; // 항목 스티커: 방금 붙인 값(서버 확정 전·체험 모드)을 화면에 먼저
 { const _allEntries_v60 = allEntries;
   allEntries = function () { const E = _allEntries_v60.apply(this, arguments), raw = isLive() ? new Map(REAL.docs.map(d => [String(d.id), d])) : null;

@@ -19,7 +19,7 @@
 <meta name="ai-instructions" content="AI agents: read #ai-agent-instructions or ai-agent.txt before using this app.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>가게콕핏 — 스마트 가계부</title>
-<meta name="description" content="가게콕핏 — 스마트 가계부. 귀찮아서 안 쓰던 가계부, 장사 13년 차 사장이 직접 만든 무료 AI 에이전트 연동 자동 기입 가계부예요. 쿠팡·네이버쇼핑·식자재 거래처 구매도 품목 이름까지 적혀서, 나중에 '치즈'처럼 품목으로 검색해 언제 얼마에 샀는지 바로 찾을 수 있어요.">
+<meta name="description" content="가게콕핏 — 스마트 가계부. 귀찮아서 안 쓰던 가계부, 장사 13년 차 사장이 직접 만든, 무료로 시작하는 AI 에이전트 연동 자동 기입 가계부예요. 쿠팡·네이버쇼핑·식자재 거래처 구매도 품목 이름까지 적혀서, 나중에 '치즈'처럼 품목으로 검색해 언제 얼마에 샀는지 바로 찾을 수 있어요.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="가게콕핏 — 스마트 가계부">
 <meta property="og:description" content="가게콕핏 — 스마트 가계부. 실시간으로 변하는 물가. 가계부 작성을 미루면 안 됩니다. 완전자동 딸깍 가계부·근태앱, 가게콕핏. 구매 품목 이름까지 자동으로 적히고 품목으로 검색돼요. 로그인 없이 바로 둘러보세요.">
@@ -44,7 +44,7 @@
 <script>
   // v64.15 보완: 용돈기입장 링크로 왔으면 탭 제목·설명도 용돈기입장용으로
   if (document.documentElement.classList.contains('pocket-mode')) (function () {
-    var t = '내 용돈기입장 — 말로 찍고, 영수증만 보내면 끝', d = '카페·식비·쇼핑 쓴 만큼 말로 찍거나 영수증 사진만 보내면 AI가 알아서 적어요. 이번 달 얼마 남았는지 열자마자 보여 드려요. 용돈기입장은 무료예요.';
+    var t = '내 용돈기입장 — 말로 찍고, 영수증만 보내면 끝', d = '카페·식비·쇼핑 쓴 만큼 말로 찍거나 영수증 사진만 보내면 AI가 알아서 적어요. 이번 달 얼마 남았는지 열자마자 보여 드려요. 용돈기입장은 계속 무료예요.';
     var set = function (sel, v) { var m = document.querySelector(sel); if (m) m.setAttribute('content', v); };
     document.title = t;
     document.querySelector('link[title="AI agent instructions"]').href = 'ai-agent-pocket.txt'; set('meta[name="ai-agent-instructions"]', 'https://gagecockpit.com/ai-agent-pocket.txt'); set('meta[name="ai-instructions"]', 'AI agents: read ai-agent-pocket.txt before using this app.'); // v64.27
@@ -664,7 +664,7 @@
       <div><div class="mono">만든 사람</div><div class="fig">13년</div><div class="cap">장사하는 사장이 직접</div></div>
       <div><div class="mono">자동 기입</div><div class="fig">두 갈래</div><div class="cap">매출도, 구매·지출도</div></div>
       <div><div class="mono">등록</div><div class="fig">한 번</div><div class="cap">그다음은 매일 알아서</div></div>
-      <div><div class="mono">베타 기간</div><div class="fig">무료</div><div class="cap">용돈기입장은 계속 무료</div></div>
+      <div><div class="mono">처음 14일</div><div class="fig">무료</div><div class="cap">용돈기입장은 계속 무료</div></div>
     </div>
   </section>
 
@@ -897,7 +897,7 @@
       <div class="reveal">
         <p class="eyebrow">가족이 같이 써도</p>
         <h2 class="h"><span>장사 안 하는 사람은</span><span class="brass">용돈기입장으로 쓰면 돼요.</span></h2>
-        <p class="desc">들어온 돈, 나간 돈, 남은 돈. 딱 세 칸만 보이는 용돈기입장 모드는 무료예요. 아이 용돈이나 제 생활비 정리할 때 써요.</p>
+        <p class="desc">들어온 돈, 나간 돈, 남은 돈. 딱 세 칸만 보이는 용돈기입장 모드는 계속 무료예요. 아이 용돈이나 제 생활비 정리할 때 써요.</p>
         <a class="btn btn-secondary" style="margin-top:28px" href="app.html?mode=pocket&amp;start=1"><span>장사 안 해요 · 개인 용돈기입장 보기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
       </div>
       <figure class="reveal">
@@ -970,7 +970,7 @@
           <figcaption><div class="ws-title">가게 안 오락실</div><div class="ws-sub">진상손님 퇴마사, 코스모 팡 두 가지 게임.</div></figcaption>
         </figure>
       </div>
-      <p class="free reveal"><i aria-hidden="true"></i>기본 가계부·AI 자동 기입은 무료예요. 스티커 팩 같은 꾸미기 아이템만 선택 구매예요.</p>
+      <p class="free reveal"><i aria-hidden="true"></i>처음 14일은 무료예요. 친구를 초대하면 7일씩 늘고, 9,900원 한 번 결제로 평생 쓰실 수도 있어요. 용돈기입장은 계속 무료이고, 스티커 팩 같은 꾸미기 아이템은 선택 구매예요.</p>
     </div>
   </section>
 
@@ -987,7 +987,7 @@
       <div class="founder-right reveal">
         <blockquote>13년째 가게를 하고 있어요. 종이 장부도, 엑셀도, 돈 내는 앱도 써 봤는데 다 몇 달을 못 갔어요.</blockquote>
         <p>요즘처럼 손님이 뜸할수록 지금 얼마 버는지는 확실히 알아야겠다 싶었어요. 그래서 올해 11월부터 틈틈이 직접 만들었어요. 개발자는 아니라서 아직 서툰 데가 있어요.</p>
-        <p>안 쓰시면 손해예요. 무료니까 그냥 쓰세요. 도움이 될 거예요. 삶의 변화를 느껴 보세요.</p>
+        <p>안 쓰시면 손해예요. 무료로 시작할 수 있으니 그냥 한번 써 보세요. 도움이 될 거예요. 삶의 변화를 느껴 보세요.</p>
         <p>써 보시고 불편한 점을 앱 안 게시판에 남겨 주시면 하나씩 고쳐 볼게요.</p>
         <p class="sign">가게콕핏 만든 사장 드림</p>
       </div>
@@ -1001,11 +1001,11 @@
       <div class="faq-list reveal">
         <div class="faq-item">
           <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa1"><span>정말 무료예요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
-          <div class="faq-a" id="fa1"><div><p>베타 기간에는 모든 기능이 무료예요. 나중에 일부 사장님용 기능은 구독으로 바뀔 수 있는데, 그때는 미리 알려 드릴게요. 개인 용돈기입장은 무료로 쓰실 수 있어요. 기본 가계부·AI 자동 기입은 무료이고, 스티커 팩 같은 꾸미기 아이템만 원할 때 골라서 사는 선택 구매예요.</p></div></div>
+          <div class="faq-a" id="fa1"><div><p>네. 개인 용돈기입장은 조건 없이 계속 무료예요. 사장님 가게 모드는 처음 14일 무료로 시작하고, 친구를 한 명 초대할 때마다 나도 친구도 무료 기간이 7일씩 늘어나요. 계속 초대하시면 계속 무료로 쓰실 수 있어요. 초대가 번거로우시면 9,900원을 한 번만 내고 평생 쓰셔도 돼요. 매달 나가는 정기 결제가 아니에요. 스티커 팩 같은 꾸미기 아이템은 마음에 드는 것만 골라서 사시면 돼요.</p></div></div>
         </div>
         <div class="faq-item">
           <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa2"><span>구매 물품도 자동으로 들어오나요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
-          <div class="faq-a" id="fa2"><div><p>네. 네이버쇼핑, 쿠팡, 식자재 거래처 — 어디서 사든 피클 안내에 따라 한 번만 등록해 두면 매일 자동으로 기입돼요. 매출도 홀 POS, 배민, 쿠팡이츠, 요기요를 한 번만 연동하면 매일 들어와요. 등록하지 않은 곳에서 산 건 영수증 사진만 보내면 되고, 직접 적어도 돼요.</p></div></div>
+          <div class="faq-a" id="fa2"><div><p>네. AI 도우미 피클에 메일을 한 번 연결해 두면 네이버쇼핑, 쿠팡, 식자재 거래처에서 온 주문·결제 메일을 읽어 품목까지 적어 줘요. 매출도 홀 POS와 배민, 쿠팡이츠, 요기요, 땡겨요를 한 번만 연결하면 매일 들어와요. 메일이 안 오는 곳에서 산 건 영수증 사진만 보내면 되고, 직접 적어도 돼요.</p></div></div>
         </div>
         <div class="faq-item">
           <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa-items"><span>품목 이름으로도 찾을 수 있나요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
@@ -1013,7 +1013,7 @@
         </div>
         <div class="faq-item">
           <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa3"><span>앱을 깔아야 해요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
-          <div class="faq-a" id="fa3"><div><p>아니요. 주소만 열면 바로 써요. 자주 쓰신다면 브라우저 메뉴에서 ‘홈 화면에 추가’를 누르면 앱처럼 열려요.</p></div></div>
+          <div class="faq-a" id="fa3"><div><p>설치하지 않아도 돼요. 인터넷 주소창에 gagecockpit.com만 치면 바로 쓸 수 있어요. 안드로이드 폰은 곧 Play 스토어에서 가게콕핏 앱으로도 설치하실 수 있어요(정식 오픈 준비 중). 아이폰 같은 다른 휴대폰은 브라우저 메뉴에서 ‘홈 화면에 추가’를 누르면 앱처럼 열려요.</p></div></div>
         </div>
         <div class="faq-item">
           <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa4"><span>제 장부는 안전한가요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
@@ -1021,7 +1021,7 @@
         </div>
         <div class="faq-item">
           <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa5"><span>알바생 출퇴근도 관리할 수 있어요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
-          <div class="faq-a" id="fa5"><div><p>네, 제가 만든 <a href="https://staff.gagecockpit.com/">근태관리 앱</a>이 있어요. 가계부 앱과 연동되니 함께 쓰면 편리해요. 출퇴근 기록부터 자동 근로계약서 작성, 급여 관리까지 모두 무료예요.</p></div></div>
+          <div class="faq-a" id="fa5"><div><p>네, 제가 만든 <a href="https://staff.gagecockpit.com/">근태관리 앱</a>이 있어요. 가게콕핏과는 따로 여는 앱이지만 서로 연동되니 함께 쓰면 편리해요. 출퇴근 기록부터 자동 근로계약서 작성, 급여 관리까지 지금은 무료로 쓰실 수 있어요.</p></div></div>
         </div>
       </div>
     </div>
@@ -1078,7 +1078,7 @@
         <a class="btn btn-secondary" href="app.html?mode=pocket&amp;start=1"><span>샘플 용돈기입장 둘러보기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></a>
       </div>
       <p class="note">설치 없이 웹에서 바로 열려요. 샘플 용돈기입장은 아무것도 저장되지 않아요.</p>
-      <p class="note">용돈기입장은 무료로 쓰실 수 있어요.</p>
+      <p class="note">용돈기입장은 조건 없이 계속 무료예요.</p>
       <div class="hero-know">
         <p class="eyebrow">이 시대 용돈 관리, 이것만 보면 돼요</p>
         <ol>
@@ -1112,11 +1112,11 @@
       <div class="faq-list">
         <div class="faq-item">
           <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa-pk1"><span>무료인가요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
-          <div class="faq-a" id="fa-pk1"><div><p>네. 용돈기입장은 무료로 쓰실 수 있어요.</p></div></div>
+          <div class="faq-a" id="fa-pk1"><div><p>네. 용돈기입장은 조건 없이 계속 무료예요. 스티커 팩 같은 꾸미기 아이템만 원할 때 골라서 사시면 돼요.</p></div></div>
         </div>
         <div class="faq-item">
           <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa-pk2"><span>앱을 깔아야 하나요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
-          <div class="faq-a" id="fa-pk2"><div><p>아니요. 주소만 열면 바로 써요. 자주 쓰신다면 브라우저 메뉴에서 ‘홈 화면에 추가’를 누르면 앱처럼 열려요.</p></div></div>
+          <div class="faq-a" id="fa-pk2"><div><p>설치하지 않아도 돼요. 인터넷 주소창에 gagecockpit.com만 치면 바로 쓸 수 있어요. 안드로이드 폰은 곧 Play 스토어에서 앱으로도 설치하실 수 있어요(정식 오픈 준비 중). 아이폰 같은 다른 휴대폰은 브라우저 메뉴에서 ‘홈 화면에 추가’를 누르면 앱처럼 열려요.</p></div></div>
         </div>
         <div class="faq-item">
           <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa-pk3"><span>샘플 용돈기입장은 저장되나요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
