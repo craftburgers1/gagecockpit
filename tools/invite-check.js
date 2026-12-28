@@ -43,6 +43,23 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('날짜 문구에 앞 0 없음(2027년 1월 4일)', I.fmtDate(Date.parse('2027-01-04T03:00:00Z')) === '2027년 1월 4일');
   ok('기간 제한 없음(2026 · 2027 · 2030)', ['2026-01-05', '2027-06-01', '2030-12-31'].every(d => I.applyCode({}, F, Date.parse(d + 'T00:00:00Z'), false).ok));
   ok('지난 무료 기간이면 오늘부터 14일', I.applyCode({ freeUntil: NOW - 30 * DAY }, F, NOW, false).patch.freeUntil === NOW + 14 * DAY);
+  // v64.41 🔒 연속 오입력 차단
+  const bad = I.applyCode({}, 'NOPE1', NOW, false), MIN = 6e4, hit = (g, n, t) => { for (let i = 0; i < n; i++) g = I.guardNext(g, bad, t); return g; };
+  let g = hit(null, 4, NOW);
+  ok('4회 실패까지는 안 잠김 · 1번 남음 알림', I.guardLeft(g, NOW) === 0 && g.fails === 4 && I.warnText(g) === ' · 1번 더 틀리면 10분 동안 잠겨요', g);
+  ok('2회 실패에는 알림 없음 · 3회부터 알림', I.warnText(hit(null, 2, NOW)) === '' && /2번 더/.test(I.warnText(hit(null, 3, NOW))));
+  g = hit(g, 1, NOW);
+  ok('5회째 실패 → 10분 잠금 · 안내', I.guardLeft(g, NOW) === 10 * MIN && I.lockText(I.guardLeft(g, NOW)) === '입력이 너무 많아요. 10분 뒤에 다시 시도해 주세요 🐾', g);
+  ok('잠금 중 = 남은 시간 있음 · 10분 지나면 0', I.guardLeft(g, NOW + 10 * MIN - 1) === 1 && I.guardLeft(g, NOW + 10 * MIN) === 0 && I.lockText(0) === '');
+  let t = NOW; g = null; const mins = [0, 1, 2, 3, 4, 5].map(() => { g = hit(g, 5, t); const l = I.guardLeft(g, t); t += l; return l / MIN; });
+  ok('반복하면 10 → 20 → 40 → 60분(최대 60)', mins.join() === '10,20,40,60,60,60', mins);
+  g = hit(null, 4, NOW);
+  ok('맞는 코드(무료 · 평생 · 사장님) → 처음으로', [I.applyCode({}, F, NOW, false), I.applyCode({}, 'x', NOW, false, '', true), I.applyCode({}, 'x', NOW, true)].every(r => r.ok && I.guardNext(g, r, NOW) === null));
+  ok('빈 칸 · 이미 받은 코드 · 내 초대 코드 → 그대로', [I.applyCode({}, '  ', NOW, false), I.applyCode({ usedCodes: [F] }, F, NOW, false), I.applyCode({}, 'KOK-ZZZZ', NOW, false, 'KOK-ZZZZ')].every(r => !r.ok && I.guardNext(g, r, NOW).fails === 4));
+  ok('확인 전 친구 코드는 횟수를 되돌리지 않음', I.guardNext(g, I.applyCode({}, 'KOK-ABCD', NOW, false, ''), NOW).fails === 4);
+  ok('지난달 코드도 실패로 셈', I.guardNext(null, I.applyCode({}, 'COCKPIT2612', Date.parse('2027-01-02T00:00:00Z'), false), NOW).fails === 1);
+  ok('기록이 깨졌거나 시계가 바뀌면 잠그지 않음', I.guardLeft(null, NOW) === 0 && I.guardLeft({ until: 'x' }, NOW) === 0 && I.guardLeft({ until: NOW + 400 * DAY }, NOW) === 0);
+
   // ?code= · ?promo=
   ok('?code= · ?promo= 파싱(대문자 · 공백 제거 · code 먼저)', I.urlCode('?code=cockpit%202027') === F && I.urlCode('?promo=COCKPIT2027&x=1') === F && I.urlCode('?code=COCKPIT2027&promo=OTHER1') === F);
   ok('모양이 아니면 무시', ['', '?code=', '?code=ab', '?code=%3Cimg%20src%3Dx%3E', '?ref=KOK-ABCD'].every(q => I.urlCode(q) === ''));
@@ -172,7 +189,7 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('2D attach 에 pocket 어댑터(v24IsPocket)', /pocket:/.test(at2) && /v24IsPocket/.test(at2));
   ok('3D attach 에 pocket 어댑터', /pocket:/.test(at3));
   ok('2D 무료 배지 CSS', d2.includes('#v48Plan[data-kind="free"]'));
-  ok('버전 세 곳 v64.40', d2.includes("window.APP_VERSION = 'v64.40'") && d3.includes("const APP_VERSION = 'v64.40'") && src('sw.js').includes("const VERSION = 'v64.40'"));
+  ok('버전 세 곳 v64.41', d2.includes("window.APP_VERSION = 'v64.41'") && d3.includes("const APP_VERSION = 'v64.41'") && src('sw.js').includes("const VERSION = 'v64.41'"));
   // v63 통합판: 안쪽 화면(app.html · js/bridge.js)도 같은 모듈을 붙인다 — 용돈기입장 무료 어댑터 · 로그인 · Firestore 함수
   const br = src('js/bridge.js'), ap = src('app.html');
   ok('app.html 이 soloInvite.js 를 bridge.js 보다 먼저 읽음', ap.indexOf('soloInvite.js') > 0 && ap.indexOf('soloInvite.js') < ap.indexOf('js/bridge.js'));

@@ -96,7 +96,8 @@
     ['평생', { inviteCount: 3, isMaster: true, lifetimeFree: true }], ['용돈', { inviteCount: 1, freeUntil: 5 }, true], ['오늘 만료', { inviteCount: 1, freeUntil: 0.1 }], ['만료', { inviteCount: 1, freeUntil: -1 }]];
   // 코드 칸 둘(무료코드 · 가족·친지 평생코드). 로그인 전에도 보여 주고, 넣으면 로그인 안내가 나온다. ?code= 로 온 코드는 미리 채움
   const codeBox = (id, label, ph, aria, val) => '<details class="rk-have"' + (val ? ' open' : '') + '><summary>' + label + '</summary><div class="rk-in"><input id="' + id + '" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + ph + '" aria-label="' + aria + '" value="' + esc(val) + '"><button class="btn sm pri" data-rk="reg">등록</button></div></details>';
-  const codeForms = () => codeBox('rkCode', '코드가 있어요', '예: COCKPIT2027', '코드 입력', I().preCode || '') + codeBox('rkFamily', '💛 가족·친지 평생코드가 있어요', '평생코드를 입력해 주세요', '평생코드 입력', '');
+  const codeForms = () => codeBox('rkCode', '코드가 있어요', '예: COCKPIT2027', '코드 입력', I().preCode || '') + codeBox('rkFamily', '💛 가족·친지 평생코드가 있어요', '평생코드를 입력해 주세요', '평생코드 입력', '') +
+    (I().lockMsg ? '<p class="muted small" role="status">' + esc(I().lockMsg) + '</p>' : ''); // v64.41 연속 오입력 잠금 안내
   GC.screens.rank = {
     title: '내 계급',
     render() {
