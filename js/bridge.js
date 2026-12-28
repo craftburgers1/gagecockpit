@@ -75,7 +75,7 @@
 
   function board() {
     const c = live();
-    if (!window.soloBoard || !c) { ui.toast(c ? '게시판을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요' : '게시판은 구글 로그인 뒤에 쓸 수 있어요'); return; }
+    if (!window.soloBoard || !c) { ui.toast(c ? '게시판을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요' : '게시판은 로그인 뒤에 쓸 수 있어요'); return; }
     const F = c.M.F; const admins = window.SOLO_ADMIN_EMAILS || [];
     const fs = { collection: F.collection, doc: F.doc, setDoc: F.setDoc, getDoc: F.getDoc, getDocs: F.getDocs, deleteDoc: F.deleteDoc, query: F.query, where: F.where };
     soloBoard.open({ db: c.db, fs, user: { uid: c.user.uid, email: c.user.email }, isAdmin: admins.indexOf(c.user.email) >= 0 });
@@ -133,7 +133,7 @@
   // 🛠 관리자 「연결 점검」: 로그인한 계정으로 경로마다 읽기·쓰기를 해 보고 ✅/❌ (시험 문서는 내 자리에만 쓰고 바로 지움)
   const isAdmin = () => { const c = live(); return !!(c && (window.SOLO_ADMIN_EMAILS || []).indexOf(c.user.email) >= 0); };
   async function connCheck() {
-    const c = live(); if (!c) { ui.toast('구글 로그인 뒤에 점검할 수 있어요'); return; }
+    const c = live(); if (!c) { ui.toast('로그인 뒤에 점검할 수 있어요'); return; }
     const F = c.M.F, db = c.db, uid = c.user.uid, D = (...p) => F.doc(db, ...p);
     const el = ui.sheet('<p class="muted">점검하는 중이에요…</p><ul class="cc-list"></ul>', { title: '연결 점검' }); const ul = el.querySelector('.cc-list');
     const t = async (name, fn) => { let ok = true, msg = ''; try { await fn(); } catch (e) { ok = false; msg = (e && (e.code || e.message)) || '실패'; }

@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://gagecockpit.com/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.36 — 카카오 로그인(2d · 3d · app)과 구글 계정에 카카오 연결 · auth-kakao.html · soloSns.js 는 보관하지 않음 · 셸 파일 목록 변화 없음
 // v64.35 — 친구 초대 글의 「Android 전용」 · 앱 안 옛 무료 문구 정리, 바뀐 문구의 영어 · 일본어 번역 맞춤 · 셸 파일 목록 변화 없음
 // v64.34 — 소개 화면 자주 묻는 것 · 무료 안내 문구를 지금 이용 방식(가게 모드 14일 무료 + 초대 7일 · 9,900원 한 번 평생이용 · 용돈기입장 계속 무료)에 맞춤 · 셸 파일 목록 변화 없음
 // v64.33 — 만 원 지폐의 인건비를 근로계약서 기준 월 예상 급여로(이번 달 · 지난달, 중간 입 · 퇴사는 날수만큼) · 급여명세서를 보낸 직원은 그 금액으로 교체 · 3D 직원 화면에서 퇴사자 제외 · 셸 파일 목록 변화 없음
@@ -48,7 +49,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.35';
+const VERSION = 'v64.36';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
@@ -81,7 +82,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || req.headers.has('range')) return;
   let url; try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin === self.location.origin) {
-    if (url.pathname.endsWith('/sw.js')) return;
+    if (/\/(sw\.js|auth-kakao\.html|soloSns\.js)$/.test(url.pathname)) return; // 로그인 마무리 화면은 늘 최신으로
     // ?by=pickle·?mode=pro·?v=53 같은 꼬리표는 같은 파일이라 꼬리표 없는 주소로 보관
     const key = url.origin + url.pathname;
     const net = () => fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })

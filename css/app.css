@@ -85,7 +85,7 @@ h1, h2, h3, .iv-q, .cf-msg { text-wrap: balance; } /* v64.9 짧은 제목 끝줄
 .mono { width: 54px; height: 54px; border-radius: 16px; border: 1px solid var(--gold); color: var(--gold-ink); display: grid; place-items: center; font-family: var(--serif); font-size: 1.3rem; margin-bottom: 36px; }
 .splash h1 { font-family: var(--serif); font-weight: 300; font-size: 2.05rem; line-height: 1.38; margin: 0 0 20px; letter-spacing: -.03em; }
 .splash p.lead { color: var(--sub); margin: 0 0 44px; font-size: 1.02rem; }
-.splash .btn { margin-bottom: 12px; }
+.splash .btn, .splash .kko-btn { margin-bottom: 12px; }
 .splash .fine { color: var(--mute); font-size: .86rem; margin-top: 20px; text-align: center; }
 
 /* ── 처음 화면 (컨시어지) ── */

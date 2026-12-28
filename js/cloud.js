@@ -1,5 +1,5 @@
 /* 가게콕핏 컨시어지 — 클라우드 장부 (Firebase)
-   구글로 로그인하면 장부가 계정에 저장돼서, 휴대폰 · 컴퓨터 · 피클 브라우저가 같은 장부를 봐요.
+   구글이나 카카오로 로그인하면 장부가 계정에 저장돼서, 휴대폰 · 컴퓨터 · 피클 브라우저가 같은 장부를 봐요.
    지금 가게콕핏(2d.html)과 같은 자리에 같은 모양으로 저장해요.
      users/{uid}/ledger/{id}        장부 한 줄 (용돈기입장은 pocket_ledger)
      users/{uid}/ledger_deleted/{id} 지운 줄 표시 (지금 앱이 바뀐 것만 받아 갈 때 씀)
@@ -245,7 +245,7 @@
     try { if (GC.bridge) GC.bridge.ready(); } catch (e) { /* 무시 */ }
   }
 
-  function who() { if (!C.user) return null; return { uid: C.user.uid, name: C.user.displayName || '', email: C.user.email || '' }; }
+  function who() { if (!C.user) return null; return { uid: C.user.uid, name: C.user.displayName || '', email: C.user.email || '', kakao: !!window.soloSns && soloSns.only(C.user) }; }
 
   GC.cloud = { on, boot, signIn, signOut, signedIn, afterLogin, adopt, push, schedule, listen, who, flushRefresh, get err() { return C.err; }, get pocketNew() { return !!C.pocketNew; }, set err(v) { C.err = v; },
     _sdk: null, _C: C, _toRemote: toRemote, _fromRemote: fromRemote };

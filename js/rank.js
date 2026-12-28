@@ -100,7 +100,7 @@
       const inv = I(); if (!inv) return '<p class="empty">잠시 뒤 다시 열어 주세요.</p>';
       const s = state(); const m = s.m || null; const x = info(m, s.pocket);
       const life = m && (m.lifetime || m.lifetimeFree || m.isMaster);
-      const sub = !m ? (s.kind === 'demo' ? '견본에서는 계급이 오르지 않아요. 구글로 로그인하면 내 계급이 생겨요.' : s.kind === 'loading' ? '계급을 불러오는 중이에요…' : '구글로 로그인하면 내 계급이 생기고, 친구를 초대할 때마다 올라가요.')
+      const sub = !m ? (s.kind === 'demo' ? '견본에서는 계급이 오르지 않아요. 로그인하면 내 계급이 생겨요.' : s.kind === 'loading' ? '계급을 불러오는 중이에요…' : '로그인하면 내 계급이 생기고, 친구를 초대할 때마다 올라가요.')
         : '친구 ' + x.n + '명 초대 · ' + (x.r.next ? x.r.next + '까지 ' + x.r.left + '명 남았어요' : '가장 높은 계급이에요. 고맙습니다, 대통령님 🏆');
       let h = '<div class="rk-hero"><div class="rk-ring" style="--p:' + (m ? x.r.pct : 0) + '"><div class="rk-hole">' + ins(x.idx, 96) + '</div></div><h2 class="rk-h">' + esc(x.r.name) + '</h2><p class="rk-sub">' + esc(sub) + '</p></div>' +
         '<div class="rk-ladder" role="list" aria-label="계급 순서">' + inv.RANKS.map((r, i) => '<div role="listitem" class="rk-step ' + (i < x.idx ? 'past' : i === x.idx ? 'cur' : '') + '"' + (i === x.idx ? ' aria-current="true"' : '') + '>' + ins(i, 34) + '<span>' + r[0] + '</span><small>' + (i ? r[1] + '명' : '시작') + '</small></div>').join('') + '</div>';
@@ -116,7 +116,7 @@
           '<div class="rk-life">' + (life ? '<p><b>👑 평생 이용 중이에요</b></p>' : '<p><b>👑 평생이용 9,900원</b> · 바로 대통령 진급</p>' + '<p class="rk-terms">' + esc(inv.LIFETIME_TERMS || '') + '</p>' +
             (inv.canBuy() ? '<button class="btn pri block" data-rk="buy">9,900원 결제하기</button>' : '<p class="muted small">Play 스토어 앱에서 열면 결제할 수 있어요</p>')) +
           '<p class="small" style="margin:12px 0 0"><button class="link" data-rk="restore">구매 복원</button> <span class="muted">· 근태앱 이용권은 따로예요</span></p></div>';
-      } else if (s.kind === 'local') h += '<button class="btn pri block" data-rk="login" style="margin-top:20px">구글로 로그인하기</button>';
+      } else if (s.kind === 'local') h += '<button class="btn pri block" data-rk="login" style="margin:20px 0 8px">구글로 로그인하기</button>' + (window.soloSns ? soloSns.button('data-act="login-kakao"') : '');
       if (inv.test) h += '<div class="rk-test"><div class="sec-label">미리보기 · 저장 안 해요</div><div class="rk-tests">' + TESTS.map((t, i) => '<button data-rk="t" data-i="' + i + '" aria-pressed="' + (preview && preview.key === i ? 'true' : 'false') + '">' + t[0] + '</button>').join('') +
         '<button data-rk="t" data-i="-1">실제 상태</button></div><button class="btn sm ghost" data-rk="gate">잠금 화면 미리보기</button></div>';
       return h;

@@ -444,7 +444,7 @@
       const cloud = GC.cloud && GC.cloud.on(); const signed = cloud && GC.cloud.signedIn();
       const statusRow = (b, none) => '<div class="item"><div class="it"><b>' + (b ? esc(whenAt(b.at)) + ' ' + b.n + '건 들어왔어요' : none) + '</b><span>' + (b ? esc((b.sales ? '매출 ' + u.man(b.sales) + ' · ' : '') + '지출 ' + u.man(b.out)) : '') + '</span></div>' + (b ? '<button class="btn sm ghost" data-act="inlet-undo" data-id="' + esc(b.id) + '">되돌리기</button>' : '') + '</div>';
       return '<p class="muted" style="margin:8px 4px 16px">한 번 연결해 두시면 매출과 지출이 저절로 들어오고, 첫 화면에서 "자동으로 등록됐어요"라고만 알려 드려요. 다시 여쭙지 않아요.</p>' +
-        (cloud && !signed ? '<div class="panel"><h3>먼저 로그인</h3><p style="margin:8px 0 12px">로그인해 두셔야 피클이 넣은 것이 이 휴대폰에도 들어와요.</p><button class="btn pri block" data-act="login">구글 계정으로 로그인</button></div>' : '') +
+        (cloud && !signed ? '<div class="panel"><h3>먼저 로그인</h3><p style="margin:8px 0 12px">로그인해 두셔야 피클이 넣은 것이 이 휴대폰에도 들어와요.</p><button class="btn pri block" data-act="login">구글 계정으로 로그인</button><div style="margin-top:8px">' + (window.soloSns ? soloSns.button('data-act="login-kakao"') : '') + '</div></div>' : '') +
         '<div class="panel"><h3>' + ic('mail') + ' 포스 · 배달앱 · 메일은 피클이</h3>' +
         '<ol class="steps-ol"><li>아래 버튼을 누르면 피클에게 보낼 글이 <b>복사</b>되고 <b>공유 창</b>이 열려요.</li><li>공유 창에서 <b>피클</b>을 눌러 주세요.</li><li>피클이 묻는 대로 답하시고, 로그인할 때만 직접 해 주세요.</li></ol>' +
         statusRow(pk, S().seen.pickleAt ? '피클에게 보냈어요. 내일 아침부터 들어와요' : '아직 연결하지 않았어요') +

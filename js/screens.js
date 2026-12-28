@@ -12,6 +12,8 @@
   const screens = {};
 
   // ───────── 어서 오세요 (아직 준비 전) ─────────
+  // v64.36 카카오 버튼
+  const kakao = (act, label) => (window.soloSns ? soloSns.button('data-act="' + (act || 'login-kakao') + '"', label) : '');
   screens.welcome = {
     title: '', render: () => {
       const cloud = GC.cloud && GC.cloud.on();
@@ -20,10 +22,10 @@
       '<h1>' + u.reveal('사장님, 어서 오세요.') + '<br>' + u.reveal('장부는 제가 도와드릴게요.', 4) + '</h1>' +
       '<p class="lead fade" style="--d:1.1s">물어보는 대로 답만 하시면 돼요.<br>한 번에 한 가지씩, 천천히 여쭐게요.</p>' +
       '<div class="fade" style="--d:1.4s">' +
-      (cloud ? '<button class="btn pri block" data-act="login">구글 계정으로 시작하기</button>' : '<button class="btn pri block" data-act="setup">내 가게로 시작하기</button>') +
+      (cloud ? '<button class="btn pri block" data-act="login">구글 계정으로 시작하기</button>' + kakao() : '<button class="btn pri block" data-act="setup">내 가게로 시작하기</button>') +
       '<button class="btn ghost block" data-act="demo">견본 가게로 먼저 둘러보기</button></div>' +
       (cloud && GC.cloud.err ? '<p class="err">' + esc(GC.cloud.err) + '</p>' : '') +
-      '<p class="fine fade" style="--d:1.6s">' + (cloud ? '지금 가게콕핏을 쓰시던 구글 계정이면<br>적어 두신 장부가 그대로 이어져요.' : '로그인 없이 쓰면 적으신 내용은<br>이 기기 안에만 남아요.') + '</p></section>' + (GC.auto && GC.auto.byPickle ? GC.auto.guideHtml() : ''); // v64.4 피클이 로그인 전에도 할 일을 읽게
+      '<p class="fine fade" style="--d:1.6s">' + (cloud ? '지금 가게콕핏을 쓰시던 계정이면<br>적어 두신 장부가 그대로 이어져요.' : '로그인 없이 쓰면 적으신 내용은<br>이 기기 안에만 남아요.') + '</p></section>' + (GC.auto && GC.auto.byPickle ? GC.auto.guideHtml() : ''); // v64.4 피클이 로그인 전에도 할 일을 읽게
     }
   };
 
@@ -34,10 +36,10 @@
       '<h1>' + u.reveal('용돈기입장,') + '<br>' + u.reveal('가볍게 시작해요.', 1) + '</h1>' +
       '<p class="lead fade" style="--d:1.1s">몇 가지만 여쭤보고<br>이번 달 쓸 수 있는 돈을 알려 드릴게요.</p>' +
       '<div class="fade" style="--d:1.4s">' +
-      (cloud ? '<button class="btn pri block" data-act="login">구글 계정으로 시작하기</button>' : '<button class="btn pri block" data-act="pk-setup">용돈기입장 시작하기</button>') +
+      (cloud ? '<button class="btn pri block" data-act="login">구글 계정으로 시작하기</button>' + kakao() : '<button class="btn pri block" data-act="pk-setup">용돈기입장 시작하기</button>') +
       '<button class="btn ghost block" data-act="demo">견본 용돈기입장으로 먼저 둘러보기</button></div>' +
       (cloud && GC.cloud.err ? '<p class="err">' + esc(GC.cloud.err) + '</p>' : '') +
-      '<p class="fine fade" style="--d:1.6s">' + (cloud ? '쓰시던 구글 계정이면<br>적어 두신 용돈기입장이 그대로 이어져요.' : '로그인 없이 쓰면 적으신 내용은<br>이 기기 안에만 남아요.') + '</p></section>' + (GC.auto && GC.auto.byPickle ? GC.auto.guideHtml() : '');
+      '<p class="fine fade" style="--d:1.6s">' + (cloud ? '쓰시던 계정이면<br>적어 두신 용돈기입장이 그대로 이어져요.' : '로그인 없이 쓰면 적으신 내용은<br>이 기기 안에만 남아요.') + '</p></section>' + (GC.auto && GC.auto.byPickle ? GC.auto.guideHtml() : '');
   }
 
   // ───────── 처음 화면 ─────────
@@ -131,7 +133,7 @@
         '<div class="sec-label fade" style="--d:.95s">자주 찾는 곳</div><div class="chips fade" style="--d:.95s">' +
         (pocket() ? [] : [['alba', '직원관리']]).concat([['go:list', '장부 내역'], ['go:analysis', '지출 분석'], pocket() ? ['go:jobs', '내 알바비'] : ['go:ledger', '복식장부'], ['go:receipts', '영수증함'], ['stk-shop', '스티커 샵'], ['board', '게시판']]).map(([a, n]) => '<button class="chip' + (a === 'stk-shop' ? ' shop' : '') + '" data-act="' + a + '">' + esc(n) + '</button>').join('') + '</div>' +
         '<div class="choices fade" style="--d:1s;margin-top:16px">' + choice('more', 'grid', '다른 일 보기', '설정, 자동 입력, 더 많은 기능') + '</div>' +
-        '<p class="foot">' + (S().demo ? '견본 가게예요 · 적으신 내용은 이 기기 안에만 남아요' : S().cloud ? '장부는 구글 계정에 저장돼요 · 예전 화면 · 3D 가게와 같은 장부예요' : '적으신 내용은 이 기기 안에만 남아요') + '</p>';
+        '<p class="foot">' + (S().demo ? '견본 가게예요 · 적으신 내용은 이 기기 안에만 남아요' : S().cloud ? '장부는 내 계정에 저장돼요 · 예전 화면 · 3D 가게와 같은 장부예요' : '적으신 내용은 이 기기 안에만 남아요') + '</p>';
     },
     mount(el) {
       bindQuick(el); if (GC.bridge) GC.bridge.repaint();
@@ -459,10 +461,11 @@
       const seg = (k, opts, v) => '<div class="seg">' + opts.map(([val, l]) => '<button data-act="pref" data-k="' + k + '" data-v="' + val + '" aria-pressed="' + (String(v) === String(val)) + '">' + l + '</button>').join('') + '</div>';
       const cloud = GC.cloud && GC.cloud.on(); const me = cloud && GC.cloud.who();
       const acct = !cloud ? '' : '<div class="panel"><h3>계정</h3>' + (me
-        ? '<div class="item"><div class="acct"><span class="av">' + esc((me.name || me.email || '나').slice(0, 1)) + '</span><div class="it"><b>' + esc(me.name || '내 계정') + '</b><span>' + esc(me.email) + '</span></div></div></div>' +
+        ? '<div class="item"><div class="acct"><span class="av">' + esc((me.name || me.email || '나').slice(0, 1)) + '</span><div class="it"><b>' + esc(me.name || '내 계정') + '</b><span>' + esc(me.kakao ? '카카오 계정 · 문의 번호 ' + me.uid : me.email) + '</span></div></div></div>' +
           '<p class="muted small" style="margin:8px 0 12px">장부가 계정에 저장돼요. 휴대폰 · 컴퓨터 · 피클이 같은 장부를 봐요.</p>' +
+          (me.kakao || !window.soloSns ? '' : kakao('link-kakao', '카카오 연결') + '<p class="muted small" style="margin:8px 0 12px">연결하면 카카오로 로그인해도 지금 이 장부가 열려요.</p>') +
           '<button class="item" data-act="logout"><div class="it"><b>로그아웃</b><span>이 기기의 사본만 지우고, 계정 장부는 그대로 둬요</span></div>' + ic('chev') + '</button>'
-        : '<p style="margin:8px 0 12px">로그인하시면 장부가 계정에 저장돼서, 휴대폰을 바꿔도 그대로예요.</p><button class="btn pri block" data-act="login" style="margin-bottom:16px">구글 계정으로 로그인</button>') + '</div>';
+        : '<p style="margin:8px 0 12px">로그인하시면 장부가 계정에 저장돼서, 휴대폰을 바꿔도 그대로예요.</p><button class="btn pri block" data-act="login" style="margin-bottom:8px">구글 계정으로 로그인</button><div style="margin-bottom:16px">' + kakao() + '</div>') + '</div>';
       return acct + '<div class="panel"><h3>화면 · 글씨</h3>' +
         '<div class="switch"><span>글씨 크기</span>' + seg('font', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']], pr.font) + '</div>' +
         '<button class="switch tf-open" data-act="typeface"><span>글씨체</span><span class="tf-now"><b>' + esc(GC.typeface.name(pr.typeface)) + '</b>' + ic('chev') + '</span></button>' +
@@ -486,7 +489,7 @@
         '<button class="item" data-act="go" data-to="inlet"><div class="it"><b>자동 연결</b><span>' + (pocket() ? '카드 문자가 오면 바로 들어와요' : '포스 · 배달앱 · 메일은 피클이, 카드 문자는 휴대폰에서 바로') + '</span></div>' + ic('chev') + '</button>' +
         '<button class="item" data-act="go" data-to="help"><div class="it"><b>사용 설명서</b><span>무엇을 어떻게 하는지</span></div>' + ic('chev') + '</button>' +
         '<button class="item" data-act="go" data-to="origin"><div class="it"><b>더 많은 기능</b><span>초대 · 이용권, 게시판, 3D 가게, 꾸미기, 스티커, 구글 시트, 언어</span></div>' + ic('chev') + '</button></div>' +
-        '<p class="foot">가게콕핏 새 버전 1.0<br>' + (S().cloud ? '장부는 구글 계정에 저장돼요' : S().demo ? '견본 가게예요. 적으신 내용은 이 기기 안에만 남아요' : '적으신 내용은 이 기기 안에만 남아요') + '</p>';
+        '<p class="foot">가게콕핏 새 버전 1.0<br>' + (S().cloud ? '장부는 내 계정에 저장돼요' : S().demo ? '견본 가게예요. 적으신 내용은 이 기기 안에만 남아요' : '적으신 내용은 이 기기 안에만 남아요') + '</p>';
     }
   };
 
@@ -543,6 +546,7 @@
       case 'go': return ui.go(b.dataset.to, {});
       case 'setup': return GC.flows.setup();
       case 'login': return GC.app.login();
+      case 'login-kakao': case 'link-kakao': return soloSns.start({ intent: a === 'link-kakao' ? 'link' : 'login', onErr: ui.toast });
       case 'logout': return ui.confirmBox('로그아웃할까요? 이 기기의 사본만 지우고 계정 장부는 그대로 둬요.', '로그아웃', '그대로 두기', () => GC.app.logout());
       case 'setup-edit': return pocket() ? GC.flows.pocketSetup({ edit: true }) : GC.flows.setup({ edit: true });
       case 'pk-setup': return GC.flows.pocketSetup();
