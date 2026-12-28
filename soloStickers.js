@@ -324,7 +324,7 @@
     if (!shop) return;
     var box = shop.querySelector('.stk-in'), keep = shop.querySelector('.stk-body'), top = keep ? keep.scrollTop : 0;
     box.innerHTML = '';
-    box.appendChild(el('p', 'stk-lead', '기본 가계부·AI 자동 기입은 무료예요. 스티커 팩 같은 꾸미기 아이템만 마음에 들 때 골라서 사요. 한 번 사면 계속 써요.'));
+    box.appendChild(el('p', 'stk-lead', '기본 스티커는 무료예요. 스티커 팩 같은 꾸미기 아이템은 마음에 들 때만 골라서 사요. 한 번 사면 계속 써요.'));
     if (demo()) box.appendChild(el('p', 'stk-note', '👀 체험판이에요. 모든 팩을 잠금 없이 붙여 볼 수 있어요 · 저장되지 않아요'));
     var body = el('div', 'stk-body'), own = owned();
     PACKS.forEach(function (p) {

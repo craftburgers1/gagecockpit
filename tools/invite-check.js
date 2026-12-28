@@ -62,7 +62,7 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   // v62.34 원탭 초대 링크·문구
   const u = I.inviteUrl('KOK-ABCD');
   ok('초대 링크 = app.html?ref=코드&start=1 (새 주소)', u === 'https://gagecockpit.com/app.html?ref=KOK-ABCD&start=1', u);
-  ok('공유 문구 그대로', I.SHARE_TEXT === '사장님, 제가 쓰는 가게콕핏 초대할게요! 이 링크로 들어와서 시작하면 우리 둘 다 7일 무료로 연장돼요. (지금은 Android 전용이에요)');
+  ok('공유 문구 그대로', I.SHARE_TEXT === '사장님, 제가 쓰는 가게콕핏 초대할게요! 이 링크로 들어와서 시작하면 우리 둘 다 7일 무료로 연장돼요. (설치 없이 안드로이드·아이폰 어디서나 바로 열려요)');
   ok('Play 상품 ID', I.SKU === 'cockpit_lifetime_9900');
   // 2d.html 맨 위 스크립트: ?ref= 는 저장하고, &start=1 이 있으면 앱에 머문다(없으면 예전처럼 소개로 — 옛 ?ref= 링크도 코드는 남음)
   const head = /<script>(\/\* v62\.14[\s\S]*?)<\/script>/.exec(require('fs').readFileSync(__dirname + '/../2d.html', 'utf8'));
@@ -140,7 +140,7 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('2D attach 에 pocket 어댑터(v24IsPocket)', /pocket:/.test(at2) && /v24IsPocket/.test(at2));
   ok('3D attach 에 pocket 어댑터', /pocket:/.test(at3));
   ok('2D 무료 배지 CSS', d2.includes('#v48Plan[data-kind="free"]'));
-  ok('버전 세 곳 v64.34', d2.includes("window.APP_VERSION = 'v64.34'") && d3.includes("const APP_VERSION = 'v64.34'") && src('sw.js').includes("const VERSION = 'v64.34'"));
+  ok('버전 세 곳 v64.35', d2.includes("window.APP_VERSION = 'v64.35'") && d3.includes("const APP_VERSION = 'v64.35'") && src('sw.js').includes("const VERSION = 'v64.35'"));
   // v63 통합판: 안쪽 화면(app.html · js/bridge.js)도 같은 모듈을 붙인다 — 용돈기입장 무료 어댑터 · 로그인 · Firestore 함수
   const br = src('js/bridge.js'), ap = src('app.html');
   ok('app.html 이 soloInvite.js 를 bridge.js 보다 먼저 읽음', ap.indexOf('soloInvite.js') > 0 && ap.indexOf('soloInvite.js') < ap.indexOf('js/bridge.js'));

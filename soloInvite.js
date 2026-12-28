@@ -20,7 +20,7 @@
   const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 헷갈리는 0·O·1·I 없음
   const LINK = 'https://gagecockpit.com/app.html?ref='; // + 코드 + '&start=1' (inviteUrl) — start=1 이 없으면 2d.html 이 소개로 보내 환영 카드를 못 본다
   const inviteUrl = code => LINK + code + '&start=1';
-  const SHARE_TEXT = '사장님, 제가 쓰는 가게콕핏 초대할게요! 이 링크로 들어와서 시작하면 우리 둘 다 7일 무료로 연장돼요. (지금은 Android 전용이에요)';
+  const SHARE_TEXT = '사장님, 제가 쓰는 가게콕핏 초대할게요! 이 링크로 들어와서 시작하면 우리 둘 다 7일 무료로 연장돼요. (설치 없이 안드로이드·아이폰 어디서나 바로 열려요)';
   const SKU = 'cockpit_lifetime_9900', PLAY_BILLING = 'https://play.google.com/billing', PLAY_STORE = 'https://play.google.com/store/apps/details?id=com.craftburgers.storecockpit';
   const REF_RE = /^KOK-[A-Z2-9]{4,6}$/, PEND = 'soloPendingRef';
   const LIFETIME_PATCH = { lifetimeFree: true, lifetime: true, paidRank: '대통령' }; // 가게콕핏 9,900원 — 근태앱(staffLifetime)은 건드리지 않는다
@@ -279,7 +279,7 @@
       '<div class="kiv-rank"><span class="kiv-badge">' + esc(r.name) + (r.stars ? ' <small>' + r.stars + '</small>' : '') + '</span><span class="kiv-cnt">초대 ' + ((m && m.inviteCount) || 0) + '명</span></div>' +
       (r.next ? '<p class="kiv-next">다음 계급 「' + esc(r.next) + '」까지 ' + r.left + '명 남았어요</p><div class="kiv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + r.pct + '"><i style="width:' + r.pct + '%"></i></div>' : '<p class="kiv-next">가장 높은 계급이에요 — 고맙습니다, 대통령님 🏆</p>') +
       '<p class="kiv-free">' + esc(freeText(m)) + '</p>' +
-      '<div class="kiv-sec"><p>내 초대 코드 — 친구가 넣으면 둘 다 7일씩 더</p>' + (code ? '<p class="kiv-code">' + esc(code) + '</p>' + shareBtn() + '<button type="button" class="kiv-link" data-kiv="cc">코드만 복사</button><p class="kiv-note">친구가 링크로 들어와 시작을 마치면 둘 다 자동으로 7일 늘어나요 · 현재 Android 전용</p>'
+      '<div class="kiv-sec"><p>내 초대 코드 — 친구가 넣으면 둘 다 7일씩 더</p>' + (code ? '<p class="kiv-code">' + esc(code) + '</p>' + shareBtn() + '<button type="button" class="kiv-link" data-kiv="cc">코드만 복사</button><p class="kiv-note">친구가 링크로 들어와 시작을 마치면 둘 다 자동으로 7일 늘어나요 · 안드로이드·아이폰 모두 돼요</p>'
         : '<p class="kiv-note" style="text-align:left">' + (m ? '코드 준비 중이에요 — 잠시 뒤 다시 열어 주세요' : '로그인하면 내 초대 코드가 생기고 계급이 올라가요') + '</p>') + '</div>' +
       formHtml() + buyHtml() + (TEST ? '<button type="button" class="kiv-btn kiv-test" data-kiv="gate">차단 화면 미리보기</button>' : '');
   }
@@ -326,7 +326,7 @@
     document.body.appendChild(bg); const f = bg.querySelector('.kiv-btn'); if (f) f.focus({ preventScroll: true }); return bg;
   }
   function openRefWelcome() {
-    const bg = sheet('kivWel', '사장님 친구가 가게콕핏을 초대했어요!', '<p class="kiv-lead">무료 7일 연장 혜택을 준비해 뒀어요<br>지금은 Android 전용이에요</p><button type="button" class="kiv-btn warm kiv-share" data-kiv="wgo"></button><button type="button" class="kiv-link" data-kiv="later">나중에</button>');
+    const bg = sheet('kivWel', '사장님 친구가 가게콕핏을 초대했어요!', '<p class="kiv-lead">무료 7일 연장 혜택을 준비해 뒀어요<br>설치 없이 안드로이드·아이폰에서 바로 쓸 수 있어요</p><button type="button" class="kiv-btn warm kiv-share" data-kiv="wgo"></button><button type="button" class="kiv-link" data-kiv="later">나중에</button>');
     paint();
     bg.addEventListener('click', async e => {
       if (e.target === bg) { ses('kivRefLater', '1'); return; }
