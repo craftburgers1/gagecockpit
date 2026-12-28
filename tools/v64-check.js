@@ -372,6 +372,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const bad = Object.entries(sp).filter(([k, v]) => k !== 'clip' && !shortOk(v)).map(([k, v]) => k + ':' + v);
       ok('공유 글 짧음(300자 미만 · 링크 · 「앱 안에 있는 피클 안내」 · 긴 지침 문장 없음): prompt · receiptPrompt · sharePrompt · soloPickle.shortPrompt(가게·용돈) · receiptShort', !bad.length && sp.share === sp.pr, bad);
       ok('영수증 공유는 한 줄만 덧붙임 · 앱과 2D·3D 문장이 같음', sp.rc === sp.pr + '\n' + RC && sp.rs === sp.sk + '\n' + RC && sp.pr === sp.sk && sp.pr.split('\n').length === 1, sp);
+      const MAIL = '구매·결제·취소 영수증 메일이 실제로 오는 메일 계정으로 연결';
+      ok('v64.43 메일 연결: 프롬프트(앱 · 2D · 3D 대신 쓰는 글까지 같은 문장) · AI 지침 · 용돈기입장 지침', sp.pr.includes(MAIL) && ['2d.html', '3d.html', 'soloPickle.js'].every((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').includes(sp.pr.slice(sp.pr.indexOf(') 앱이에요')))) && ['ai-agent.txt', 'ai-agent-pocket.txt'].every((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').includes(MAIL)), sp.pr);
       await p.evaluate(() => GC.ui.go('inlet')); await sleep(400);
       const il = await p.evaluate(() => ({ t: document.querySelector('main').textContent, pre: (document.querySelector('main .prompt') || {}).textContent || '', show: !!document.querySelector('main [data-act="inlet-show"]') }));
       await p.evaluate(() => GC.auto.act('inlet-show')); await sleep(400);

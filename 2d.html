@@ -240,7 +240,7 @@
 </head>
 <body>
 <!-- v57: 콕냥(고글 쓴 고양이 파일럿) — index.html 의 콕냥을 그대로 복사. <svg class="v57kok"><use href="#kok"/></svg> 로 재사용 -->
-<script>window.APP_VERSION = 'v64.42'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
+<script>window.APP_VERSION = 'v64.43'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
 <div id="v48Splash" aria-hidden="true"><img src="icons/icon-192.png" alt="" width="104" height="104"><svg class="v57kok" viewBox="0 0 120 112"><use href="#kok"/></svg><b>가게콕핏</b><p class="v59sub solo-sub" data-i18n-skip>스마트 가계부</p><span>오늘의 돈, 한눈에</span><small data-i18n-skip></small></div><script>document.querySelector('#v48Splash small').textContent = window.APP_VERSION;</script>
 <!-- v62.14: 소개의 「무료로 가게콕핏 시작하기」(?intro=1)로 들어오면 여는 화면 다음에 「피클 AI 설치하셨나요?」를 띄운다. 고를 때까지 안 사라짐 -->
 <style>
@@ -404,6 +404,7 @@
 
 [이메일 중심 쇼핑 수집 — 5단계]
 1단계 — 메일 종류부터 오지선다로 고르시게 하고, 고른 대로 연결한다
+- ★메일 연결은 네이버페이·쿠팡 등 구매·결제·취소 영수증 메일이 실제로 오는 메일 계정으로 연결한다. 가게콕핏에 로그인한 계정과 달라도 된다. 여러 메일로 오면 구매 메일이 오는 메일을 모두 연결한다. 주로 쓰시는 메일과 영수증이 오는 메일이 다르면 영수증이 오는 메일이 먼저다.
 - 처음부터 [Gmail 연결하기]만 내밀지 않는다. 사장님들은 네이버·다음·한메일·네이트 등 여러 메일을 쓰신다. 선택지를 먼저 쫙 펼친다(띄울 수 있으면 한 번에 누르는 선택 카드, 안 되면 번호 목록):
   "영수증 메일을 모으려면 먼저 주로 쓰시는 메일을 알려 주세요! 어떤 메일을 쓰세요?"
   ① Gmail(구글) ② 네이버 메일 ③ 다음·한메일 ④ 네이트 ⑤ 다른 메일(직접 입력) / 메일 안 써요
@@ -1573,6 +1574,7 @@
             <!-- v44: 버전 표기 · 버전 기록 -->
             <details id="appVersionLog" class="text-[10px] text-slate-400">
                 <summary class="cursor-pointer inline-block"><span id="appVerNow" data-i18n-skip></span> · 버전 기록</summary>
+                <p class="mt-1 leading-relaxed break-keep">v64.43 — 피클에게 보내는 글과 안내에 「구매·취소 영수증 메일이 실제로 오는 메일로 연결해 주세요」를 넣었어요</p>
                 <p class="mt-1 leading-relaxed break-keep">v64.42 — 코드 넣는 칸을 「🎟️ 무료이용 코드 넣기」 하나로 모으고, 처음부터 바로 보이게 했어요</p>
                 <p class="mt-1 leading-relaxed break-keep">v64.41 — 코드를 연달아 5번 틀리면 잠시 잠겨요. 10분 뒤에 다시 넣을 수 있어요</p>
                 <p class="mt-1 leading-relaxed break-keep">v64.40 — 처음 로그인하면 7일 무료, 무료코드를 넣으면 14일이 더 붙어요. 무료코드 링크로 들어오면 로그인할 때 자동으로 적용돼요</p>
@@ -2860,7 +2862,7 @@
         function getPickleShortPrompt() {
             const pocket = v24IsPocket();
             if (window.soloPickle && soloPickle.shortPrompt) return soloPickle.shortPrompt(undefined, pocket);
-            return '가게콕핏(https://gagecockpit.com/' + (pocket ? '?mode=pocket&by=pickle' : '?by=pickle') + ') 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요!'; // soloPickle.js 를 못 불렀을 때만
+            return '가게콕핏(https://gagecockpit.com/' + (pocket ? '?mode=pocket&by=pickle' : '?by=pickle') + ') 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요! 메일 연결도 도와주세요 — 네이버페이·쿠팡 등 구매·결제·취소 영수증 메일이 실제로 오는 메일 계정으로 연결해 주세요(가게콕핏 로그인 계정과 달라도 돼요).'; // soloPickle.js 를 못 불렀을 때만
         }
         let pickleShortTimer = null;
         async function copyPickleShort() {
@@ -6120,7 +6122,7 @@
                 '① 먼저 앱(' + BASE + '2d.html?by=pickle)을 열어 구조를 파악하고',
                 '② 우리 가게콕핏 방식대로 채널 연결 → 매출·지출 입력 → 매일 보고까지 사장님을 리드해',
                 '③ 장부에 채널 내역이 들어가면 「채널 연결 상태」가 저절로 정상(🟢 초록 · 쿠팡·네이버는 🔵 파랑)이 돼. 로그인 풀림·접속 실패는 꼭 실패로 남겨 빨간 경고를 띄워 줘(지침 7-1).',
-                '④ 쇼핑·식자재는 주로 쓰시는 메일 종류(Gmail·네이버·다음·한메일·네이트·다른 메일)부터 고르시게 하고(Gmail·네이버는 연결 카드, 나머지는 자동 전달 한 번 또는 결제 화면 사진, 메일은 여러 개 연결 가능), 메일함을 읽어 주 거래처를 먼저 짚어 준 뒤 추가 거래처를 한 곳씩 물어봐. 쿠팡·네이버 쇼핑몰은 로그인·계정 연결을 요구하지 않고 이메일 영수증으로만 적고, 영수증 메일이 안 보이는 곳만 수신 설정을 한 줄로 확인해. 계정 연결은 포스·배달앱 사장님 사이트만. 사장님께는 어려운 IT 말 없이 생활어로(지침 3).',
+                '④ 쇼핑·식자재는 주로 쓰시는 메일 종류(Gmail·네이버·다음·한메일·네이트·다른 메일)부터 고르시게 하고(Gmail·네이버는 연결 카드, 나머지는 자동 전달 한 번 또는 결제 화면 사진, 메일은 여러 개 연결 가능), 메일은 실제 구매·결제·취소 메일이 오는 메일 계정으로 연결하고(로그인 계정과 달라도 됨), 메일함을 읽어 주 거래처를 먼저 짚어 준 뒤 추가 거래처를 한 곳씩 물어봐. 쿠팡·네이버 쇼핑몰은 로그인·계정 연결을 요구하지 않고 이메일 영수증으로만 적고, 영수증 메일이 안 보이는 곳만 수신 설정을 한 줄로 확인해. 계정 연결은 포스·배달앱 사장님 사이트만. 사장님께는 어려운 IT 말 없이 생활어로(지침 3).',
                 '사장님 말이 이 지침보다 언제나 먼저야.',
                 '지침 원문 주소(같은 내용): ' + BASE + 'ai-agent.txt',
                 '━━━━━━━━━━━━━━━━━━━━'].join('\n');
