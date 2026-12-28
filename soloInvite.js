@@ -294,7 +294,7 @@
   }
   function paint() {
     const c = document.querySelector('#kivCard .kiv-card'); if (c) { const msg = c.querySelector('[data-kiv="msg"]'), keep = msg ? [msg.textContent, msg.dataset.ok] : null, dt = c.querySelector('.kiv-have'), wasOpen = !!(dt && dt.open); c.innerHTML = '<button type="button" class="kiv-x" data-kiv="x" aria-label="닫기">✕</button>' + cardHtml(); if (wasOpen) c.querySelector('.kiv-have').open = true; if (keep && keep[0]) { const n = c.querySelector('[data-kiv="msg"]'); n.textContent = keep[0]; n.dataset.ok = keep[1]; } }
-    const wb = document.querySelector('#kivWel [data-kiv="wgo"]'); if (wb) wb.textContent = live() ? '7일 혜택 받기' : '구글로 시작하고 7일 받기';
+    const wb = document.querySelector('#kivWel [data-kiv="wgo"]'); if (wb) wb.innerHTML = live() ? '7일 혜택 받기' : (window.soloSns && soloSns.google ? soloSns.google('w i') : '') + '구글로 시작하고 7일 받기';
     const sub = M ? (() => { const r = rankOf(M.inviteCount, M.paidRank); return '🎖️ ' + r.name + ' · 초대 ' + (M.inviteCount || 0) + '명'; })() : '무료 코드 · 친구 초대';
     document.querySelectorAll('[data-kiv-sub]').forEach(s => { if (s.textContent !== sub) s.textContent = sub; });
     const pb = planBadge(M, Date.now(), pocketNow()); // 코드·초대·결제·복원 뒤 모두 paint() 를 거치므로 여기서 같이 갱신

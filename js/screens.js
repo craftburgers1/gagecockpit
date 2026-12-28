@@ -14,6 +14,7 @@
   // ───────── 어서 오세요 (아직 준비 전) ─────────
   // v64.36 카카오 버튼
   const kakao = (act, label) => (window.soloSns ? soloSns.button('data-act="' + (act || 'login-kakao') + '"', label) : '');
+  const G = () => ui.google(); // v64.39 구글 G 로고
   screens.welcome = {
     title: '', render: () => {
       const cloud = GC.cloud && GC.cloud.on();
@@ -22,7 +23,7 @@
       '<h1>' + u.reveal('사장님, 어서 오세요.') + '<br>' + u.reveal('장부는 제가 도와드릴게요.', 4) + '</h1>' +
       '<p class="lead fade" style="--d:1.1s">물어보는 대로 답만 하시면 돼요.<br>한 번에 한 가지씩, 천천히 여쭐게요.</p>' +
       '<div class="fade" style="--d:1.4s">' +
-      (cloud ? '<button class="btn pri block" data-act="login">구글 계정으로 시작하기</button>' + kakao() : '<button class="btn pri block" data-act="setup">내 가게로 시작하기</button>') +
+      (cloud ? '<button class="btn pri block" data-act="login">' + G() + '구글 계정으로 시작하기</button>' + kakao() : '<button class="btn pri block" data-act="setup">내 가게로 시작하기</button>') +
       '<button class="btn ghost block" data-act="demo">견본 가게로 먼저 둘러보기</button></div>' +
       (cloud && GC.cloud.err ? '<p class="err">' + esc(GC.cloud.err) + '</p>' : '') +
       '<p class="fine fade" style="--d:1.6s">' + (cloud ? '지금 가게콕핏을 쓰시던 계정이면<br>적어 두신 장부가 그대로 이어져요.' : '로그인 없이 쓰면 적으신 내용은<br>이 기기 안에만 남아요.') + '</p></section>' + (GC.auto && GC.auto.byPickle ? GC.auto.guideHtml() : ''); // v64.4 피클이 로그인 전에도 할 일을 읽게
@@ -36,7 +37,7 @@
       '<h1>' + u.reveal('용돈기입장,') + '<br>' + u.reveal('가볍게 시작해요.', 1) + '</h1>' +
       '<p class="lead fade" style="--d:1.1s">몇 가지만 여쭤보고<br>이번 달 쓸 수 있는 돈을 알려 드릴게요.</p>' +
       '<div class="fade" style="--d:1.4s">' +
-      (cloud ? '<button class="btn pri block" data-act="login">구글 계정으로 시작하기</button>' + kakao() : '<button class="btn pri block" data-act="pk-setup">용돈기입장 시작하기</button>') +
+      (cloud ? '<button class="btn pri block" data-act="login">' + G() + '구글 계정으로 시작하기</button>' + kakao() : '<button class="btn pri block" data-act="pk-setup">용돈기입장 시작하기</button>') +
       '<button class="btn ghost block" data-act="demo">견본 용돈기입장으로 먼저 둘러보기</button></div>' +
       (cloud && GC.cloud.err ? '<p class="err">' + esc(GC.cloud.err) + '</p>' : '') +
       '<p class="fine fade" style="--d:1.6s">' + (cloud ? '쓰시던 계정이면<br>적어 두신 용돈기입장이 그대로 이어져요.' : '로그인 없이 쓰면 적으신 내용은<br>이 기기 안에만 남아요.') + '</p></section>' + (GC.auto && GC.auto.byPickle ? GC.auto.guideHtml() : '');
@@ -467,7 +468,7 @@
           '<p class="muted small" style="margin:8px 0 12px">장부가 계정에 저장돼요. 휴대폰 · 컴퓨터 · 피클이 같은 장부를 봐요.</p>' +
           (me.kakao || !window.soloSns ? '' : kakao('link-kakao', '카카오 연결') + '<p class="muted small" style="margin:8px 0 12px">연결하면 카카오로 로그인해도 지금 이 장부가 열려요.</p>') +
           '<button class="item" data-act="logout"><div class="it"><b>로그아웃</b><span>이 기기의 사본만 지우고, 계정 장부는 그대로 둬요</span></div>' + ic('chev') + '</button>'
-        : '<p style="margin:8px 0 12px">로그인하시면 장부가 계정에 저장돼서, 휴대폰을 바꿔도 그대로예요.</p><button class="btn pri block" data-act="login" style="margin-bottom:8px">구글 계정으로 로그인</button><div style="margin-bottom:16px">' + kakao() + '</div>') + '</div>';
+        : '<p style="margin:8px 0 12px">로그인하시면 장부가 계정에 저장돼서, 휴대폰을 바꿔도 그대로예요.</p><button class="btn pri block" data-act="login" style="margin-bottom:8px">' + G() + '구글 계정으로 로그인</button><div style="margin-bottom:16px">' + kakao() + '</div>') + '</div>';
       return acct + '<div class="panel"><h3>화면 · 글씨</h3>' +
         '<div class="switch"><span>글씨 크기</span>' + seg('font', [['m', '보통'], ['l', '크게'], ['xl', '아주 크게']], pr.font) + '</div>' +
         '<button class="switch tf-open" data-act="typeface"><span>글씨체</span><span class="tf-now"><b>' + esc(GC.typeface.name(pr.typeface)) + '</b>' + ic('chev') + '</span></button>' +

@@ -2125,7 +2125,7 @@
 "🔒 비공개 글이에요":"🔒 Private post",
 "🔒 비공개글 (작성자/관리자만 보기)":"🔒 Private (only author/admin can see)",
 "🔗 근태 DB 불러오는 중…":"🔗 Loading attendance DB…",
-"🔗 근태 DB 연결 (Google 로그인)":"🔗 Connect attendance DB (Google sign-in)",
+"근태 DB 연결 (Google 로그인)":"Connect attendance DB (Google sign-in)",
 "🔗 근태 연결됨":"🔗 Attendance connected",
 "🔗 근태관리 앱 열기 ↗":"🔗 Open attendance app ↗",
 "🔗 사장님앱":"🔗 Owner app",

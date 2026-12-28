@@ -238,7 +238,6 @@ body.standalone #instBtn{display:none}
 .badge em{font-style:normal}
 .badge.demo{background:#fff1d6;color:#9a6a12}.badge.live{background:#e5f6ef;color:#2c8a6e}.badge.err{background:#ffe9e1;color:#c85a43}
 .gbtn{height:30px;display:flex;align-items:center;gap:6px;padding:0 11px;border-radius:999px;background:#fff;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(110,70,40,.16)}
-.gbtn .g{width:14px;height:14px;border-radius:50%;flex:none;background:conic-gradient(#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0);box-shadow:inset 0 0 0 3.5px #fff}
 .obtn{height:30px;padding:0 10px;border-radius:999px;background:rgba(255,250,243,.9);font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(110,70,40,.1)}
 #toast{position:fixed;z-index:55;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:translateY(10px);opacity:0;pointer-events:none;max-width:calc(100vw - 24px);padding:10px 15px;border-radius:14px;background:#3f6f5f;color:#fff;font-size:13px;font-weight:700;line-height:1.45;text-align:center;box-shadow:0 8px 24px rgba(40,60,50,.25);transition:opacity .25s,transform .25s}
 #toast.bad{background:#b9543f}
@@ -409,7 +408,7 @@ body.ai-open #xh,body.ai-open #tags{opacity:0}
 /* v10: 작고 구석에 · 포스 요약 · 게시판/메뉴판/간판 모달 */
 .twod{height:28px;padding:0 10px;font-size:13px}
 .auth .badge,.auth .gbtn,.auth .obtn{height:26px;font-size:13px;padding:0 9px}
-.auth .gbtn .g{width:12px;height:12px}
+.auth .gbtn .gg{width:12px;height:12px}
 .psum{margin:-8px 0 14px;padding:7px 11px;border-radius:11px;background:#fbf5ec;font-size:13px;font-weight:700;color:var(--muted);line-height:1.45}
 .mcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:2px 0 6px}
 .mcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 6px 14px;border-radius:16px;background:#fff;box-shadow:0 2px 10px rgba(110,70,40,.08);border:2px solid transparent;min-width:0;transition:transform .12s}
@@ -1598,7 +1597,7 @@ function renderPanel() {
     if (rest && (ST.state === 'off' || ST.state === 'connecting' || ST.state === 'error')) {
       const busy = ST.state === 'connecting';
       h += `<div class="stcard"><b>📊 근태 데이터가 아직 연결되지 않았어요</b><p>근태관리 앱에서 쓰는 구글 계정으로 한 번만 연결하면, 실제 직원·출퇴근·예상 급여가 보여요.</p>
-        <button class="primary stconn" data-staff="connect" ${busy ? 'disabled' : ''}>${busy ? '<i class="spin2"></i> 연결 중…' : '🔗 근태 DB 연결 (Google 로그인)'}</button></div>`;
+        <button class="primary stconn" data-staff="connect" ${busy ? 'disabled' : ''}>${busy ? '<i class="spin2"></i> 연결 중…' : GG('w i') + '근태 DB 연결 (Google 로그인)'}</button></div>`;
     } else if (rest && ST.state === 'loading') {
       h += `<div class="stcard"><b>🔗 근태 DB 불러오는 중…</b>${email}<button class="primary stconn" disabled><i class="spin2"></i> 연결 중…</button></div>`;
     } else if (rest && ST.state === 'ok') {
@@ -2133,7 +2132,7 @@ function renderAuth() {
   else if (REAL.on && REAL.status === 'loading') authEl.innerHTML = `<span class="badge live">☁ 내 장부 불러오는 중…</span><button class="obtn" type="button" data-auth="out">↩ 체험 모드로</button>`;
   else if (REAL.on && REAL.status === 'error') authEl.innerHTML = `<span class="badge err">☁ 장부 연결 실패 —</span><button class="gbtn" type="button" data-auth="retry">다시 시도</button>`;
   else if (!authReady) authEl.innerHTML = `<span class="badge demo">🧪 <em>체험 데이터</em></span><button class="gbtn" type="button" disabled aria-busy="true">로그인 확인 중…</button>`; // v62.8: 인증 확정 전엔 로그인 버튼 잠금
-  else authEl.innerHTML = `<span class="badge demo">🧪 <em>체험 데이터</em></span><button class="gbtn" type="button" data-auth="in"><i class="g"></i>Google 로그인으로 내 장부 연동</button>${KKO(1)}`;
+  else authEl.innerHTML = `<span class="badge demo">🧪 <em>체험 데이터</em></span><button class="gbtn" type="button" data-auth="in">${GG('s')}Google 로그인으로 내 장부 연동</button>${KKO(1)}`;
   setHudVar();
 }
 authEl.addEventListener('click', e => {
@@ -3009,7 +3008,7 @@ async function loadBbs() {
 }
 function renderBbs() {
   smTitle.textContent = '💬 자영업 커뮤니티';
-  if (!bbsOk()) { smBody.innerHTML = `<p class="ailead">2D 가계부와 같은 커뮤니티예요. Google 로그인(내 장부 연동)을 하면 글을 보고 쓸 수 있어요.</p><button type="button" class="primary" data-act="bbs-login">Google 로그인으로 내 장부 연동</button>${KKO()}`; return; }
+  if (!bbsOk()) { smBody.innerHTML = `<p class="ailead">2D 가계부와 같은 커뮤니티예요. Google 로그인(내 장부 연동)을 하면 글을 보고 쓸 수 있어요.</p><button type="button" class="primary" data-act="bbs-login">${GG('w i')}Google 로그인으로 내 장부 연동</button>${KKO()}`; return; }
   if (BBS.posts === null) { smBody.innerHTML = '<p class="empty">불러오는 중…</p>'; loadBbs(); return; }
   if (BBS.posts === 'err') { smBody.innerHTML = '<p class="empty">게시글을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>'; return; }
   let h = `<div class="sec"><span>총 ${BBS.posts.length}개의 게시글</span></div>`;
@@ -3044,7 +3043,7 @@ function renderMe() {
   smTitle.textContent = '👤 내정보 & 사용설명서';
   const u = fbAuth && fbAuth.currentUser, live = REAL.on && REAL.status === 'ok' && u, kk = !!(live && window.soloSns && soloSns.only(u));
   smBody.innerHTML = `<div class="stcard">${live ? `<b>${kk ? '🔐 카카오 계정 로그인 중' : '🔐 Google 계정 로그인 중'}</b><p>${esc(kk ? u.displayName || '카카오 계정' : u.email || '구글 계정 정보 없음')}</p>${kk ? `<p>문의 번호: ${esc(u.uid)}</p>` : ''}<p>모든 장부 데이터는 이 계정에 실시간으로 저장돼요. 2D 가계부와 같은 장부예요.</p>` : `<b>🧪 체험 모드</b><p>지금은 이 기기에만 저장되는 체험 데이터예요. 로그인하면 2D 가계부와 같은 내 장부로 바뀌어요.</p>`}</div>
-    <div class="factions">${live ? '<button type="button" class="cancel" data-act="me-out">로그아웃</button>' : '<button type="button" class="save" data-act="me-in">Google 로그인</button>'}<a class="ghost linkghost" href="app.html" style="flex:1;margin:0;height:46px">📊 2D 가계부</a></div>
+    <div class="factions">${live ? '<button type="button" class="cancel" data-act="me-out">로그아웃</button>' : '<button type="button" class="save" data-act="me-in">' + GG('w i') + 'Google 로그인</button>'}<a class="ghost linkghost" href="app.html" style="flex:1;margin:0;height:46px">📊 2D 가계부</a></div>
     ${!live ? KKO() : kk || !window.soloSns ? '' : `<div style="margin-top:8px">${soloSns.button('data-kko="link"', '카카오 연결')}</div><p class="hintp">연결하면 카카오로 로그인해도 지금 이 장부가 열려요.</p>`}
     <div class="sec" style="margin-top:16px"><span>📖 사용설명서 — 무엇을 누르면 되나요?</span></div>
     <div class="rows manual">${[['🖥️ 포스 (가정: 노트북)', '이번 달 매출·지출·순익 요약, 매출 입력'], ['🧊 냉장고', '식자재 입력·목록'], ['📦 부자재 창고', '포장재·소모품 입력·목록'], ['💰 금고', '고정비·기타 지출, 순익 계산'], ['🧑‍💼 세무담당 직원', 'AI 자동입력 / 직접 입력(수입·고정비·변동비, 항목 관리, 지난달 고정비) · 세무회계 장부(복식장부·시산표) · 영수증함 · 홈택스/카드 엑셀'], ['📅 벽걸이 달력', '달력·목록·차트, 날짜 스티커, 내역 삭제'], ['🧑‍🍳 직원', '근태·급여 요약(근태관리 앱 읽기)'], ['💬 칠판', '자영업 커뮤니티'], ['🪧 간판 · 📋 게시판 · 🎨 메뉴판', '가게 이름 · 업종 · 테마 바꾸기'], ['🔥🪙 위쪽 버튼', '레벨 · 연속 기록 · 월 목표 · 오늘의 할 일'], ['🛋️ 아래 버튼', '가게 꾸미기 — 코인으로 사서 원하는 자리에 놓기'], ['🛒 왼쪽 벽 TV', '장보기(쿠팡 파트너스 광고)'], ['🕹️ 왼쪽 벽 오락실', '스트레스 해소 게임 2종 · 가게이름 랭킹'], ['📲 오른쪽 위 버튼', '홈 화면에 앱처럼 추가']].map(([a, b]) => `<div class="row"><div class="l"><b>${a}</b></div><span class="d" style="text-align:right">${b}</span></div>`).join('')}</div>
@@ -3168,7 +3167,7 @@ function rcItems() { const ym = RCB.ym, inM = REAL.docs.filter(x => Array.isArra
   const items = []; rows.forEach(en => en.receipts.forEach((r, i) => items.push({ en, r, i }))); return { items, cats, count: inM.reduce((s, x) => s + x.receipts.length, 0) }; }
 function renderRcBox() {
   smTitle.textContent = '🧾 영수증함';
-  if (!isLive()) { smBody.innerHTML = '<p class="ailead">영수증함은 로그인(내 장부 연동) 후 쓸 수 있어요. 2D 가계부와 같은 영수증함이에요.</p><button type="button" class="primary" data-act="bbs-login">Google 로그인으로 내 장부 연동</button>' + KKO(); return; }
+  if (!isLive()) { smBody.innerHTML = '<p class="ailead">영수증함은 로그인(내 장부 연동) 후 쓸 수 있어요. 2D 가계부와 같은 영수증함이에요.</p><button type="button" class="primary" data-act="bbs-login">' + GG('w i') + 'Google 로그인으로 내 장부 연동</button>' + KKO(); return; }
   const { items, cats, count } = rcItems(), [y, m] = RCB.ym.split('-').map(Number);
   smBody.innerHTML = `<div class="calbar"><button type="button" data-rcm="-1">◀</button><b>${y}년 ${m}월</b><button type="button" data-rcm="1">▶</button></div>
     <div class="seg wrap" style="margin-bottom:6px">${[['', '전체'], ['sales', '수입'], ['out', '지출']].map(([v, l]) => `<button type="button" data-rct="${v}" class="${RCB.type === v ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -3810,7 +3809,7 @@ async function arcadeSubmit() { const p = ARC.pending; if (!p || !bbsOk() || ARC
   ARC.busy = false; ARC.rank = null; renderSm(); }
 function renderArcade() { const live = bbsOk(), name = live ? arcName() : '', url = ARC.game + '?arcade=1' + (name ? '&store=' + encodeURIComponent(name) : ''), p = ARC.pending, medal = ['🥇', '🥈', '🥉'];
   smTitle.textContent = '🕹️ 오락실 — 게임 2종';
-  let rk; if (!live) rk = `<p class="hintp" style="margin:0 0 8px">Google 로그인하면 내 가게 이름으로 랭킹에 올라가요.</p><button type="button" class="ghost" data-act="bbs-login">Google 로그인으로 내 장부 연동</button>${KKO()}`;
+  let rk; if (!live) rk = `<p class="hintp" style="margin:0 0 8px">Google 로그인하면 내 가게 이름으로 랭킹에 올라가요.</p><button type="button" class="ghost" data-act="bbs-login">${GG('w i')}Google 로그인으로 내 장부 연동</button>${KKO()}`;
   else if (ARC.rank === null) { rk = '<p class="empty">랭킹 불러오는 중…</p>'; arcadeLoad(); }
   else if (ARC.rank === 'err') rk = '<p class="empty">랭킹을 불러오지 못했어요. 새로고침을 눌러 주세요.</p>';
   else { const top = ARC.rank.slice(0, 10), my = ARC.rank.findIndex(r => r.uid === REAL.uid);
@@ -3862,6 +3861,7 @@ const _stepCat_tower = stepCat; stepCat = function (now, T, dt) { _stepCat_tower
 catTowerSync();
 /* ---- 📄 이용약관 · 개인정보 처리방침 (2D와 같은 공용 파일 soloLegal.js) + 로그인 전 동의 ---- */
 // v64.36 카카오 로그인 버튼(작은 것 = 위쪽 띠). 어디서 누르든 아래 한 곳에서 받고, 동의 전이면 Google 과 같은 동의 화면을 먼저 연다
+function GG(kind) { return window.soloSns && soloSns.google ? soloSns.google(kind) : ''; } // v64.39: 구글 G 로고(그림은 soloSns.js 한 곳)
 function KKO(small, ok = true) { return window.soloSns ? `<span ${small ? 'class="kko-s"' : 'style="display:block;margin-top:8px"'}>${soloSns.button('data-kko="login"' + (ok ? '' : ' disabled'))}</span>` : ''; }
 document.addEventListener('click', e => { const b = e.target.closest('[data-kko]'); if (!b) return; const go = () => soloSns.start({ intent: b.dataset.kko, onErr: m => toast(m, true) });
   if (b.dataset.kko === 'link' || legalAgreed()) return go();
@@ -3882,7 +3882,7 @@ function renderAgree() { smTitle.textContent = '시작하기 전에 확인해 �
       <p>· 장부·손익·진단 숫자는 참고용이에요. 세금 신고 전에는 세무사 확인을 받으세요.</p><p>· 무료 서비스라 데이터 영구 보존을 보장하지 않아요. 엑셀·구글 시트로 백업해 주세요.</p><p>· 지금은 무료예요. 나중에 일부 기능·아이템이 유료가 될 수 있고, 그때는 미리 알리고 결제에 동의한 경우에만 요금이 나가요. 유료 상품은 법이 정한 경우 외에는 환불되지 않아요.</p></div>
     <button type="button" class="ghost" data-act="legal-view" data-k="terms" style="margin:0 0 6px">📄 이용약관 전체 보기</button><button type="button" class="ghost" data-act="legal-view" data-k="privacy" style="margin:0 0 10px">🔒 개인정보 처리방침 전체 보기</button>
     <label class="aitog" style="margin:0 0 4px"><input type="checkbox" id="legalChk" ${LEGAL.agree ? 'checked' : ''}><span><b>[필수]</b> 이용약관과 개인정보 처리방침(국외 저장 포함)에 동의하며, 만 14세 이상입니다.</span></label>
-    <button type="button" class="primary" data-act="legal-go" ${LEGAL.agree ? '' : 'disabled'}>동의하고 Google 로그인</button>${KKO(0, LEGAL.agree)}`; }
+    <button type="button" class="primary" data-act="legal-go" ${LEGAL.agree ? '' : 'disabled'}>${GG('w i')}동의하고 Google 로그인</button>${KKO(0, LEGAL.agree)}`; }
 const _renderSm_legal = renderSm; renderSm = function () { if (smOpen === 'agree') return renderAgree(); if (smOpen === 'legal' || smOpen === 'legal-agree') return renderLegal(); _renderSm_legal(); };
 const _login_legal = login;
 login = function () { if (legalAgreed()) return _login_legal(); askAgree(); };
@@ -4071,7 +4071,7 @@ renderMe = function () { _renderMe_br();
 const _renderAuth_pk = renderAuth;
 renderAuth = function () { _renderAuth_pk(); pkSync(false); if (!POCKET) return;
   if (REAL.on && (REAL.status === 'ok' || REAL.status === 'loading')) authEl.innerHTML = `<span class="badge live">☁ 내 용돈기입장 · ${PKC.on ? '저장 중' : PKC.err ? '연결 실패' : '불러오는 중…'}</span><button class="obtn" type="button" data-auth="out" title="로그아웃하고 체험으로 돌아가요">↩ 체험 모드로</button>`;
-  else if (!REAL.on) authEl.innerHTML = '<span class="badge demo">🧪 <em>체험 · 저장 안 됨</em></span><button class="gbtn" type="button" data-auth="in"><i class="g"></i>Google 로그인하면 저장돼요</button>' + KKO(1);
+  else if (!REAL.on) authEl.innerHTML = '<span class="badge demo">🧪 <em>체험 · 저장 안 됨</em></span><button class="gbtn" type="button" data-auth="in">' + GG('s') + 'Google 로그인하면 저장돼요</button>' + KKO(1);
   setHudVar(); };
 /* ---- 💼 알바비 + ☁ 가게콕핏 계정 저장 + 🤖 용돈 도우미 + 첫 방문 모드 고르기 (v27) ----
    · 가게콕핏(POCKET)에서 로그인하면 users/{uid}/pocket_ledger · settings/pocket · pocketJobs 에 저장한다(2D 가게콕핏과 같은 데이터).
@@ -4378,7 +4378,7 @@ const _renderSm_wal = renderSm; renderSm = function () { if (smOpen === 'wallet'
 // 🛋️ 꾸미기 상점: 로그인 = ✦ 크레딧 결제, 체험 = 구매 안내 + 로그인 버튼
 const decBal = () => walOk() && WAL.uid === REAL.uid ? `✦ ${WAL.bal.toLocaleString('ko-KR')}` : '✦ —';
 const decCan = it => it.price >= 0 && walOk() && WAL.bal >= it.price;
-const decHint = () => walOk() ? '' : (DEC.note === 'login' ? ' · <b>Google 로그인하면 ✦ 크레딧으로 살 수 있어요</b> <button type="button" data-dec="login" style="height:32px;padding:0 12px;border-radius:10px;background:var(--coral);color:#fff;font-weight:800;margin-left:4px">Google 로그인</button> ' + KKO(1) : ' · 🧪 체험: 물건을 사려면 Google 로그인이 필요해요');
+const decHint = () => walOk() ? '' : (DEC.note === 'login' ? ' · <b>Google 로그인하면 ✦ 크레딧으로 살 수 있어요</b> <button type="button" data-dec="login" style="height:32px;padding:0 12px;border-radius:10px;background:var(--coral);color:#fff;font-weight:800;margin-left:4px">' + GG('w s i') + 'Google 로그인</button> ' + KKO(1) : ' · 🧪 체험: 물건을 사려면 Google 로그인이 필요해요');
 function decPid(id) { const s = G.s, a = s.invP && s.invP[id]; const pid = Array.isArray(a) && a.length ? a.pop() : ''; return pid ? { purchaseId: pid } : {}; }
 function decKeepPid(d) { if (!d || !d.purchaseId) return; const s = G.s; s.invP = s.invP || {}; (s.invP[d.id] = s.invP[d.id] || []).push(d.purchaseId); }
 function decRefund(d) { if (!d || !d.purchaseId || !walOk()) return; const logId = `business:decor_item:${d.id}:${d.purchaseId}`; // 그 구매의 차감 원장을 찾아 환불하고 원장을 지운다. 못 찾으면(체험·예전 코인 구매) 환불 없음
@@ -4595,7 +4595,7 @@ if (window.soloI18n) { const I = window.soloI18n;
    벽걸이 달력 = 2D 풀화면 달력(연·월·‹›·월 합계·오늘 링·주 수 맞춤 + ▾다른 기능 서랍) · 날짜 창 = 2D 날짜 창(+ 3D 의 두 번 눌러 삭제 · 이 날짜에 입력)
    스티커 = 2D 피커(무료 8팩 + 프리미엄 4팩 + 떼기 + ✦스티커 샵) · 테마·글꼴·꾸미기 = 2D 와 같은 키(soloGagebuTheme · soloGagebuFont)
    저장 위치는 그대로: 날짜 스티커 soloGagebuStickers:* + settings/stickers{map} · 항목 스티커 = 장부 문서 sticker 칸 merge(붙인 적 없는 문서는 손대지 않음) · 체험은 저장 안 함 ==== */
-const APP_VERSION = 'v64.38'; // 2d.html window.APP_VERSION · sw.js VERSION 과 같은 값
+const APP_VERSION = 'v64.39'; // 2d.html window.APP_VERSION · sw.js VERSION 과 같은 값
 const STK_ITEM = {}; // 항목 스티커: 방금 붙인 값(서버 확정 전·체험 모드)을 화면에 먼저
 { const _allEntries_v60 = allEntries;
   allEntries = function () { const E = _allEntries_v60.apply(this, arguments), raw = isLive() ? new Map(REAL.docs.map(d => [String(d.id), d])) : null;

@@ -332,5 +332,6 @@
   window.addEventListener('popstate', () => { if (canBack()) { back(); arm(); } });
   arm();
 
-  GC.ui = { ic, go, back, home, refresh, current, sheet, closeSheet, toast, undoToast, confirmBox, ask, ivSet, ivGo, ivGoName, ivNext, bindIv, amountPad, pill, multi, countUp, copy };
+  const google = () => (window.soloSns && soloSns.google ? soloSns.google() : ''); // v64.39 구글 G 로고(그림은 soloSns.js 한 곳)
+  GC.ui = { ic, google, go, back, home, refresh, current, sheet, closeSheet, toast, undoToast, confirmBox, ask, ivSet, ivGo, ivGoName, ivNext, bindIv, amountPad, pill, multi, countUp, copy };
 })(window.GC);
