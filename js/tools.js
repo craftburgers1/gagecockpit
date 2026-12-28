@@ -45,7 +45,7 @@
       (e.memo ? '<div class="r"><span>메모</span><b>' + esc(e.memo) + '</b></div>' : '') +
       (e.link ? '<div class="r"><span>연결한 주소</span><b><a href="' + esc(safeUrl(e.link)) + '" target="_blank" rel="noopener">' + esc(e.linkLabel || '열기') + '</a></b></div>' : '') +
       (e.by === 'pickle' ? '<div class="r"><span>적은 이</span><b>AI 비서</b></div>' : '') +
-      (e.rec ? '<div class="r"><span>매달 저절로</span><b>' + (st.rules().some((r) => r.id === e.rec) ? '적고 있어요<button type="button" data-act="rule-off" data-id="' + esc(e.rec) + '">그만두기</button>' : '그만두셨어요') + '</b></div>' : '') +
+      (e.rec ? '<div class="r"><span>매달 저절로</span><b>' + (st.rules().some((r) => r.id === e.rec) ? '적고 있어요<button type="button" data-act="rule-off" data-id="' + esc(e.rec) + '">종료</button>' : '종료했어요') + '</b></div>' : '') +
       (e.copiedFromMonth ? '<div class="r"><span>가져온 곳</span><b>' + esc(u.monthLabel(e.copiedFromMonth)) + ' 고정비</b></div>' : '') + '</div>' +
       (e.receipts && e.receipts.length ? '<div class="sec-label" style="margin-top:20px">붙인 영수증</div><div class="thumbs">' + e.receipts.map((r, i) => '<button data-view="' + i + '"><img src="' + r.thumb + '" alt="영수증"></button>').join('') + '</div>' : '') +
       shopLink(e) +
@@ -570,8 +570,8 @@
     const f = { name: '' };
     ui.ask({ name: '항목 더하기', form: f, noAsk: true, last: '더하기', steps: [
       { name: '이름', q: '새 항목 이름을 알려주세요.', lead: '짧을수록 고르기 쉬워요.', body: () => '<input class="iv-in" data-k="name" maxlength="16" placeholder="예) 세탁비">',
-        check: (f) => { const n = f.name.trim(); if (!n) return '이름을 적어 주세요.'; if (cfg()[g].includes(n)) return '이미 있는 이름이에요.'; return ''; } }
-    ], finish: (f) => { cfg()[g].push(f.name.trim()); st.save(); ui.refresh(); ui.toast(u.josa(f.name.trim(), '을', '를') + ' 더했어요'); } });
+        check: (f) => { const n = f.name.trim(); if (!n) return '이름을 적어 주세요.'; if (cfg()[g].includes(n) && !(g === 'fixed' && st.isStopped(n))) return '이미 있는 이름이에요.'; return ''; } }
+    ], finish: (f) => { const n = f.name.trim(); if (!cfg()[g].includes(n)) cfg()[g].push(n); if (g === 'fixed') st.revive([n]); st.save(); ui.refresh(); ui.toast(u.josa(f.name.trim(), '을', '를') + ' 더했어요'); } });
   }
   function catEdit(g, i) {
     const name = cfg()[g][i]; const used = S().ledger.filter((e) => e.category === name).length;
@@ -581,7 +581,7 @@
       if (b.dataset.d === 'ren') {
         const f = { name };
         ui.ask({ name: '이름 바꾸기', form: f, noAsk: true, last: '바꾸기', steps: [{ name: '새 이름', q: '새 이름을 알려주세요.', lead: used ? '이미 적힌 ' + used + '건도 함께 바꿔 드려요.' : '', body: () => '<input class="iv-in" data-k="name" maxlength="16" value="' + esc(name) + '">', check: (f) => f.name.trim() ? '' : '이름을 적어 주세요.' }],
-          finish: (f) => { const n = f.name.trim(); cfg()[g][i] = n; S().ledger.forEach((e) => { if (e.category === name) e.category = n; }); st.save(); ui.refresh(); ui.toast('이름을 바꿨어요'); } });
+          finish: (f) => { const n = f.name.trim(); cfg()[g][i] = n; S().ledger.forEach((e) => { if (e.category === name) e.category = n; }); if (g === 'fixed') st.renameFixed(name, n); st.save(); ui.refresh(); ui.toast('이름을 바꿨어요'); } });
       } else {
         if (cfg()[g].length <= 1) { ui.toast('하나는 남겨 두어야 해요'); return; }
         cfg()[g].splice(i, 1); st.save(); ui.refresh();

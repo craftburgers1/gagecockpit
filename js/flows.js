@@ -4,6 +4,73 @@
   'use strict';
   const u = GC.u; const ui = GC.ui; const st = GC.store; const { esc } = u;
 
+  // ───────── v64.47 고정비 줄: 이름 · 금액 · 나가는 날 · 빼기 ─────────
+  // 지난 장부 채우기 · 가게 준비 · 용돈기입장 준비 · 고정비 관리가 같이 씀. f.fxRows = [{ id, own }], 값은 f['fxn'|'fxa'|'fxd' + id] (줄을 더하고 빼도 안 밀림)
+  const fx = {
+    push(f, x) { const id = f.fxSeq = (f.fxSeq || 0) + 1; f['fxn' + id] = (x && x.name) || ''; f['fxa' + id] = (x && x.amt) || 0; f['fxd' + id] = (x && x.day) || ''; f.fxRows = (f.fxRows || []).concat({ id, own: !x }); return id; },
+    name: (f, r) => String(f['fxn' + r.id] || '').trim(),
+    list: (f) => (f.fxRows || []).map((r) => ({ name: fx.name(f, r), amt: +f['fxa' + r.id] || 0, day: +f['fxd' + r.id] || 0 })).filter((x) => x.name),
+    rows: (f) => (f.fxRows || []).map((r) => { const n = esc(fx.name(f, r)), k = r.id;
+      return '<div class="fx-r">' + (r.own ? '<input class="iv-in fx-n" data-k="fxn' + k + '" maxlength="16" placeholder="항목 이름 예) 보험료" aria-label="항목 이름" value="' + n + '">' : '<b class="fx-n">' + n + '</b>') +
+        '<button type="button" class="fx-x" data-fx-del="' + k + '" aria-label="' + (n || '이 줄') + ' 빼기">' + ui.ic('close') + '</button>' +
+        '<input class="iv-in" inputmode="numeric" data-num data-k="fxa' + k + '" placeholder="얼마" aria-label="' + n + ' 금액" value="' + (f['fxa' + k] ? u.comma(f['fxa' + k]) : '') + '">' +
+        '<span class="fx-d"><input class="iv-in" inputmode="numeric" data-num data-k="fxd' + k + '" maxlength="2" placeholder="25" aria-label="' + n + ' 나가는 날" value="' + esc(f['fxd' + k] || '') + '">일</span></div>'; }).join(''),
+    html: (f, label) => '<div class="fx">' + fx.rows(f) + '</div><p class="muted small fx-h" aria-live="polite" hidden></p><button type="button" class="btn ghost block fx-add" data-fx-add>＋ ' + label + '</button>',
+    draw(f) { const el = document.querySelector('#ivStep .fx'); if (el) el.innerHTML = fx.rows(f); },
+    drop(f, id) { f.fxRows = f.fxRows.filter((r) => r.id !== id); },
+    // 같은 이름이 또 있으면 먼저 있던 줄(또는 알약)에 합침. take(이름, 금액, 날) 이 참이면 알약 쪽에서 받은 것
+    settle(f, take) {
+      const seen = {};
+      (f.fxRows || []).slice().forEach((r) => { const n = fx.name(f, r); if (!n) return; const a = +f['fxa' + r.id] || 0, d = +f['fxd' + r.id] || 0;
+        if (seen[n]) { if (a) f['fxa' + seen[n]] = a; if (d) f['fxd' + seen[n]] = d; fx.drop(f, r.id); } else if (take && take(n, a, d)) fx.drop(f, r.id); else seen[n] = r.id; });
+    },
+    check(f, take) {
+      f.fxRows = (f.fxRows || []).filter((r) => fx.name(f, r) || +f['fxa' + r.id]); let err = '';
+      f.fxRows.forEach((r) => { if (!fx.name(f, r)) err = '항목 이름을 적어 주세요.'; else if (+f['fxd' + r.id] > 31) err = '나가는 날은 1일부터 31일까지예요.'; });
+      if (!err) fx.settle(f, take); fx.draw(f); return err;
+    },
+    // 알약으로 고르는 화면: 이미 있는 이름을 적으면 그 알약을 고르고, 금액은 이어지는 금액 칸(key)에 채움
+    pills: (names, pick, key) => (f) => fx.check(f, (n, a, d) => { const has = typeof names === 'function' ? names(f) : names; if (!has.includes(n)) return false;
+      if (!(f[pick] || []).includes(n)) f[pick] = (f[pick] || []).concat(n); if (a) f[key(n)] = a; if (d) f.fxDay = Object.assign({}, f.fxDay, { [n]: d }); return true; }),
+    live(el, f) { const h = el.querySelector('.fx-h'); if (!h) return; const ns = (f.fxRows || []).map((r) => fx.name(f, r)).filter(Boolean); const d = ns.find((n, i) => ns.indexOf(n) !== i);
+      h.hidden = !d; h.textContent = d ? "'" + d + "'" + u.josa(d, '은', '는').slice(d.length) + ' 이미 위에 있어요. 그 줄에 합쳐 드려요.' : ''; },
+    click(e, f) {
+      const del = e.target.closest('[data-fx-del]'), add = e.target.closest('[data-fx-add]'); if (!del && !add) return;
+      let id = 0;
+      if (del) fx.drop(f, +del.dataset.fxDel);
+      else { fx.settle(f); const blank = (f.fxRows || []).find((r) => !fx.name(f, r)); id = blank ? blank.id : fx.push(f); }
+      fx.draw(f); fx.live(document.getElementById('ivStep'), f); document.getElementById('ivErr').textContent = '';
+      const to = id && document.querySelector('#ivStep [data-k="fxn' + id + '"]'); if (to) { to.focus({ preventScroll: true }); to.closest('.fx-r').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    }
+  };
+  GC.fx = fx;
+
+  // ───────── v64.47 고정비 관리: 한눈에 보고 [종료] ─────────
+  const fxW = () => (st.S.config.mode === 'pocket' ? '매달 나가는 돈' : '고정비');
+  function manageHtml() {
+    const l = st.fixedItems(); const sum = l.reduce((a, x) => a + x.amount, 0);
+    return (l.length ? '<p class="muted small" style="margin:0">' + l.length + '가지 · 한 달 ' + u.won(sum) + '<br>종료해도 지금까지 적힌 장부는 그대로 남아요.</p>' + l.map((x) =>
+      '<div class="item"><div class="it"><b>' + esc(x.category) + ' ' + (x.amount ? u.won(x.amount) : '금액 없음') + '</b><span>' + (x.scope === 'personal' ? '개인 · ' : '') + (x.day ? '매달 ' + x.day + '일 · ' : '') + x.from + '</span></div>' +
+      '<button class="btn sm ghost" data-act="fx-end" data-c="' + esc(x.category) + '" data-s="' + x.scope + '" aria-label="' + esc(x.category) + ' 종료">종료</button></div>').join('')
+      : '<p class="muted">아직 등록한 ' + u.josa(fxW(), '이', '가') + ' 없어요.</p>') +
+      '<div class="row2" style="margin-top:16px"><button class="btn ghost" data-act="fx-new">＋ 항목 추가</button><button class="btn ghost" data-act="fx-amt">금액 고치기</button></div>';
+  }
+  function fixedManage() { ui.sheet('<div class="fxm">' + manageHtml() + '</div>', { title: fxW() + ' 관리' }); }
+  function fixedEnd(cat, scope) {
+    const n = st.fixedAhead(cat, scope).length; const paint = () => { ui.refresh(); const el = document.querySelector('.sh-wrap:not(.closing) .fxm'); if (el) el.innerHTML = manageHtml(); return el; };
+    document.getElementById('toast').classList.remove('on'); // 바로 앞 종료의 알림이 [종료하기]를 가리지 않게
+    ui.confirmBox((st.S.config.mode === 'pocket' ? cat + ', 매달 나가는 돈에서' : cat + ' 고정비를') + ' 종료할까요? 지금까지 적힌 장부는 그대로 남아요. ' + (n ? '앞으로 나갈 예정으로 적어 둔 ' + n + '건은 빠지고, ' : '') + '다음 달부터 저절로 적지 않아요.', '종료하기', '그만두기', () => {
+      const undo = st.stopFixed(cat, scope); if (!paint()) ui.closeSheet(); // 내역 한 건 창에서 눌렀으면 그 창을 닫음
+      ui.undoToast(u.josa(cat, '을', '를') + ' 종료했어요. 다음 달부터는 저절로 적지 않아요', () => { undo(); paint(); });
+    });
+  }
+  function fixedNew() {
+    const f = {}; fx.push(f);
+    ui.ask({ name: fxW() + ' 추가', form: f, noAsk: true, last: '저장하기', steps: [{ name: fxW() + ' 추가', q: '매달 나가는 돈을<br>더해 주세요.', lead: '오른쪽 칸은 매달 나가는 날이에요. 비워 두면 25일로 적어 둬요.',
+      body: (f) => fx.html(f, '하나 더'), click: fx.click, live: fx.live, check: (f) => fx.check(f) || (fx.list(f).length ? '' : '항목 이름을 적어 주세요.') }],
+    finish: (f) => { const l = fx.list(f); st.saveFixed(l); ui.refresh(); ui.toast(l.length + '가지를 ' + fxW() + '에 더했어요'); } });
+  }
+
   // ───────── 가게 준비 (처음 한 번) ─────────
   function setup(opt) {
     opt = opt || {};
@@ -37,8 +104,8 @@
         { name: '사장님 급여', q: '사장님 급여(내 인건비)를 장부에 적으세요?', lead: '적는지에 따라 이익률을 견줄 기준이 달라져요.', auto: true, skip: true, skipKeys: opt.edit ? [] : ['ownerPay'], when: (f) => !isPocket(f.industry),
           body: (f) => '<div class="pills col">' + [['exclude', '안 적어요', '남은 돈이 사장님 몫이에요'], ['include', '지출로 적어요', '사장님 급여를 빼고 남는 돈을 봐요']].map(([v, n, sub]) => ui.pill('ownerPay', v, n, f.ownerPay, sub)).join('') + '</div>' },
         { name: '매달 나가는 돈', q: (f) => isPocket(f.industry) ? '매달 꼭 나가는 돈을 골라 주세요.' : '매달 꼭 나가는 돈을 골라 주세요.', lead: (f) => isPocket(f.industry) ? '고르신 것은 "매달 나가는 돈"으로 따로 모아서 보여 드려요.' : '고르신 것은 "고정비"로 따로 모아서 보여 드려요.',
-          body: (f) => { const base = baseFixed(f); const all = Array.from(new Set(base.concat(f.fixedPick))); return '<div class="pills">' + all.map((x) => ui.multi('fixedPick', x, x, f.fixedPick)).join('') + '</div><div class="iv-hint">빠진 것은 나중에 <b>항목 정리</b>에서 더할 수 있어요.</div>'; },
-        },
+          body: (f) => { const base = baseFixed(f); const all = Array.from(new Set(base.concat(f.fixedPick))); return '<div class="pills">' + all.map((x) => ui.multi('fixedPick', x, x, f.fixedPick)).join('') + '</div>' + fx.html(f, '직접 추가') + '<div class="iv-hint">나중에 <b>항목 정리</b>에서도 더하거나 뺄 수 있어요.</div>'; },
+          click: fx.click, live: fx.live, check: fx.pills((f) => baseFixed(f).concat(f.fixedPick), 'fixedPick', (n) => 'fa' + FA.indexOf(n)) },
         ...FA.map((x, i) => ({ name: '고정비 ' + x, when: (f) => !isPocket(f.industry) && f.fixedPick.includes(x), q: "'" + esc(x) + "'" + u.josa(x, '은', '는').slice(x.length) + '<br>한 달에 얼마예요?',
           lead: '나중에 알게 되면 적어도 돼요. 지금 넣으면 바로 진단해 드려요.', skip: '나중에', skipKeys: ['fa' + i], body: (f) => ui.amountPad(f, 'fa' + i) })),
         { name: '목표', q: (f) => isPocket(f.industry) ? '한 달에 얼마를 모으고 싶으세요?' : '한 달 매출 목표가 있으세요?', lead: '몰라도 괜찮아요. 나중에 정해도 돼요.', skip: true, skipKeys: ['goal'],
@@ -50,7 +117,7 @@
               (!isPocket(f.industry) && f.industry !== 'general' ? row('배달앱', f.apps.join(', ') || '없음', '배달앱') : '') +
               (!isPocket(f.industry) ? row('포스', f.pos || '정하지 않음', '포스') + row('지역', (GC.bench.regionOf(f.region) || {}).name || '나중에', '지역') +
                 row('사장님 급여', f.ownerPay === 'include' ? '지출로 적어요' : f.ownerPay === 'exclude' ? '안 적어요' : '나중에', '사장님 급여') : '') +
-              row('매달 나가는 돈', (f.fixedPick.length ? f.fixedPick.length + '가지' : '없음'), '매달 나가는 돈') +
+              row('매달 나가는 돈', (f.fixedPick.length + fx.list(f).length ? f.fixedPick.length + fx.list(f).length + '가지' : '없음'), '매달 나가는 돈') +
               row(isPocket(f.industry) ? '모을 돈' : '매출 목표', f.goal ? u.man(f.goal) : '나중에', '목표') +
               row(isPocket(f.industry) ? '들어온 돈 칸' : '매출 칸', t.sales.join(', '), '') + '</div>'; },
           click: (e) => { const b = e.target.closest('[data-goto]'); if (b) ui.ivGoName(b.dataset.goto); } }
@@ -59,10 +126,11 @@
         const t = st.templateFor(f.industry, f.apps);
         const keepVar = old.variable && old.industryKey === f.industry ? old.variable : t.variable;
         const keepSales = old.sales && old.industryKey === f.industry && sameApps(old.apps, f.apps) ? old.sales : t.sales;
-        const cfg = Object.assign({}, old, t, { name: f.name.trim(), apps: f.apps, pos: f.pos, fixed: f.fixedPick.length ? f.fixedPick : t.fixed, goal: f.goal || 0, variable: keepVar, sales: keepSales, personal: old.personal || t.personal, region: f.region || '', ownerPay: f.ownerPay || '' });
+        const cfg = Object.assign({}, old, t, { name: f.name.trim(), apps: f.apps, pos: f.pos, fixed: f.fixedPick.length || fx.list(f).length || opt.edit ? f.fixedPick : t.fixed, goal: f.goal || 0, variable: keepVar, sales: keepSales, personal: old.personal || t.personal, region: f.region || '', ownerPay: f.ownerPay || '' });
         const fa = {}; FA.forEach((x, i) => { if (f.fixedPick.includes(x) && f['fa' + i] > 0) fa[x] = Math.round(f['fa' + i]); });
         if (Object.keys(fa).length) cfg.fixedAmt = fa; else delete cfg.fixedAmt;
-        st.S.config = cfg; st.S.setup = true; st.S.setupAt = u.today(); st.S.demo = false; st.save();
+        if (f.fxDay) cfg.fixedDay = Object.assign({}, cfg.fixedDay, f.fxDay);
+        st.S.config = cfg; st.revive(cfg.fixed); st.saveFixed(fx.list(f)); st.S.setup = true; st.S.setupAt = u.today(); st.S.demo = false; st.save();
         if (GC.cloud && GC.cloud.signedIn() && !st.S.cloud) GC.cloud.adopt(); // 로그인한 채로 새 가게를 시작하면 계정에 저장
         if (opt.edit) { ui.toast('가게 정보를 바꿨어요'); ui.refresh(); return; }
         ui.home();
@@ -103,7 +171,7 @@
           if (f.newT) {
             const name = String(f.newcat || '').trim(); if (!name) return '새 항목 이름을 적어 주세요.';
             const c = st.S.config; const key = f.newT === 'sales' ? 'sales' : f.newT === 'fixed' ? 'fixed' : f.newSc === 'personal' ? 'personal' : 'variable';
-            if (!c[key].includes(name)) { c[key].push(name); st.save(); }
+            if (!c[key].includes(name)) { c[key].push(name); if (key === 'fixed') st.revive([name]); st.save(); }
             f.type = f.newT; f.scope = f.newSc; f.category = name; f.newT = null; return '';
           }
           return f.category ? '' : '하나를 골라 주세요.'; },
@@ -274,7 +342,7 @@
   // ───────── 월세 · 고정비 금액 (경영 진단용, v64.12) ─────────
   function fixedAmounts() {
     const c = st.S.config; const pk = c.mode === 'pocket' && GC.pocket; const W = pk ? '매달 나가는 돈' : '고정비';
-    const items = pk ? GC.pocket.fixedList(c) : (c.fixed || []).slice(); const old = c.fixedAmt || {}; // v64.14 용돈기입장은 「매달 나가는 돈」 목록
+    const items = st.fixedNames(); const old = c.fixedAmt || {}; // v64.14 용돈기입장은 「매달 나가는 돈」 목록
     if (!items.length) { ui.toast('먼저 항목 정리에서 ' + W + ' 항목을 더해 주세요'); return; }
     const f = {}; items.forEach((x, i) => { f['a' + i] = old[x] || 0; });
     const steps = items.map((x, i) => ({ name: x, q: "'" + esc(x) + "'" + u.josa(x, '은', '는').slice(x.length) + '<br>한 달에 얼마예요?', lead: '모르는 것은 나중에 넣어도 돼요.', skip: '나중에', skipKeys: ['a' + i], next: () => '다음',
@@ -301,5 +369,5 @@
     ], finish: (f) => { c.goal = f.goal; st.save(); ui.toast('목표를 ' + u.josa(u.man(f.goal), '으로', '로') + ' 정했어요'); ui.refresh(); } });
   }
 
-  GC.flows = { setup, write, fillYesterday, addYesterday, fixedAll, fixedAmounts, goal, hintFor };
+  GC.flows = { setup, write, fillYesterday, addYesterday, fixedAll, fixedAmounts, fixedManage, fixedEnd, fixedNew, goal, hintFor };
 })(window.GC);

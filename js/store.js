@@ -257,7 +257,7 @@
   }
   function isFixedRow(e) {
     const c = S.config; if (c && c.industryKey === 'pocket' && e.type === 'variable' && c.variable.includes(e.category)) return false; // 「생활·공과금」이 이름 때문에 고정비로 세지 않게
-    return e.type === 'fixed' || (S.config && S.config.fixed.includes(e.category)) || FIXED_RE.test(e.category);
+    return e.type === 'fixed' || (S.config && S.config.fixed.includes(e.category)) || isStopped(e.category, e.scope) || FIXED_RE.test(e.category); // 종료해서 목록에서 빠진 항목도 지난 기록은 고정비로
   }
 
   function month(k) { const [a, b] = monthRange(k); return summarize(inRange(a, b)); }
@@ -295,10 +295,10 @@
     const remain = u.daysIn(y, m) - passed;
     const cur = summarize(inRange(k + '-01', u.addDays(t, -1)));
     const varRatio = (s1.variable + s2.variable) / (s1.sales + s2.sales);
-    const fixedAvg = (s1.fixed + s2.fixed) / 2;
-    const all = month(k);
+    const fixedAvg = (s1.fixed + s2.fixed - stoppedSum(...monthRange(p1)) - stoppedSum(...monthRange(p2))) / 2; // v64.47 종료한 고정비는 앞으로 나갈 돈으로 안 침
+    const all = month(k); const fixedNow = all.fixed - stoppedSum(...monthRange(k));
     const eS = cur.sales + avg * remain;
-    const eE = cur.store + all.planned + Math.max(0, fixedAvg - all.fixed - all.planned) + avg * remain * varRatio;
+    const eE = cur.store + all.planned + Math.max(0, fixedAvg - fixedNow - all.planned) + avg * remain * varRatio;
     return { sales: eS, exp: eE, net: eS - eE, remain };
   }
 
@@ -323,7 +323,7 @@
   function fixedDue(month) {
     const k = month || u.ym(u.today()); const pk = u.prevYm(k);
     const [a, b] = monthRange(pk); const [ca, cb] = monthRange(k);
-    const prev = inRange(a, b).filter((e) => e.type === 'fixed');
+    const prev = inRange(a, b).filter((e) => e.type === 'fixed' && !isStopped(e.category, e.scope, k));
     // 이번 달에 이미 있는 것은 같은 항목 · 같은 구분 수만큼 빼고, 나머지(같은 항목 두 건도)는 모두 보여 준다
     const left = {};
     inRange(ca, cb).filter((e) => e.type === 'fixed').forEach((e) => { const key = e.category + '|' + (e.scope || 'store'); left[key] = (left[key] || 0) + 1; });
@@ -360,16 +360,91 @@
     const hit = Object.values(by).filter((r) => r.length === 3 && new Set(r.map((e) => u.ym(e.date))).size === 3)
       .filter((r) => { const a = r.map((e) => e.amount); return Math.min(...a) > 0 && Math.max(...a) <= Math.min(...a) * 1.05; })
       .map((r) => r.sort((a, b) => b.date.localeCompare(a.date))[0])
-      .filter((e) => no[e.category] !== k && !rules().some((x) => x.category === e.category && x.scope === (e.scope || 'store')))
+      .filter((e) => no[e.category] !== k && !isStopped(e.category, e.scope) && !rules().some((x) => x.category === e.category && x.scope === (e.scope || 'store')))
       .sort((a, b) => b.amount - a.amount)[0];
     return hit ? { category: hit.category, scope: hit.scope || 'store', amount: hit.amount, day: +hit.date.slice(8), memo: hit.memo || '' } : null;
   }
   function addRule(h) {
     if (!S.auto) S.auto = { last: '', batches: [] };
+    revive([h.category], h.scope);
     const r = { id: nextId(), category: h.category, scope: h.scope, amount: h.amount, day: h.day, memo: h.memo, last: u.prevYm(u.ym(u.today())) };
     S.auto.rules = rules().concat(r); runRules(); return r;
   }
-  function dropRule(id) { if (S.auto) { S.auto.rules = rules().filter((r) => r.id !== id); save(); } }
+  function dropRule(id) { if (S.auto) { S.auto.rules = rules().filter((r) => r.id !== id); save(); } } // 방금 만든 규칙 되돌리기용. 그만두는 것은 stopFixed
+
+  // ── v64.47 고정비 등록 · 종료 ── S.auto.stopped = { '항목|scope': 종료한 달 'YYYY-MM' } · config.fixedDay = { 항목: 매달 나가는 날 }
+  const fxKey = (cat, scope) => cat + '|' + (scope || 'store');
+  const lastExp = (cat) => S.ledger.reduce((m, e) => (e.category === cat && e.type !== 'sales' && (!m || e.date > m.date) ? e : m), null);
+  // k 를 주면 그 달이 종료한 달부터인지까지 봄(종료 전 달은 예전처럼 불러올 수 있게)
+  function isStopped(cat, scope, k) { const m = S.auto && S.auto.stopped && S.auto.stopped[fxKey(cat, scope)]; return !!m && (!k || k >= m); }
+  function stoppedSum(a, b) { const t = u.today(); return inRange(a, b).reduce((n, e) => n + (e.date <= t && isExp(e) && e.scope !== 'personal' && isStopped(e.category, e.scope) && isFixedRow(e) ? e.amount : 0), 0); }
+  // 다시 등록하면 종료 표시를 지움
+  function revive(names, scope) {
+    if (!S.auto || !S.auto.stopped) return; const m = Object.assign({}, S.auto.stopped);
+    names.forEach((n) => { delete m[fxKey(n, scope)]; }); S.auto.stopped = m;
+  }
+  function fixedNames() { const c = S.config; return c.mode === 'pocket' && GC.pocket ? GC.pocket.fixedList(c) : c.fixed.filter((x) => !isStopped(x)); }
+  // 인터뷰에 미리 채울 금액 · 날
+  function fixedInfo(name) {
+    const c = S.config; const r = rules().find((x) => fxKey(x.category, x.scope) === fxKey(name)); const e = lastExp(name);
+    return { name, amt: +(c.fixedAmt || {})[name] || (e ? e.amount : 0), day: (r && r.day) || (c.fixedDay || {})[name] || (e ? +e.date.slice(8) : '') };
+  }
+  // list = [{ name, amt, day }] — 항목 목록 · 금액 · 날을 기억하고 종료 표시를 지움
+  function saveFixed(list) {
+    const c = S.config;
+    list.forEach((x) => {
+      if (!c.fixed.includes(x.name)) c.fixed.push(x.name);
+      if (x.amt > 0) c.fixedAmt = Object.assign({}, c.fixedAmt, { [x.name]: Math.round(x.amt) });
+      const day = +x.day || fixedInfo(x.name).day || 25;
+      c.fixedDay = Object.assign({}, c.fixedDay, { [x.name]: day });
+      rules().forEach((r) => { if (fxKey(r.category, r.scope) === fxKey(x.name)) { r.day = day; if (x.amt > 0) r.amount = Math.round(x.amt); } });
+    });
+    revive(list.map((x) => x.name)); save();
+  }
+  function renameFixed(a, b) {
+    const c = S.config;
+    ['fixedAmt', 'fixedDay'].forEach((g) => { if (c[g] && a in c[g]) { const o = Object.assign({}, c[g]); o[b] = o[a]; if (a !== b) delete o[a]; c[g] = o; } });
+    if (c.pocketFixed) c.pocketFixed = c.pocketFixed.map((x) => (x === a ? b : x));
+    rules().forEach((r) => { if (r.category === a && r.scope === 'store') r.category = b; });
+    revive([b]);
+  }
+  // 지금 등록된 고정비: 매달 저절로 규칙 ∪ 넣어 둔 금액 · 날 ∪ 이번 달 · 지난달에 적힌 고정비 → [{ category, scope, amount, day, from }]
+  function fixedItems() {
+    const c = S.config; const k = u.ym(u.today()); const by = {};
+    const put = (cat, scope, from, amount, day) => { if (isStopped(cat, scope)) return; const g = fxKey(cat, scope);
+      if (!by[g]) by[g] = { category: cat, scope: scope || 'store', from, amount: 0, day: 0 };
+      const o = by[g]; if (!o.amount) o.amount = +amount || 0; if (!o.day) o.day = +day || 0; };
+    const month1 = (m) => { const g = {}; inRange(...monthRange(m)).filter((e) => e.type === 'fixed').forEach((e) => { const o = g[fxKey(e.category, e.scope)] = g[fxKey(e.category, e.scope)] || { e, sum: 0 }; o.sum += e.amount; }); return Object.values(g); };
+    const now = month1(k); const sumOf = (r) => { const o = now.find((x) => fxKey(x.e.category, x.e.scope) === fxKey(r.category, r.scope)); return o ? o.sum : r.amount; };
+    rules().forEach((r) => put(r.category, r.scope, '매달 저절로 적어요', sumOf(r), r.day));
+    const fa = c.fixedAmt || {}, fd = c.fixedDay || {};
+    Array.from(new Set(Object.keys(fa).concat(c.pocketFixed || [], Object.keys(fd).filter((x) => c.fixed.includes(x))))).forEach((n) => put(n, 'store', '넣어 둔 금액', fa[n], fd[n]));
+    now.forEach((x) => put(x.e.category, x.e.scope, '이번 달 장부', x.sum, x.e.date.slice(8)));
+    month1(u.prevYm(k)).forEach((x) => put(x.e.category, x.e.scope, '지난달 장부', x.sum, x.e.date.slice(8)));
+    return Object.values(by);
+  }
+  const fixedAhead = (cat, scope) => S.ledger.filter((e) => e.type === 'fixed' && e.date > u.today() && fxKey(e.category, e.scope) === fxKey(cat, scope));
+  // 종료: 오늘까지 적힌 줄은 그대로, 내일부터 잡힌 줄 · 규칙 · 넣어 둔 금액만 뺌. 되돌리는 함수를 돌려줌
+  function stopFixed(cat, scope) {
+    const c = S.config; const g = fxKey(cat, scope); const store = (scope || 'store') === 'store';
+    if (!S.auto) S.auto = { last: '', batches: [] };
+    const gone = rules().filter((r) => fxKey(r.category, r.scope) === g); const ahead = fixedAhead(cat, scope);
+    const at = store ? c.fixed.indexOf(cat) : -1, pf = store ? (c.pocketFixed || []).indexOf(cat) : -1, amt = store ? (c.fixedAmt || {})[cat] : undefined;
+    S.auto.rules = rules().filter((r) => !gone.includes(r));
+    S.ledger = S.ledger.filter((e) => !ahead.includes(e));
+    if (at >= 0) c.fixed.splice(at, 1);
+    if (pf >= 0) c.pocketFixed.splice(pf, 1);
+    if (amt !== undefined) { const o = Object.assign({}, c.fixedAmt); delete o[cat]; if (Object.keys(o).length) c.fixedAmt = o; else delete c.fixedAmt; }
+    S.auto.stopped = Object.assign({}, S.auto.stopped, { [g]: u.ym(u.today()) });
+    save();
+    return () => {
+      revive([cat], scope); S.auto.rules = rules().concat(gone); S.ledger = S.ledger.concat(ahead);
+      if (at >= 0 && !c.fixed.includes(cat)) c.fixed.splice(at, 0, cat);
+      if (pf >= 0 && !c.pocketFixed.includes(cat)) c.pocketFixed.splice(pf, 0, cat);
+      if (amt !== undefined) c.fixedAmt = Object.assign({}, c.fixedAmt, { [cat]: amt });
+      save();
+    };
+  }
   // 새 달이 되면 규칙마다 한 건. 줄 번호를 규칙 번호 + 달로 정해 두 기기가 같은 달을 적어도 한 줄이 된다. 그 달에 이미 적혀 있으면 넣지 않음
   function runRules() {
     const k = u.ym(u.today()); let n = 0;
@@ -459,6 +534,7 @@
     INDUSTRIES, POCKET_CATS, pocketGuess, pocketCat, pocketRow, DELIVERY, POS, PERSONAL, BASE_FIXED, templateFor,
     add, nextId, update, remove, restore, get, isExp, isPersonal, isFixedRow, actual, inRange, monthRange, summarize, month, year, compare, forecast,
     track, lastSame, lastSay, rules, recHint, addRule, dropRule, runRules,
+    isStopped, stoppedSum, revive, fixedNames, fixedInfo, saveFixed, renameFixed, fixedItems, fixedAhead, stopFixed,
     yesterday, fixedDue, recent, search, itemGroups, channelStatus, salesChannels
   };
 })(window.GC);

@@ -189,7 +189,7 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('2D attach 에 pocket 어댑터(v24IsPocket)', /pocket:/.test(at2) && /v24IsPocket/.test(at2));
   ok('3D attach 에 pocket 어댑터', /pocket:/.test(at3));
   ok('2D 무료 배지 CSS', d2.includes('#v48Plan[data-kind="free"]'));
-  ok('버전 세 곳 v64.46', d2.includes("window.APP_VERSION = 'v64.46'") && d3.includes("const APP_VERSION = 'v64.46'") && src('sw.js').includes("const VERSION = 'v64.46'"));
+  ok('버전 세 곳 v64.47', d2.includes("window.APP_VERSION = 'v64.47'") && d3.includes("const APP_VERSION = 'v64.47'") && src('sw.js').includes("const VERSION = 'v64.47'"));
   // v64.45 「평생 이용」 = 서비스 운영 기간 중: 결제 고지 · 약관 · 랜딩 · 내 계급에 단서가 있고, 영/일 사전에도 같은 문장이 있어야 한다
   { const TERM = /서비스가 정상적으로 운영되는 기간 동안 추가 기간 제한 없이 이용하는 것/, lt = (/const LIFETIME_TERMS = '([^']+)'/.exec(src('soloInvite.js')) || [])[1] || '', lg = src('soloLegal.js'), ix = src('index.html');
     const def = (/'("평생 이용"은 [^']+)'/.exec(lg) || [])[1] || '', frees = [...ix.matchAll(/class="free reveal"><i[^>]*><\/i>([^<]+)/g)].map(m => m[1]), free = frees.find(s => /처음 7일 무료/.test(s)) || '', faq = (/id="fa1"><div><p>([^<]+)/.exec(ix) || [])[1] || '';

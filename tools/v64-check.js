@@ -114,7 +114,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const hm = await p.evaluate(() => ({ wk: document.querySelectorAll('.week .wk-d').length, today: document.querySelectorAll('.wk-d.today').length,
       tiles: [...document.querySelectorAll('.tiles2 .tile2')].map((x) => x.dataset.act), chips: [...document.querySelectorAll('.chips .chip')].map((x) => x.textContent.trim()),
       write: (document.querySelector('.choices .choice.main b, .choices .choice b') || {}).textContent }));
-    ok('홈: 이번 주 7칸(오늘 1) · 타일 4(현황·어제·영수증·달력) · 자주 찾는 곳 7(맨 앞 직원관리) · 「하나씩 물어보며 적기」 유지', hm.wk === 7 && hm.today === 1 && hm.tiles.length === 4 && hm.tiles.includes('go:calendar') && hm.chips.length === 7 && hm.chips[0] === '직원관리' && hm.chips.some((t) => /스티커 샵/.test(t)) && hm.write === '하나씩 물어보며 적기', hm);
+    ok('홈: 이번 주 7칸(오늘 1) · 타일 4(현황·어제·영수증·달력) · 자주 찾는 곳 8(맨 앞 직원관리) · 「하나씩 물어보며 적기」 유지', hm.wk === 7 && hm.today === 1 && hm.tiles.length === 4 && hm.tiles.includes('go:calendar') && hm.chips.length === 8 && hm.chips.includes('고정비 관리') && hm.chips[0] === '직원관리' && hm.chips.some((t) => /스티커 샵/.test(t)) && hm.write === '하나씩 물어보며 적기', hm);
     await p.click('.wk-d.today'); await sleep(400);
     const ds = await p.evaluate(() => !!document.querySelector('.sheet .day-stk, .day-stk'));
     await p.evaluate(() => GC.ui.closeSheet()); await sleep(300);
@@ -300,7 +300,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const fx = await p.evaluate(() => [...document.querySelectorAll('.sh-wrap:not(.closing) .fx-in .choice b')].map((b) => b.textContent));
     await p.click('.fx-in [data-act="fixed-all"]'); await sleep(700);
     const fx2 = await p.evaluate(() => ({ sheet: !!document.querySelector('.sh-wrap:not(.closing) .fx-in'), ask: GC.ui.current().name, txt: document.body.innerText.includes('고정비') }));
-    ok('[고정비·예정 지출 넣기] → 「지난달 고정비 불러오기」·「고정비·예정 지출 직접 넣기」 · 불러오기 = 기존 고정비 흐름', fx.join('|') === '지난달 고정비 불러오기|고정비·예정 지출 직접 넣기' && !fx2.sheet && fx2.txt, { fx, fx2 });
+    ok('[고정비·예정 지출 넣기] → 「지난달 고정비 불러오기」·「고정비·예정 지출 직접 넣기」 · 불러오기 = 기존 고정비 흐름', fx.join('|') === '지난달 고정비 불러오기|고정비·예정 지출 직접 넣기|고정비 관리' && !fx2.sheet && fx2.txt, { fx, fx2 });
     await p.evaluate(() => { while (GC.ui.closeSheet()) {} GC.ui.home(); }); await sleep(300);
     await p.evaluate(() => GC.ui.go('brief', { per: GC.u.ym(GC.u.today()), i: 0 })); await sleep(300);
     const bc = await p.evaluate(async () => { for (let i = 0; i < 9 && !document.querySelector('.card-s .figure'); i++) { const n = document.querySelector('[data-act="story"][data-d="1"]'); if (!n) break; n.click(); await new Promise((r) => setTimeout(r, 250)); }
@@ -434,9 +434,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await p.evaluate(() => GC.ui.go('home')); await sleep(500);
       const ch = await p.evaluate(() => { const cs = Array.from(document.querySelectorAll('.chips .chip')); let url = '', tgt = ''; const keep = window.open; window.open = (u, t) => { url = u; tgt = t; return null; };
         const a = cs.find((x) => x.dataset.act === 'alba'); if (a) a.click(); window.open = keep; return { n: cs.length, first: cs[0] && cs[0].textContent, url, tgt }; });
-      for (const m of ['light', 'dark']) { await look(p, m, 'm'); await p.evaluate(() => document.querySelector('.chips').scrollIntoView({ block: 'center' })); await sleep(200); if (m === 'light') await shot(p, '19b-home-chips'); ok('홈 칩 7개 360px 넘침 0 (' + m + ')', (await over(p)) <= 0); }
+      for (const m of ['light', 'dark']) { await look(p, m, 'm'); await p.evaluate(() => document.querySelector('.chips').scrollIntoView({ block: 'center' })); await sleep(200); if (m === 'light') await shot(p, '19b-home-chips'); ok('홈 칩 8개 360px 넘침 0 (' + m + ')', (await over(p)) <= 0); }
       await look(p, 'light', 'm');
-      ok('홈 「자주 찾는 곳」 맨 앞 「직원관리」 → 근태관리 앱 새 창', ch.n === 7 && ch.first === '직원관리' && ch.url === 'https://staff.gagecockpit.com/' && ch.tgt === '_blank', ch);
+      ok('홈 「자주 찾는 곳」 맨 앞 「직원관리」 → 근태관리 앱 새 창', ch.n === 8 && ch.first === '직원관리' && ch.url === 'https://staff.gagecockpit.com/' && ch.tgt === '_blank', ch);
       // 「다른 일 보기」: × · 바깥 · 끌어 닫기
       const open = async () => { await p.evaluate(() => { GC.ui.go('home'); }); await sleep(300); await p.click('[data-act="more"]'); await sleep(500); };
       const isOpen = () => p.evaluate(() => !!document.querySelector('.sh-wrap:not(.closing)'));

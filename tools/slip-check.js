@@ -140,8 +140,8 @@ const NOW = new Date(2026, 11, 20, 10, 0, 0); // 2026-12-20 일요일
     ok('[그렇게 하기] → 이번 달 한 건 · 다시 제안 안 함 · 「지난달처럼」에서도 빠짐', r1.length === 1 && /^\d+\|2026-12-15\|1550000\|fixed$/.test(r1[0]) && !(await p.$('[data-act="rec-on"]')), r1);
     ok('다시 열어도 · 두 기기에서 돌려도 한 줄(줄 번호가 같음) · 지운 달은 다시 안 넣음', await p.evaluate(() => { const st = GC.store, S = st.S, r = S.auto.rules[0]; st.runRules(); const a = S.ledger.filter((e) => e.rec); const id = a[0].id; r.last = '2026-11'; S.ledger = S.ledger.filter((e) => !e.rec); st.runRules(); const c = S.ledger.filter((e) => e.rec); const same = a.length === 1 && c.length === 1 && c[0].id === id; st.remove(id); st.runRules(); return same && !S.ledger.some((e) => e.rec); }));
     ok('다음 달 · 다다음 달: 달마다 한 건, 고친 금액을 이어 감', await p.evaluate(() => { const st = GC.store, S = st.S; S.auto.rules[0].last = '2026-09'; S.ledger = S.ledger.filter((e) => !(e.category === '월세')); st.runRules(); const a = S.ledger.filter((e) => e.rec); return a.map((e) => e.date).join() === '2026-10-15,2026-11-15,2026-12-15' && new Set(a.map((e) => e.id)).size === 3; }));
-    await p.evaluate(() => GC.ui.go('inlet')); await sleep(400); await p.click('[data-act="rule-off"]'); await sleep(200);
-    ok('자동 연결 화면에서 그만두기', await p.evaluate(() => GC.store.rules().length === 0));
+    await p.evaluate(() => GC.ui.go('inlet')); await sleep(400); await p.click('[data-act="rule-off"]'); await sleep(400); await p.click('.sh-wrap [data-cf="1"]'); await sleep(400);
+    ok('자동 연결 화면에서 종료 · 이번 달에 이미 적힌 줄은 그대로 · 다시 제안 안 함', await p.evaluate(() => GC.store.rules().length === 0 && GC.store.S.ledger.some((e) => e.category === '월세' && e.date === '2026-12-15') && !GC.store.recHint()));
 
     // ── 5) 메뉴 33% ──
     const mc = await p.evaluate(() => { const S = GC.store.S; S.menus = [{ id: 'm1', name: '클래식 버거', price: 9000, items: [{ n: '재료', c: 3200 }], ch: 'hall' }, { id: 'm2', name: '감자튀김', price: 4000, items: [{ n: '재료', c: 1000 }], ch: 'both' }]; S.ledger = S.ledger.filter((e) => e.type === 'sales'); GC.ui.go('menus'); const c = GC.extras.calc(S.menus[0]); return [c.suggest, c.dSuggest, c.dMargin, c.fee.from]; });

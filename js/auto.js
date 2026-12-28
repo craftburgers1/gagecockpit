@@ -463,7 +463,7 @@
           const sc = (cfg().cards || {})[x.card] || 'store';
           return '<div class="switch"><span>' + esc(x.card) + ' <small class="muted">' + x.n + '건</small></span><div class="seg"><button data-act="card-scope" data-card="' + esc(x.card) + '" data-v="store" aria-pressed="' + (sc === 'store') + '">가게 카드</button><button data-act="card-scope" data-card="' + esc(x.card) + '" data-v="personal" aria-pressed="' + (sc === 'personal') + '">개인 카드</button></div></div>';
         }).join('') : '') + '</div></div>' +
-        (st.rules().length ? '<div class="panel"><h3>매달 저절로 적는 고정비</h3>' + st.rules().map((r) => '<div class="item"><div class="it"><b>' + esc(r.category) + ' ' + esc(u.won(r.amount)) + '</b><span>매달 ' + r.day + '일</span></div><button class="btn sm ghost" data-act="rule-off" data-id="' + esc(r.id) + '">그만두기</button></div>').join('') + '</div>' : '') +
+        (st.rules().length ? '<div class="panel"><h3>매달 저절로 적는 고정비</h3>' + st.rules().map((r) => '<div class="item"><div class="it"><b>' + esc(r.category) + ' ' + esc(u.won(r.amount)) + '</b><span>매달 ' + r.day + '일</span></div><button class="btn sm ghost" data-act="rule-off" data-id="' + esc(r.id) + '">종료</button></div>').join('') + '</div>' : '') +
         (bs.length ? '<div class="panel"><h3>최근 들어온 것</h3>' + bs.slice(0, 8).map((b) =>
           '<div class="item"><div class="it"><b>' + esc(when(b.at)) + ' · ' + b.n + '건</b><span>' + esc((SRC[b.source] || '') + ' · ' + (b.from === b.to ? u.dateLabel(b.from) : u.dateLabel(b.from) + '~' + u.dateLabel(b.to)) + (b.sales ? ' · 매출 ' + u.man(b.sales) : '') + (b.out ? ' · 지출 ' + u.man(b.out) : '')) + '</span></div>' +
           '<button class="btn sm ghost" data-act="inlet-undo" data-id="' + esc(b.id) + '">되돌리기</button></div>').join('') + '</div>' : '');
@@ -481,7 +481,7 @@
       case 'inlet-paste': pasteFlow(); return true;
       case 'inlet-undo': undoAsk(b.dataset.id); return true;
       case 'pickle-in': pickleIn(); return true;
-      case 'rule-off': st.dropRule(b.dataset.id); if (document.querySelector('.sh-wrap')) ui.closeSheet(); ui.refresh(); ui.toast('다음 달부터는 저절로 적지 않아요'); return true;
+      case 'rule-off': { const r = st.rules().find((x) => x.id === b.dataset.id); if (r) GC.flows.fixedEnd(r.category, r.scope); return true; }
       case 'card-scope': { const n = GC.sms.setCardScope(b.dataset.card, b.dataset.v); ui.refresh(); ui.toast(b.dataset.card + '는 ' + (b.dataset.v === 'personal' ? '개인 카드' : '가게 카드') + '로 넣을게요' + (n ? '. 이미 들어온 ' + n + '건도 바꿨어요' : '')); return true; }
     }
     return false;

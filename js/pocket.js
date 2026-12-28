@@ -16,7 +16,7 @@
   function callName(c) { return (nick(c).replace(/님$/, '').trim() || '회원') + '님'; }
 
   // 「매달 나가는 돈」 목록 = 인터뷰에서 고른 것 ∪ 금액 넣은 것 ∪ 항목 정리의 고정 항목
-  function fixedList(c) { c = c || cfg(); return Array.from(new Set([].concat(c.pocketFixed || [], Object.keys(c.fixedAmt || {}), c.fixed || []))); }
+  function fixedList(c) { c = c || cfg(); return Array.from(new Set([].concat(c.pocketFixed || [], Object.keys(c.fixedAmt || {}), c.fixed || []))).filter((x) => !st.isStopped(x)); }
   function fixedAmtSum(c) { c = c || cfg(); return Object.values(c.fixedAmt || {}).reduce((a, v) => a + (+v || 0), 0); }
 
   // ── 이번 달 용돈 브리핑 (앱 계산) ──
@@ -35,7 +35,7 @@
     const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
     if (top && spent > 0) lines.push({ k: 'top', text: top[0] + '에 제일 많이 나갔어요 · ' + u.man(top[1]), value: u.pct(top[1], spent) + '%' });
     else lines.push({ k: 'top', text: '아직 나간 돈이 없어요', note: '쓴 돈을 적으면 어디에 많이 나가는지 알려 드려요' });
-    const fRows = st.actual(st.inRange(k + '-01', t)).filter((e) => e.type !== 'sales' && st.isFixedRow(e));
+    const fRows = st.actual(st.inRange(k + '-01', t)).filter((e) => e.type !== 'sales' && st.isFixedRow(e) && !st.isStopped(e.category, e.scope)); // 종료한 것은 쓴 돈에는 남고 「매달 나가는」에서만 빠짐
     const fx = fRows.reduce((a, e) => a + e.amount, 0); const fa = fixedAmtSum(c);
     if (fx > 0) lines.push({ k: 'fixed', text: '매달 나가는 고정비 ' + u.won(fx), note: Array.from(new Set(fRows.map((e) => e.category))).join(' · ') + ' · 이번 달 적은 것' });
     else if (fa > 0) lines.push({ k: 'fixed', text: '매달 나가는 고정비 ' + u.won(fa), note: Object.keys(c.fixedAmt).join(' · ') + ' · 넣어 둔 금액' });
@@ -83,6 +83,7 @@
   function html(t) {
     if (!on()) return '';
     const r = get(t);
+    const fxl = r.lines.find((x) => x.k === 'fixed'); if (fxl && !fxl.act && st.fixedItems().length) fxl.act = ['fx-manage', '관리 · 종료']; // v64.47
     const head = r.date ? '<span>피클 브리핑 · ' + (+r.date.slice(5, 7)) + '월 ' + (+r.date.slice(8)) + '일</span>' : '';
     return '<section class="brief pkb fade" style="--d:.55s" data-mode="' + (r.date ? 'pickle' : 'app') + '"><div class="pkb-h"><div class="eyebrow">이번 달 용돈 브리핑</div>' + head + '</div>' +
       '<ul class="diag-l pkb-l">' + r.lines.map((x) => '<li data-k="' + esc(x.k) + '"><p>' + esc(x.text) + (x.value ? ' <b class="' + (x.tone === 'warn' ? 'down' : '') + '">(' + esc(x.value) + ')</b>' : '') + '</p>' +
@@ -113,9 +114,10 @@
       const c = st.S.config;
       const n = String(f.nick || '').trim().slice(0, 12); if (n) c.nick = n; else delete c.nick;
       if (f.budget > 0) c.budget = Math.round(f.budget); else delete c.budget;
-      const picked = (f.fixedPick || []).slice();
+      const rows = GC.fx.list(f); const picked = Array.from(new Set((f.fixedPick || []).concat(rows.map((x) => x.name))));
       const fa = own(c) ? {} : Object.assign({}, c.fixedAmt || {}); // 가게 설정을 함께 쓰는 「용돈기입장 모양」이면 가게 고정비 금액은 그대로
       cands.forEach((x, i) => { delete fa[x]; if (picked.includes(x) && f['fa' + i] > 0) fa[x] = Math.round(f['fa' + i]); });
+      rows.forEach((x) => { if (x.amt > 0) fa[x.name] = x.amt; if (x.day) c.fixedDay = Object.assign({}, c.fixedDay, { [x.name]: x.day }); }); if (f.fxDay) c.fixedDay = Object.assign({}, c.fixedDay, f.fxDay); st.revive(picked);
       if (Object.keys(fa).length) c.fixedAmt = fa; else delete c.fixedAmt;
       c.pocketFixed = picked; c.pocketOnboarded = true; c.pocketAt = t;
       if (fresh) { st.S.setup = true; st.S.setupAt = t; st.S.demo = false; fresh = false; }
@@ -124,7 +126,8 @@
       if (was) ui.home(); else ui.refresh();
       return '';
     };
-    const total = (f) => cands.reduce((a, x, i) => a + ((f.fixedPick || []).includes(x) ? (+f['fa' + i] || 0) : 0), 0);
+    const total = (f) => cands.reduce((a, x, i) => a + ((f.fixedPick || []).includes(x) ? (+f['fa' + i] || 0) : 0), 0) + GC.fx.list(f).reduce((a, x) => a + x.amt, 0);
+    const fxPick = GC.fx.pills(cands, 'fixedPick', (n) => 'fa' + cands.indexOf(n));
     const row = (k, v, to) => '<div class="r"><span>' + esc(k) + '</span><b>' + esc(v) + '<button type="button" data-goto="' + esc(to) + '">고치기</button></b></div>';
     ui.ask({
       name: edit ? '용돈기입장 다시 정하기' : '용돈기입장 준비', form: f, last: link ? '복사하고 피클로 공유하기' : edit ? '저장하기' : '시작하기', keep: ['fixedPick', 'budget', 'nick', 'send'],
@@ -134,12 +137,12 @@
           live: (el, f) => { const h = el.querySelector('#hNick'); if (h) h.innerHTML = String(f.nick || '').trim() ? '홈에서 <b>' + esc(callName({ nick: f.nick })) + '</b>으로 불러 드려요.' : '비워 두면 <b>회원님</b>으로 불러 드려요.'; } },
         { name: '한 달 예산', q: '한 달에 쓸 수 있는 돈은<br>얼마예요?', lead: '용돈·생활비 예산이에요. 이번 달 페이스를 알려 드려요.', skip: '나중에', skipKeys: ['budget'],
           body: (f) => ui.amountPad(f, 'budget') },
-        { name: '매달 나가는 돈', q: '매달 꼭 나가는 돈이<br>있나요?', lead: '구독료·통신비·교통비처럼 매달 비슷하게 나가는 돈이에요. 고르신 것만 금액을 이어서 여쭤요.', skip: '없어요', skipKeys: ['fixedPick'],
-          body: (f) => '<div class="pills">' + cands.map((x) => ui.multi('fixedPick', x, x, f.fixedPick || [])).join('') + '</div>' },
+        { name: '매달 나가는 돈', q: '매달 꼭 나가는 돈이<br>있나요?', lead: '구독료·통신비·교통비처럼 매달 비슷하게 나가는 돈이에요. 고르신 것만 금액을 이어서 여쭤요.', skip: '없어요', skipKeys: ['fixedPick', 'fxRows'], click: GC.fx.click, live: GC.fx.live, check: fxPick,
+          body: (f) => '<div class="pills">' + cands.map((x) => ui.multi('fixedPick', x, x, f.fixedPick || [])).join('') + '</div>' + GC.fx.html(f, '직접 추가') },
         ...cands.map((x, i) => ({ name: '금액 ' + x, when: (f) => (f.fixedPick || []).includes(x), q: "'" + esc(x) + "'" + u.josa(x, '은', '는').slice(x.length) + '<br>한 달에 얼마예요?',
           lead: '대략이어도 괜찮아요. 모르면 나중에 넣어도 돼요.', skip: '나중에', skipKeys: ['fa' + i], body: (f) => ui.amountPad(f, 'fa' + i) })),
         { name: '확인', q: '이렇게 준비했어요.', lead: '맞으면 아래 버튼을 눌러 주세요.', check: commit, next: link ? () => '맞아요, 다음' : null,
-          body: (f) => { const pk = f.fixedPick || []; const tt = total(f);
+          body: (f) => { const pk = (f.fixedPick || []).concat(GC.fx.list(f)); const tt = total(f);
             return '<div class="receipt">' + row('호칭', String(f.nick || '').trim() ? callName({ nick: f.nick }) : '나중에', '호칭') + row('한 달 예산', f.budget > 0 ? u.man(f.budget) : '나중에', '한 달 예산') +
               row('매달 나가는 돈', pk.length ? pk.length + '가지' + (tt ? ' · 합계 ' + u.man(tt) : '') : '없음', '매달 나가는 돈') + '</div>'; },
           click: (e) => { const b = e.target.closest('[data-goto]'); if (b) ui.ivGoName(b.dataset.goto); } },

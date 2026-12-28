@@ -79,13 +79,11 @@
     return rows;
   }
   // ── 고정비 ──
-  function lastAmount(cat) { const r = st.S.ledger.filter((e) => e.category === cat && e.type !== 'sales').sort((a, b) => b.date.localeCompare(a.date))[0]; return r ? r.amount : 0; }
-  function lastDay(cat) { const r = st.S.ledger.filter((e) => e.category === cat && e.type !== 'sales').sort((a, b) => b.date.localeCompare(a.date))[0]; return r ? +r.date.slice(8) : 0; }
   function fixedRows(r, f) {
-    const rows = []; const c = st.S.config;
-    c.fixed.forEach((cat, i) => {
-      const amt = +f['fx' + i] || 0; if (!amt) return;
-      const day = +f['fd' + i] || lastDay(cat) || 25;
+    const rows = [];
+    GC.fx.list(f).forEach(({ name: cat, amt, day: d0 }) => {
+      if (!amt) return;
+      const day = d0 || st.fixedInfo(cat).day || 25;
       monthsIn(r).forEach((k) => { const [y, m] = k.split('-').map(Number); const d = k + '-' + u.pad(Math.min(day, u.daysIn(y, m)));
         if (d < r.start || d > r.end) return;
         rows.push({ type: 'fixed', scope: 'store', date: d, category: cat, amount: amt, memo: '알려 주신 고정비' }); });
@@ -172,7 +170,8 @@
     const c = st.S.config; const demo = st.S.demo;
     const e = earliest(); const count = st.S.ledger.length;
     const f = { months: '3', src: demo ? ['pos', 'mail', 'fixed'] : ['fixed', 'memory'], sms: '', mem: '', avgDay: 0, offDays: [] };
-    c.fixed.forEach((cat, i) => { f['fx' + i] = lastAmount(cat); f['fd' + i] = lastDay(cat) || ''; });
+    const names = st.fixedNames(); Array.from(new Set(c.fixed.filter((x) => names.includes(x)).concat(names))).forEach((cat) => GC.fx.push(f, st.fixedInfo(cat)));
+    const knows = (f) => f.src.includes('fixed'); // 새로 채울 줄이 없어도 고정비 목록 · 금액은 저장할 수 있게
     const preview = (rows, max) => '<div class="bf-list">' + rows.slice(0, max || 6).map((x) => '<div class="r"><span>' + esc(u.dateLabel(x.date)) + ' · ' + esc(x.category) + (x.guess ? ' <em>짐작</em>' : '') + '<small>' + esc(x.memo || '') + '</small></span><b class="' + (x.type === 'sales' ? 'gain' : '') + '">' + u.won(x.amount) + '</b></div>').join('') +
       (rows.length > (max || 6) ? '<p class="muted small" style="margin:8px 0 0">그 밖에 ' + (rows.length - (max || 6)) + '건</p>' : '') + '</div>';
     const steps = [
@@ -204,10 +203,9 @@
         body: (f) => { const rows = mailRows(range(+f.months)); seed = 7; return '<div class="figure">' + rows.length + '<small style="font-size:1rem;color:var(--sub)"> 건 · ' + esc(u.man(sum(rows).exp)) + '</small></div>' + preview(rows, 5); } },
       { name: '고정비', when: (f) => f.src.includes('fixed'),
         q: '매달 나가는 돈을<br>알려 주세요.', lead: '아는 것만 적으시면 돼요. 비워 두신 건 빼고 채워요.',
-        body: (f) => '<div class="fx">' + c.fixed.map((cat, i) => '<div class="fx-r"><b>' + esc(cat) + '</b><input class="iv-in" inputmode="numeric" data-num data-k="fx' + i + '" placeholder="얼마" value="' + (f['fx' + i] ? u.comma(f['fx' + i]) : '') + '">' +
-          '<span class="fx-d"><input class="iv-in" inputmode="numeric" data-k="fd' + i + '" maxlength="2" placeholder="25" value="' + esc(f['fd' + i] || '') + '">일</span></div>').join('') + '</div>' +
-          '<p class="muted small" style="margin-top:12px">오른쪽 칸은 매달 나가는 날이에요.</p>',
-        check: (f) => c.fixed.some((x, i) => +f['fx' + i] > 0) ? '' : '하나 이상 적어 주세요.' },
+        body: (f) => GC.fx.html(f, '고정비 항목 추가') +
+          '<p class="muted small" style="margin-top:12px">오른쪽 칸은 매달 나가는 날이에요. ×를 누르면 이번에는 빼고 채워요. 이미 적힌 장부는 그대로예요.</p>',
+        click: GC.fx.click, live: GC.fx.live, check: (f) => GC.fx.check(f) },
       { name: '카드 문자', when: (f) => f.src.includes('sms'), skip: true, skipKeys: ['sms'],
         q: '카드나 은행 문자를<br>붙여 주세요.', lead: '문자를 길게 눌러 복사하신 뒤 여기에 붙이시면 돼요. 여러 개를 한꺼번에 붙이셔도 나눠서 읽어요.',
         body: (f) => '<textarea class="iv-in" data-k="sms" rows="6" placeholder="[Web발신]&#10;신한카드 승인 홍*동&#10;45,000원 일시불&#10;11/03 14:22 이마트">' + esc(f.sms) + '</textarea><div id="bfSms"></div>',
@@ -222,7 +220,7 @@
         live: (el, f) => { const box = el.querySelector('#bfMem'); if (!box) return; const m = memoryRows(f.mem); if (!m.ok.length && !m.bad.length) { box.innerHTML = ''; return; }
           box.innerHTML = (m.ok.length ? '<div class="sec-label">알아들은 것 ' + m.ok.length + '건</div>' + preview(m.ok, 5) : '') +
             (m.bad.length ? '<p class="muted small">' + m.bad.slice(0, 3).map(([l, why]) => '"' + esc(l.slice(0, 20)) + '" ' + why).join('<br>') + '</p>' : ''); } },
-      { name: '확인', q: '이렇게 채울게요.', next: () => '장부에 채우기',
+      { name: '확인', q: '이렇게 채울게요.', next: (f) => { const n = collect(f).rows.length; seed = 7; return n || !knows(f) ? '장부에 채우기' : '마치기'; },
         body: (f) => { const res = collect(f); seed = 7; const s = sum(res.rows);
           return '<div class="receipt"><div class="r"><span>기간</span><b>' + esc(rlabel(res.range)) + '</b></div>' +
             Object.keys(SRC).filter((k) => s.by['backfill:' + k]).map((k) => '<div class="r"><span>' + esc(SRC[k].n) + '</span><b>' + s.by['backfill:' + k] + '건</b></div>').join('') +
@@ -230,12 +228,14 @@
             (s.exp ? '<div class="r"><span>지출</span><b>' + u.won(s.exp) + '</b></div>' : '') +
             '<div class="r total"><span>모두</span><b>' + u.comma(s.n) + '건</b></div></div>' +
             (res.dup ? '<p class="muted small" style="margin-top:12px;text-align:center">이미 적혀 있는 것과 겹치는 ' + res.dup + '건은 뺐어요.</p>' : '') +
-            (!s.n ? '<p class="muted" style="margin-top:12px;text-align:center">채울 내역이 없어요. 뒤로 가서 재료를 더 골라 주세요.</p>' : ''); },
-        check: (f) => { const n = collect(f).rows.length; seed = 7; return n ? '' : '채울 내역이 없어요.'; } }
+            (!s.n ? '<p class="muted" style="margin-top:12px;text-align:center">' + (knows(f) ? '새로 채울 내역은 없어요. 마치거나, 뒤로 가서 더 적어 주세요.' : '채울 내역이 없어요. 뒤로 가서 재료를 더 골라 주세요.') + '</p>' : ''); },
+        check: (f) => { const n = collect(f).rows.length; seed = 7; return n || knows(f) ? '' : '채울 내역이 없어요.'; } }
     ];
     ui.ask({ name: '지난 장부 채우기', form: f, steps, keep: ['months', 'src'], finish: (f) => {
       seed = 7; const res = collect(f); const c2 = st.S.config; if ((f.offDays || []).length) c2.offDays = f.offDays.map(Number);
       if (res.rows.some((x) => x.category === '기타 지출') && !c2.variable.includes('기타 지출')) { c2.variable.push('기타 지출'); }
+      const had = st.S.config.fixed; if (knows(f)) st.saveFixed(GC.fx.list(f).filter((x) => x.amt || !had.includes(x.name)));
+      if (!res.rows.length) { st.save(); ui.refresh(); return ui.toast('새로 채운 내역은 없어요. 적힌 장부는 그대로예요'); }
       const batch = 'bf' + Date.now();
       res.rows.forEach((x) => st.add(Object.assign(x, { batch })));
       st.S.seen.backfillDone = (st.S.seen.backfillDone || 0) + 1; st.save();

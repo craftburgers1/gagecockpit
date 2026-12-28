@@ -23,7 +23,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const SW = src('sw.js'), AG = src('ai-agent.txt'), D2 = src('2d.html');
   const emb = (/<script type="text\/plain" id="ai-agent-instructions">([\s\S]*?)<\/script>/.exec(D2) || [])[1] || '';
-  ok('버전 v64.46 (sw.js · 2d.html · 3d.html) · 셸 · app.html 에 js/pocket.js', SW.includes("const VERSION = 'v64.46'") && D2.includes("window.APP_VERSION = 'v64.46'") && src('3d.html').includes("const APP_VERSION = 'v64.46'") &&
+  ok('버전 v64.47 (sw.js · 2d.html · 3d.html) · 셸 · app.html 에 js/pocket.js', SW.includes("const VERSION = 'v64.47'") && D2.includes("window.APP_VERSION = 'v64.47'") && src('3d.html').includes("const APP_VERSION = 'v64.47'") &&
     SW.includes("'js/bench.js', 'js/pocket.js'") && src('app.html').includes('<script src="js/pocket.js"></script>'));
   ok('ai-agent.txt v62: 개인(용돈기입장) 브리핑 · 12번 용돈기입장 단락(basis pocket · k budget/top/fixed/tip · 호칭 nick · 사장님 금지) · 2d.html 사본과 똑같음',
     AG.includes('(v63 · 2026-12-22 ·') && /\[용돈기입장일 때 — 가게 진단 대신 개인 브리핑\]/.test(AG) && AG.includes("basis:'pocket'") && ["k:'budget'", "k:'top'", "k:'fixed'", "k:'tip'"].every((x) => AG.includes(x)) && /호칭은 config\.nick \+ 님\(없으면 「회원님」\)/.test(AG) && emb.trim() === AG.trim());
@@ -177,7 +177,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.click('.pk-set [data-act="pk-budget"]'); await sleep(400); await p.evaluate(() => GC.ui.ivSet('budget', 300000)); await next(p); await sleep(400);
     const sp2 = await p.evaluate(() => ({ nick: GC.store.S.config.nick, b: GC.store.S.config.budget, sub: Array.from(document.querySelectorAll('.pk-set .item span')).map((b) => b.textContent) }));
     ok('호칭 바꾸기(「민지님」 → 그대로 민지님) · 예산 30만 원으로', sp2.nick === '민지님' && sp2.b === 300000 && sp2.sub[0] === '민지님' && sp2.sub[1] === '30만 원', sp2);
-    await p.click('.pk-set [data-act="pk-fixed"]'); await sleep(400);
+    await p.click('.pk-set [data-act="fx-manage"]'); await sleep(400); // v64.47 관리 창 → 금액 고치기
+    const fm = await p.$$eval('.fxm .item', (l) => l.map((x) => x.querySelector('b').textContent + x.querySelector('button').textContent)); await p.click('[data-act="fx-amt"]'); await sleep(500);
+    ok('설정 「매달 나가는 돈」 → 관리 창(이름 · 금액 · [종료])', fm.every((x) => /원종료$/.test(x)) && fm.length === 2, fm);
     const fx = await p.evaluate(() => ({ n: document.getElementById('ivName').textContent, no: document.getElementById('ivNo').textContent }));
     await closeIv(p);
     await p.click('.pk-set [data-act="pk-redo"]'); await sleep(400);

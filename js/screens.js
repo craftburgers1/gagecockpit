@@ -53,7 +53,7 @@
     const pro = Math.round(mf / u.daysIn(y, mo) * day);
     const dm = s.sales ? Math.round((s.sales - s.variable - pro) / s.sales * 1000) / 10 : null;
     const pk = u.prevYm(k); const [py, pm] = pk.split('-').map(Number);
-    const prevFixed = st.summarize(st.inRange(pk + '-01', pk + '-' + u.pad(Math.min(day, u.daysIn(py, pm))))).fixed;
+    const prevFixed = st.summarize(st.inRange(pk + '-01', pk + '-' + u.pad(Math.min(day, u.daysIn(py, pm))))).fixed - st.stoppedSum(pk + '-01', pk + '-' + u.pad(Math.min(day, u.daysIn(py, pm))));
     const low = s.sales > 0 && (st.fixedDue(k).length > 0 || mf === 0 || mf < prevFixed / 2);
     return { mf, pro, dm, low };
   }
@@ -134,7 +134,7 @@
         (pocket() ? tile2('go:list', 'list', '적은 내역', '찾고 고치기') : tile2('yday', 'sun', '어제 매출', y && y.missing.length ? '빠진 곳 ' + y.missing.length + '군데' : u.man(y.total) + ' 벌었어요')) +
         tile2('intake', 'receipt', '영수증 · 카드', '사진이나 엑셀로') + tile2('go:calendar', 'cal', '달력', '스티커도 붙여요') + '</div>' +
         '<div class="sec-label fade" style="--d:.95s">자주 찾는 곳</div><div class="chips fade" style="--d:.95s">' +
-        (pocket() ? [] : [['alba', '직원관리']]).concat([['go:list', '장부 내역'], ['go:analysis', '지출 분석'], pocket() ? ['go:jobs', '내 알바비'] : ['go:ledger', '복식장부'], ['go:receipts', '영수증함'], ['stk-shop', '스티커 샵'], ['board', '커뮤니티']]).map(([a, n]) => '<button class="chip' + (a === 'stk-shop' ? ' shop' : '') + '" data-act="' + a + '">' + esc(n) + '</button>').join('') + '</div>' +
+        (pocket() ? [] : [['alba', '직원관리']]).concat([['go:list', '장부 내역'], ['fx-manage', pocket() ? '매달 나가는 돈' : '고정비 관리'], ['go:analysis', '지출 분석'], pocket() ? ['go:jobs', '내 알바비'] : ['go:ledger', '복식장부'], ['go:receipts', '영수증함'], ['stk-shop', '스티커 샵'], ['board', '커뮤니티']]).map(([a, n]) => '<button class="chip' + (a === 'stk-shop' ? ' shop' : '') + '" data-act="' + a + '">' + esc(n) + '</button>').join('') + '</div>' +
         '<div class="choices fade" style="--d:1s;margin-top:16px">' + choice('more', 'grid', '다른 일 보기', '설정, 자동 입력, 더 많은 기능') + '</div>' +
         '<p class="foot">' + (S().demo ? '견본 가게예요 · 적으신 내용은 이 기기 안에만 남아요' : S().cloud ? '장부는 내 계정에 저장돼요 · 예전 화면 · 3D 가게와 같은 장부예요' : '적으신 내용은 이 기기 안에만 남아요') + '</p>';
     },
@@ -181,7 +181,7 @@
     const el = ui.sheet('<p class="cf-msg serif" style="font-size:1.3rem;font-weight:300">' + u.reveal('다른 일도 도와드릴게요.') + '</p>' +
       grp('살펴보기', [['go:calendar', 'cal', '달력', '날마다 얼마 벌고 썼는지, 그날의 한 줄'], ['go:list', 'list', '장부 내역', '찾기, 고치기, 지우기'], ['go:analysis', 'pie', '지출 분석', '지난달 같은 날까지와 견주기'],
         pocket() ? null : ['go:ledger', 'book', '복식장부', '손익계산서, 시산표, 엑셀로 받기'], ['go:receipts', 'camera', '영수증함', '붙여 둔 영수증 사진']]) +
-      grp('정리하기', [['backfill', 'book', '지난 장부 채우기', '포스, 메일 영수증, 고정비, 문자로 한 번에'], ['fixed-copy', 'receipt', pocket() ? '지난달 매달 나가는 돈 불러오기' : '지난달 고정비 불러오기', '보고 계신 달에 지난달처럼 한 번에'], ['go:cats', 'tag', '항목 정리', '항목 이름 바꾸기, 더하기, 빼기'], pocket() ? null : ['staff', 'people', '근로계약서로 인건비 미리 넣기', '직원관리 앱 근로계약서로 이번 달 예상 인건비 미리 보기'], ['goal', 'goal', pocket() ? '모을 돈 정하기' : '이번 달 목표', '목표를 정하면 얼마나 왔는지 알려 드려요'],
+      grp('정리하기', [['backfill', 'book', '지난 장부 채우기', '포스, 메일 영수증, 고정비, 문자로 한 번에'], ['fixed-copy', 'receipt', pocket() ? '지난달 매달 나가는 돈 불러오기' : '지난달 고정비 불러오기', '보고 계신 달에 지난달처럼 한 번에'], ['fx-manage', 'receipt', pocket() ? '매달 나가는 돈 관리' : '고정비 관리', '한눈에 보고, 안 나가는 것은 바로 종료'], ['go:cats', 'tag', '항목 정리', '항목 이름 바꾸기, 더하기, 빼기'], pocket() ? null : ['staff', 'people', '근로계약서로 인건비 미리 넣기', '직원관리 앱 근로계약서로 이번 달 예상 인건비 미리 보기'], ['goal', 'goal', pocket() ? '모을 돈 정하기' : '이번 달 목표', '목표를 정하면 얼마나 왔는지 알려 드려요'],
         pocket() ? null : ['go:channels', 'plug', '매출 연결', '포스와 배달앱 매출이 잘 들어오는지']]) +
       grp('계산해 보기', [pocket() ? ['go:jobs', 'pen', '내 알바비', '일한 시간만 적으면 받을 돈을 셈해 드려요'] : ['go:menus', 'receipt', '메뉴 원가', '한 개 팔면 얼마 남는지, 알맞은 판매가'], pocket() ? null : ['alba', 'people', '직원관리', '근태 · 근무표 · 급여는 직원관리 앱에서 (새 창)']]) +
       grp('도움', [['go:inlet', 'spark', '자동 입력', '피클이 매일 아침 매출과 지출을 채워요'], ['go:settings', 'gear', '설정', '글씨 크기 · 글씨체, 밝기, 가게 정보'], ['go:help', 'help', '사용 설명서', '처음이시면 여기부터']]) +
@@ -502,7 +502,7 @@
     return '<div class="panel pk-set"><h3>내 용돈기입장</h3>' +
       it('pk-nick', '호칭', P.nick(c) ? P.callName(c) : '아직 없어요 · 지금은 회원님') +
       it('pk-budget', '한 달 예산', c.budget ? u.man(c.budget) : '아직 정하지 않았어요') +
-      it('pk-fixed', '매달 나가는 돈', fa ? Object.keys(c.fixedAmt).length + '가지 · ' + u.won(fa) : '금액 넣기') +
+      it('fx-manage', '매달 나가는 돈', fa ? Object.keys(c.fixedAmt).length + '가지 · ' + u.won(fa) : '금액 넣기') +
       it('pk-redo', '용돈기입장 인터뷰 다시 하기', '호칭 · 예산 · 매달 나가는 돈을 한 번에') +
       (GC.bridge.pocketMode() ? it('pk-connect', '내 비서(피클)한테 연결하기', '피클에게 보낼 글 보기 · 다시 보내기') : '');
   }
@@ -576,7 +576,12 @@
       case 'fixed-all': if (b && b.closest('.fx-in')) ui.closeSheet(); return GC.flows.fixedAll(b && b.dataset.m);
       case 'fixed-in': { const n = st.fixedDue(u.ym(u.today())).length;
         return ui.sheet('<div class="choices fx-in">' + choice('fixed-all', 'receipt', '지난달 고정비 불러오기', n ? '아직 안 적은 ' + n + '건을 한 번에' : '지난달 고정비를 이번 달로') +
-          choice('fixed-write', 'pen', '고정비·예정 지출 직접 넣기', '날짜에서 「다른 날」을 고르면 앞으로 낼 날도 넣을 수 있어요') + '</div>', { title: '고정비·예정 지출 넣기' }); }
+          choice('fixed-write', 'pen', '고정비·예정 지출 직접 넣기', '날짜에서 「다른 날」을 고르면 앞으로 낼 날도 넣을 수 있어요') +
+          choice('fx-manage', 'list', '고정비 관리', '등록한 고정비를 보고 종료할 수 있어요') + '</div>', { title: '고정비·예정 지출 넣기' }); }
+      case 'fx-manage': if (b && b.closest('.fx-in')) ui.closeSheet(); return GC.flows.fixedManage();
+      case 'fx-end': return GC.flows.fixedEnd(b.dataset.c, b.dataset.s);
+      case 'fx-new': ui.closeSheet(); return GC.flows.fixedNew();
+      case 'fx-amt': ui.closeSheet(); return GC.flows.fixedAmounts();
       case 'staff': ui.closeSheet(); return GC.staff.sheet();
       case 'staff-on': return GC.staff.connect();
       case 'staff-off': return GC.staff.off();

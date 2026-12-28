@@ -110,21 +110,22 @@
     return s;
   }
   let fixedCats = [];
+  const gone = () => Object.keys((GC.store && GC.store.S && GC.store.S.auto && GC.store.S.auto.stopped) || {}).filter((x) => /\|store$/.test(x)).map((x) => x.slice(0, -6)); // v64.47 종료한 고정비도 지난 기록은 고정비로
   // 지난달 원가율 기준 예상 실질 이익률(추정): 이번 달 매출 × (1 − 지난달 변동비율) − 지난달 고정비를 오늘까지 일할
   // 월말 거래처 대금 · 고정비가 아직 장부에 없어 이익률이 높게 보이는 것을 보정. 이번 달 · 지난달 매출이 둘 다 있어야 함
   function estMargin(cfg, rows, today) {
-    fixedCats = (cfg && cfg.fixed) || []; rows = (rows || []).filter((e) => e.date <= today);
+    fixedCats = ((cfg && cfg.fixed) || []).concat(gone()); rows = (rows || []).filter((e) => e.date <= today);
     const k = today.slice(0, 7), pk = u.prevYm(k); const [y, m] = k.split('-').map(Number); const [py, pm] = pk.split('-').map(Number);
     const cur = sums(rows, k + '-01', today), prev = sums(rows, pk + '-01', pk + '-' + u.pad(u.daysIn(py, pm)));
     if (!(cur.sales > 0 && prev.sales > 0)) return null;
-    const fixedTo = prev.fixed * (+today.slice(8)) / u.daysIn(y, m);
+    const fixedTo = (prev.fixed - (gone().length ? GC.store.stoppedSum(...GC.store.monthRange(pk)) : 0)) * (+today.slice(8)) / u.daysIn(y, m);
     return r1((cur.sales - cur.sales * prev.variable / prev.sales - fixedTo) / cur.sales * 100);
   }
   const sumBy = (byE, f) => Object.keys(byE).reduce((a, k) => a + (f(k) ? byE[k] : 0), 0);
 
   // 진단: { mode: 'ledger'|'setup'|'none', basis, lines:[{k,text,value,note,tone}], foot, needAmt }
   function diagnose(cfg, rows, today) {
-    cfg = cfg || {}; fixedCats = cfg.fixed || []; rows = (rows || []).filter((e) => e.date <= today);
+    cfg = cfg || {}; fixedCats = (cfg.fixed || []).concat(gone()); rows = (rows || []).filter((e) => e.date <= today);
     const ind = rowFor(cfg.industryKey); const iname = cfg.industryName || '';
     const k = today.slice(0, 7), pk = u.prevYm(k); const [y, m] = k.split('-').map(Number); const [py, pm] = pk.split('-').map(Number);
     const day = +today.slice(8), dim = u.daysIn(y, m);
