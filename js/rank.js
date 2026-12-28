@@ -94,6 +94,9 @@
   // ── 「내 계급」 화면 ──
   const TESTS = [['훈련병', { inviteCount: 0, freeUntil: 20 }], ['일병 · 2일', { inviteCount: 2, freeUntil: 2 }], ['준장', { inviteCount: 50, freeUntil: 40 }], ['대통령', { inviteCount: 150, lifetimeFree: true, presidentGranted: true }],
     ['평생', { inviteCount: 3, isMaster: true, lifetimeFree: true }], ['용돈', { inviteCount: 1, freeUntil: 5 }, true], ['오늘 만료', { inviteCount: 1, freeUntil: 0.1 }], ['만료', { inviteCount: 1, freeUntil: -1 }]];
+  // 코드 칸 둘(무료코드 · 가족·친지 평생코드). 로그인 전에도 보여 주고, 넣으면 로그인 안내가 나온다. ?code= 로 온 코드는 미리 채움
+  const codeBox = (id, label, ph, aria, val) => '<details class="rk-have"' + (val ? ' open' : '') + '><summary>' + label + '</summary><div class="rk-in"><input id="' + id + '" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + ph + '" aria-label="' + aria + '" value="' + esc(val) + '"><button class="btn sm pri" data-rk="reg">등록</button></div></details>';
+  const codeForms = () => codeBox('rkCode', '코드가 있어요', '예: COCKPIT2027', '코드 입력', I().preCode || '') + codeBox('rkFamily', '💛 가족·친지 평생코드가 있어요', '평생코드를 입력해 주세요', '평생코드 입력', '');
   GC.screens.rank = {
     title: '내 계급',
     render() {
@@ -106,17 +109,18 @@
         '<div class="rk-ladder" role="list" aria-label="계급 순서">' + inv.RANKS.map((r, i) => '<div role="listitem" class="rk-step ' + (i < x.idx ? 'past' : i === x.idx ? 'cur' : '') + '"' + (i === x.idx ? ' aria-current="true"' : '') + '>' + ins(i, 34) + '<span>' + r[0] + '</span><small>' + (i ? r[1] + '명' : '시작') + '</small></div>').join('') + '</div>';
       if (m) {
         const fu = m.freeUntil || 0;
-        const line = life ? '평생 무료로 쓰고 계세요' : s.pocket ? '용돈기입장은 계속 무료예요' : fu > Date.now() ? inv.fmtDate(fu) + '까지 무료예요' : '무료 기간이 끝났어요 · 친구 1명만 초대하면 7일이 늘어나요';
+        const line = life ? '평생 무료로 쓰고 계세요' : s.pocket ? '용돈기입장은 계속 무료예요' : fu > Date.now() ? inv.fmtDate(fu) + '까지 무료예요' : '무료 기간이 끝났어요 · 무료코드를 넣으면 14일, 친구 1명을 초대하면 7일이 더 붙어요';
         const code = preview ? 'KOK-TEST' : inv.myCode;
         h += '<div class="rk-plancard"><span class="rk-plan" data-kind="' + x.kind + '">' + esc(x.pb.text) + '</span><p>' + esc(line) + '</p></div>' +
           '<button class="btn apr block" data-rk="share"' + (code ? '' : ' disabled') + '>' + ic('people') + ' 카톡·문자로 친구 초대하기</button>' +
           '<p class="muted small" style="text-align:center;margin:8px 0 0">친구가 링크로 들어와 시작하면 둘 다 7일씩 더 받아요</p>' +
           '<div class="rk-code"><span>내 초대 코드</span>' + (code ? '<b>' + esc(code) + '</b><button class="btn sm ghost" data-rk="copy">복사</button>' : '<b class="rk-wait">코드 준비 중이에요</b>') + '</div>' +
-          '<details class="rk-have"><summary>코드가 있어요</summary><div class="rk-in"><input id="rkCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: COCKPIT2612" aria-label="코드 입력"><button class="btn sm pri" data-rk="reg">등록</button></div></details>' +
+          codeForms() +
           '<div class="rk-life">' + (life ? '<p><b>👑 평생 이용 중이에요</b></p>' : '<p><b>👑 평생이용 9,900원</b> · 바로 대통령 진급</p>' + '<p class="rk-terms">' + esc(inv.LIFETIME_TERMS || '') + '</p>' +
             (inv.canBuy() ? '<button class="btn pri block" data-rk="buy">9,900원 결제하기</button>' : '<p class="muted small">Play 스토어 앱에서 열면 결제할 수 있어요</p>')) +
           '<p class="small" style="margin:12px 0 0"><button class="link" data-rk="restore">구매 복원</button> <span class="muted">· 근태앱 이용권은 따로예요</span></p></div>';
       } else if (s.kind === 'local') h += '<button class="btn pri block" data-rk="login" style="margin:20px 0 8px">' + GC.ui.google() + '구글로 로그인하기</button>' + (window.soloSns ? soloSns.button('data-act="login-kakao"') : '');
+      if (!m && s.kind !== 'loading') h += codeForms();
       if (inv.test) h += '<div class="rk-test"><div class="sec-label">미리보기 · 저장 안 해요</div><div class="rk-tests">' + TESTS.map((t, i) => '<button data-rk="t" data-i="' + i + '" aria-pressed="' + (preview && preview.key === i ? 'true' : 'false') + '">' + t[0] + '</button>').join('') +
         '<button data-rk="t" data-i="-1">실제 상태</button></div><button class="btn sm ghost" data-rk="gate">잠금 화면 미리보기</button></div>';
       return h;
@@ -125,13 +129,13 @@
       const inv = I(); if (!inv) return;
       if (!p.loaded && !preview && B() && B().live()) { p.loaded = 1; inv.refresh(); inv.probe(); } // 다시 그릴 때마다 부르면 paint → 다시 그리기가 돌고 돎
       const cur = el.querySelector('.rk-step.cur'); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
-      const inp = el.querySelector('#rkCode'); if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const r = el.querySelector('[data-rk="reg"]'); if (r) r.click(); } });
+      el.querySelectorAll('.rk-in input').forEach((x) => x.addEventListener('keydown', (e) => { if (e.key === 'Enter') x.parentElement.querySelector('[data-rk="reg"]').click(); }));
       el.addEventListener('click', (e) => {
         const b = e.target.closest('[data-rk]'); if (!b) return; const k = b.dataset.rk;
         if (preview && /^(share|copy|reg|buy|restore)$/.test(k)) { ui.toast('미리보기에서는 저장하지 않아요'); return; }
         if (k === 'share') inv.share();
         else if (k === 'copy') ui.copy(inv.myCode, '초대 코드를 복사했어요');
-        else if (k === 'reg') { const out = { textContent: '', dataset: {} }; b.disabled = true; inv.register(inp && inp.value, out).finally(() => { b.disabled = false; if (out.textContent) ui.toast(out.textContent); }); }
+        else if (k === 'reg') { const out = { textContent: '', dataset: {} }; b.disabled = true; inv.register(b.parentElement.querySelector('input').value, out).finally(() => { b.disabled = false; if (out.textContent) ui.toast(out.textContent); }); }
         else if (k === 'buy') inv.onLifetimePurchase();
         else if (k === 'restore') inv.restoreLifetime();
         else if (k === 'gate') inv.openGate(true);
@@ -147,7 +151,7 @@
   window.addEventListener('kiv:change', () => {
     paintStrip(); promo();
     const c = ui.current(); const a = document.activeElement;
-    if (c && c.name === 'rank' && !(a && a.id === 'rkCode')) ui.refresh();
+    if (c && c.name === 'rank' && !(a && /^rk(Code|Family)$/.test(a.id))) ui.refresh();
   });
 
   GC.rank = { ins, topHtml, paintStrip, state, _promo: promo, get preview() { return preview; } };

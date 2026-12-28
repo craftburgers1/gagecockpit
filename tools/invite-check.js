@@ -1,5 +1,5 @@
 // v62.33~v62.37 (v62.37 📒 용돈기입장 모드 무료 예외 포함) 초대코드·이용권 배지·결제 버튼 노출·계급·게이트·원탭 초대 링크 계산 확인(무의존). 실행: 저장소 폴더에서 node tools/invite-check.js — 실패가 하나라도 있으면 exit 1
-// 사장님 코드 확인은 원문을 저장소에 두지 않으므로 선택: MASTER=코드원문 node tools/invite-check.js
+// 사장님 코드 · 가족·친지 평생코드 확인은 원문을 저장소에 두지 않으므로 선택: MASTER=코드원문 FAMILY=코드원문 node tools/invite-check.js
 const I = require('../soloInvite.js');
 const DAY = 864e5, NOW = Date.parse('2026-12-17T03:00:00Z'); // 한국 2026-12-17 12:00
 let fail = 0;
@@ -31,6 +31,34 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('다른 달에 → 실패', !a.ok);
   a = I.applyCode({}, 'NOPE', NOW, false);
   ok('모르는 코드 → 실패(부드러운 문구)', !a.ok && /확인/.test(a.msg));
+
+  // v64.40 상시 무료코드 COCKPIT2027
+  const F = 'COCKPIT2027';
+  a = I.applyCode({}, ' cockpit 2027 ', NOW, false, 'KOK-AAAA');
+  ok('COCKPIT2027 대소문자·띄어쓰기 무관 → 14일 · staffLifetime · usedCodes', a.ok && a.patch.freeUntil === NOW + 14 * DAY && a.patch.staffLifetime === true && a.patch.usedCodes.join() === F, a);
+  const first = I.welcomePatch({}, NOW);
+  a = I.applyCode(first, F, NOW, false);
+  ok('첫 로그인 7일 위에 +14일 = 21일', a.patch.freeUntil === NOW + 21 * DAY, a);
+  ok('1계정 1회 — 두 번째는 실패 · had', (x => !x.ok && x.had && !x.patch)(I.applyCode(Object.assign({}, first, a.patch), F, NOW, false)));
+  ok('날짜 문구에 앞 0 없음(2027년 1월 4일)', I.fmtDate(Date.parse('2027-01-04T03:00:00Z')) === '2027년 1월 4일');
+  ok('기간 제한 없음(2026 · 2027 · 2030)', ['2026-01-05', '2027-06-01', '2030-12-31'].every(d => I.applyCode({}, F, Date.parse(d + 'T00:00:00Z'), false).ok));
+  ok('지난 무료 기간이면 오늘부터 14일', I.applyCode({ freeUntil: NOW - 30 * DAY }, F, NOW, false).patch.freeUntil === NOW + 14 * DAY);
+  // ?code= · ?promo=
+  ok('?code= · ?promo= 파싱(대문자 · 공백 제거 · code 먼저)', I.urlCode('?code=cockpit%202027') === F && I.urlCode('?promo=COCKPIT2027&x=1') === F && I.urlCode('?code=COCKPIT2027&promo=OTHER1') === F);
+  ok('모양이 아니면 무시', ['', '?code=', '?code=ab', '?code=%3Cimg%20src%3Dx%3E', '?ref=KOK-ABCD'].every(q => I.urlCode(q) === ''));
+
+  // 가족·친지 평생코드: 해시 비교 · 가게콕핏만 평생
+  a = I.applyCode({ freeUntil: NOW + DAY, usedCodes: [F] }, 'x', NOW, false, '', true);
+  ok('평생코드 → lifetimeFree · usedCodes 만(근태앱 · 계급 · 사장님 권한 없음)', a.ok && a.patch.lifetimeFree === true && Object.keys(a.patch).sort().join() === 'lifetimeFree,usedCodes' && a.patch.usedCodes.join() === F + ',FAMILY', a);
+  ok('평생코드 1계정 1회', (x => x.ok && x.had && !x.patch)(I.applyCode(a.patch, 'x', NOW, false, '', true)));
+  ok('평생코드면 잠금 켜도 통과', I.gateNeeded(a.patch, NOW, false, true) === false);
+  ok('평생 해시는 64자리 · 사장님 해시 · 무료코드 해시와 다름', /^[0-9a-f]{64}$/.test(I.FAMILY_HASH) && I.FAMILY_HASH !== I.MASTER_HASH && (await I.sha256(F)) !== I.FAMILY_HASH);
+  if (process.env.FAMILY) {
+    ok('FAMILY 원문 → 해시 일치(대소문자 · 띄어쓰기 무관)', (await I.sha256(I.norm(' ' + process.env.FAMILY.toLowerCase() + ' '))) === I.FAMILY_HASH);
+    const { execFileSync } = require('child_process'), root = __dirname + '/..', raw = I.norm(process.env.FAMILY);
+    const hit = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: root, encoding: 'utf8' }).split('\n').filter(f => f && require('fs').existsSync(root + '/' + f) && require('fs').readFileSync(root + '/' + f).toString('latin1').toUpperCase().includes(raw));
+    ok('FAMILY 원문이 저장소 파일에 없음', !hit.length, hit);
+  }
 
   // 사장님 코드: 해시 비교 · 가게콕핏 평생 + 근태앱 평생
   if (process.env.MASTER) ok('MASTER 원문이 소스에 없음', !require('fs').readFileSync(__dirname + '/../soloInvite.js', 'utf8').includes(process.env.MASTER));
@@ -75,6 +103,10 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('옛 ?ref= 링크 → 코드 저장 · 소개로', e.ls.m.soloPendingRef === 'KOK-ABCD' && e.to === 'index.html', e);
   e = run('?ref=NOPE&start=1');
   ok('모양 틀린 ref 는 저장 안 함', !('soloPendingRef' in e.ls.m));
+  e = run('?code=cockpit%202027');
+  ok('2D: ?code= → 저장 먼저 · 소개로', e.ls.m.soloPendingCode === F && e.to === 'index.html', e);
+  e = run('?promo=COCKPIT2027&ref=KOK-ABCD&start=1');
+  ok('2D: ?promo= 와 ?ref= 둘 다 저장', e.ls.m.soloPendingCode === F && e.ls.m.soloPendingRef === 'KOK-ABCD' && !e.to, e);
   const j = I.joinPatch({ freeUntil: NOW + 14 * DAY }, 'KOK-ABCD', NOW);
   ok('초대받은 쪽 +7일', j.refSent && j.freeUntil === NOW + 21 * DAY);
 
@@ -114,9 +146,9 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('결제 버튼: ?testgate=1 → 보임', I.buyVisible(false, true, false) === true);
   ok('결제 버튼: 잠금 ON → 보임', I.buyVisible(true, false, false) === true);
   ok('잠금 스위치는 여전히 꺼짐', I.PAYWALL_ENABLED === false);
-  // v62.36 🎁 첫 로그인 14일
+  // v62.36 🎁 첫 로그인 7일
   const w = I.welcomePatch({}, NOW);
-  ok('첫 로그인: 기록 없음 → 14일 지급 · 배지 14일 남음', !!w && w.freeUntil === NOW + 14 * DAY && w.welcomeAt === NOW && pb(w).text === '14일 남음', w);
+  ok('첫 로그인: 기록 없음 → 7일 지급 · 배지 7일 남음', !!w && w.freeUntil === NOW + 7 * DAY && w.welcomeAt === NOW && pb(w).text === '7일 남음', w);
   ok('첫 로그인: inviteCode 만 있는 기록도 지급', !!I.welcomePatch({ inviteCode: 'KOK-ABCD' }, NOW));
   ok('첫 로그인: 기존 freeUntil(지난 것 포함) → 그대로', I.welcomePatch({ freeUntil: NOW + 3 * DAY }, NOW) === null && I.welcomePatch({ freeUntil: NOW - 30 * DAY }, NOW) === null);
   ok('첫 로그인: lifetime·lifetimeFree·isMaster → 그대로', ['lifetime', 'lifetimeFree', 'isMaster'].every(k => I.welcomePatch({ [k]: true }, NOW) === null));
@@ -132,15 +164,15 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('배지: 용돈기입장 로그인 → 무료(기간·평생 무관)', [{}, { freeUntil: NOW - DAY }, { freeUntil: NOW + 14 * DAY }, { lifetime: true }].every(m => { const r = I.planBadge(m, NOW, true); return r.kind === 'free' && r.text === '무료'; }));
   ok('배지: 용돈기입장 비로그인(m 없음) → 숨김', I.planBadge(null, NOW, true).kind === 'none');
   ok('배지: pocket=false → 기존 결과 그대로', I.planBadge({ freeUntil: KST('2026-12-31T12:00:00') }, NOW, false).text === '14일 남음' && I.planBadge({}, NOW, false).kind === 'expired' && I.planBadge({ lifetime: true }, NOW, false).kind === 'lifetime');
-  ok('첫 로그인: 용돈기입장 → 14일 지급 안 함', I.welcomePatch({}, NOW, true) === null && I.welcomePatch({ inviteCode: 'KOK-ABCD' }, NOW, true) === null);
+  ok('첫 로그인: 용돈기입장 → 7일 지급 안 함', I.welcomePatch({}, NOW, true) === null && I.welcomePatch({ inviteCode: 'KOK-ABCD' }, NOW, true) === null);
   const wp = I.welcomePatch({ inviteCode: 'KOK-ABCD' }, NOW, false);
-  ok('첫 로그인: 나중에 PRO 로 → 14일 지급', !!wp && wp.freeUntil === NOW + 14 * DAY && wp.welcomeAt === NOW, wp);
+  ok('첫 로그인: 나중에 PRO 로 → 7일 지급', !!wp && wp.freeUntil === NOW + 7 * DAY && wp.welcomeAt === NOW, wp);
   const fs = require('fs'), src = f => fs.readFileSync(__dirname + '/../' + f, 'utf8');
   const d2 = src('2d.html'), d3 = src('3d.html'), at2 = (/soloInvite\.attach\(\{[\s\S]*?\}\);/.exec(d2) || [''])[0], at3 = (/soloInvite\.attach\(\{[\s\S]*?\}\);/.exec(d3) || [''])[0];
   ok('2D attach 에 pocket 어댑터(v24IsPocket)', /pocket:/.test(at2) && /v24IsPocket/.test(at2));
   ok('3D attach 에 pocket 어댑터', /pocket:/.test(at3));
   ok('2D 무료 배지 CSS', d2.includes('#v48Plan[data-kind="free"]'));
-  ok('버전 세 곳 v64.39', d2.includes("window.APP_VERSION = 'v64.39'") && d3.includes("const APP_VERSION = 'v64.39'") && src('sw.js').includes("const VERSION = 'v64.39'"));
+  ok('버전 세 곳 v64.40', d2.includes("window.APP_VERSION = 'v64.40'") && d3.includes("const APP_VERSION = 'v64.40'") && src('sw.js').includes("const VERSION = 'v64.40'"));
   // v63 통합판: 안쪽 화면(app.html · js/bridge.js)도 같은 모듈을 붙인다 — 용돈기입장 무료 어댑터 · 로그인 · Firestore 함수
   const br = src('js/bridge.js'), ap = src('app.html');
   ok('app.html 이 soloInvite.js 를 bridge.js 보다 먼저 읽음', ap.indexOf('soloInvite.js') > 0 && ap.indexOf('soloInvite.js') < ap.indexOf('js/bridge.js'));

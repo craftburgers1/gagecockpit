@@ -11,6 +11,7 @@
   if (q.get('start') === '1') ss.setItem('soloStart', '1');
   var m = q.get('mode'); if (m === 'pocket' || m === 'pro') ss.setItem('gcc.mode', m); // ?mode=pocket = 용돈기입장(pocket_ledger), ?mode=pro = 가게 장부
   var rf = (q.get('ref') || '').toUpperCase().replace(/\s+/g, ''); if (/^KOK-[A-Z2-9]{4,6}$/.test(rf)) ls.setItem('soloPendingRef', rf); // 친구 초대 링크 — 소개로 넘어가도 남게(soloInvite.js 가 읽음)
+  var pc = (q.get('code') || q.get('promo') || '').toUpperCase().replace(/\s+/g, ''); if (/^[A-Z0-9-]{4,24}$/.test(pc)) ls.setItem('soloPendingCode', pc); // v64.40: 무료코드 링크(?code= · ?promo=) — 로그인하면 자동 적용(soloInvite.js)
   var base = location.origin + location.pathname.replace(/[^/]*$/, '');
   if (r.indexOf(base) === 0 && !/^(index\.html)?([?#]|$)/.test(r.slice(base.length))) ss.setItem('soloStart', '1');
   var pending = false; for (var i = 0; !pending && i < ss.length; i++) pending = /^firebase:pendingRedirect/.test(ss.key(i) || '');

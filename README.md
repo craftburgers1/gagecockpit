@@ -7,7 +7,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `index.html` | 첫 화면(콕냥 인트로, PRO / 무료 용돈기입장 고르기). `?by=`·`#key=val` 이 있으면 바로 `app.html` 로 넘김, `?ref=KOK-…` 는 저장 |
+| `index.html` | 첫 화면(콕냥 인트로, PRO / 무료 용돈기입장 고르기). `?by=`·`#key=val` 이 있으면 바로 `app.html` 로 넘김, `?ref=KOK-…`(친구 초대)·`?code=`/`?promo=`(무료코드)는 저장했다가 로그인 뒤 자동 적용 |
 | `landing/` | 소개 화면 그림. `hero3d.js` 는 히어로 3D 무대(three.js 는 `vendor/three-r160.min.js`), `hero-*.webp` 는 3D 를 못 띄울 때의 정지 이미지(`node tools/hero-poster.js` 로 다시 찍음) |
 | `app.html` + `js/` + `css/` | 로그인 뒤 컨시어지 화면(인사 → 이번 달 남은 돈 → 먼저 챙길 일 → 큰 버튼 → 한 질문씩 묻기). 인트로를 거치지 않고 들어오면 `index.html` 로 돌려보냄 |
 | `js/bridge.js` | 컨시어지 ↔ 기존 기능 연결(초대·플랜 배지, 게시판, 3D 가게, 예전 화면 딥링크, 홈 화면 추가, 약관) |

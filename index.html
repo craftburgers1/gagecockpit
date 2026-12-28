@@ -11,6 +11,7 @@
   if (/^pocket$/i.test(kokQ.get('mode') || '')) document.documentElement.classList.add('pocket-mode'); // v64.15 보완: ?mode=pocket 은 용돈기입장 인트로(#pocketIntro)만 보인다
   try { if (/^android-app:\/\//.test(document.referrer || '')) sessionStorage.setItem('soloTwa', '1'); } catch (e) {} // 로그인 방식 판별(soloAuth.js)
   try { var kokRef = (kokQ.get('ref') || '').toUpperCase().replace(/\s+/g, ''); if (/^KOK-[A-Z2-9]{4,6}$/.test(kokRef)) localStorage.setItem('soloPendingRef', kokRef); } catch (e) {} // 친구 초대 링크가 소개로 와도 남게(soloInvite.js 가 읽음)
+  try { var kokCode = (kokQ.get('code') || kokQ.get('promo') || '').toUpperCase().replace(/\s+/g, ''); if (/^[A-Z0-9-]{4,24}$/.test(kokCode)) localStorage.setItem('soloPendingCode', kokCode); } catch (e) {} // v64.40: 무료코드 링크(?code= · ?promo=) — 로그인하면 자동 적용(soloInvite.js)
   if (kokQ.has('by') || /=/.test(location.hash)) location.replace('app.html' + location.search + location.hash);
   else if (kokQ.has('guide') || kokQ.has('fromapp')) { kokQ.delete('guide'); kokQ.delete('fromapp'); var kokS = kokQ.toString(); history.replaceState(null, '', location.pathname + (kokS ? '?' + kokS : '') + location.hash); }
 </script>
@@ -664,7 +665,7 @@
       <div><div class="mono">만든 사람</div><div class="fig">13년</div><div class="cap">장사하는 사장이 직접</div></div>
       <div><div class="mono">자동 기입</div><div class="fig">두 갈래</div><div class="cap">매출도, 구매·지출도</div></div>
       <div><div class="mono">등록</div><div class="fig">한 번</div><div class="cap">그다음은 매일 알아서</div></div>
-      <div><div class="mono">처음 14일</div><div class="fig">무료</div><div class="cap">용돈기입장은 계속 무료</div></div>
+      <div><div class="mono">처음 7일</div><div class="fig">무료</div><div class="cap">용돈기입장은 계속 무료</div></div>
     </div>
   </section>
 
@@ -970,7 +971,7 @@
           <figcaption><div class="ws-title">가게 안 오락실</div><div class="ws-sub">진상손님 퇴마사, 코스모 팡 두 가지 게임.</div></figcaption>
         </figure>
       </div>
-      <p class="free reveal"><i aria-hidden="true"></i>처음 14일은 무료예요. 친구를 초대하면 7일씩 늘고, 9,900원 한 번 결제로 평생 쓰실 수도 있어요. 용돈기입장은 계속 무료이고, 스티커 팩 같은 꾸미기 아이템은 선택 구매예요.</p>
+      <p class="free reveal"><i aria-hidden="true"></i>가게 모드는 처음 7일 무료예요. 무료코드를 넣으면 14일이 더 붙고, 친구를 초대하면 7일씩 늘어나요. 9,900원 한 번 결제로 평생 쓰실 수도 있어요. 용돈기입장은 계속 무료이고, 스티커 팩 같은 꾸미기 아이템은 선택 구매예요.</p>
     </div>
   </section>
 
@@ -1001,7 +1002,7 @@
       <div class="faq-list reveal">
         <div class="faq-item">
           <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa1"><span>정말 무료예요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
-          <div class="faq-a" id="fa1"><div><p>네. 개인 용돈기입장은 조건 없이 계속 무료예요. 사장님 가게 모드는 처음 14일 무료로 시작하고, 친구를 한 명 초대할 때마다 나도 친구도 무료 기간이 7일씩 늘어나요. 계속 초대하시면 계속 무료로 쓰실 수 있어요. 초대가 번거로우시면 9,900원을 한 번만 내고 평생 쓰셔도 돼요. 매달 나가는 정기 결제가 아니에요. 스티커 팩 같은 꾸미기 아이템은 마음에 드는 것만 골라서 사시면 돼요.</p></div></div>
+          <div class="faq-a" id="fa1"><div><p>네. 개인 용돈기입장은 조건 없이 계속 무료예요. 사장님 가게 모드는 처음 로그인하면 7일 무료로 시작하고, 무료코드(예: COCKPIT2027)를 넣으면 14일이 더 붙어요. 친구를 한 명 초대할 때마다 나도 친구도 무료 기간이 7일씩 늘어나요. 초대가 번거로우시면 9,900원을 한 번만 내고 평생 쓰셔도 돼요. 결제하면 바로 대통령 계급이 돼요. 매달 나가는 정기 결제가 아니에요. 스티커 팩 같은 꾸미기 아이템은 마음에 드는 것만 골라서 사시면 돼요.</p></div></div>
         </div>
         <div class="faq-item">
           <button type="button" class="faq-q" aria-expanded="false" aria-controls="fa2"><span>구매 물품도 자동으로 들어오나요?</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
