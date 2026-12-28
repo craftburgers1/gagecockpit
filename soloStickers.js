@@ -148,10 +148,11 @@
       drawShop();
     } catch (e) { console.warn('[스티커] Play 가격 불러오기 실패', e && e.message); }
   }
-  async function acknowledgeIfPossible(s, token) {
-    // Digital Goods API v1 에만 있는 acknowledge(). v2(Chrome 101+)에는 없고, 승인은 서버(Play Developer API)가 해야 한다 → 다음 단계
-    if (s && typeof s.acknowledge === 'function') { try { await s.acknowledge(token, 'onetime'); return true; } catch (e) { console.warn('[스티커] 구매 승인 실패', e && e.message); } }
-    return false;
+  // v64.44 Play 는 「처리됨」 신호가 없으면 3일(시험 결제는 몇 분) 뒤 자동 환불한다. Digital Goods API 2.0 에는 acknowledge() 가 없어 서버 없이 보낼 수 있는 건 consume() 뿐
+  // → 팩을 기록(grant)한 뒤에만 consume. shortcut: consume 한 구매는 Play 구매 목록에서 빠져 복원은 클라우드 기록(unlockedPacks)으로 한다. 서버 승인을 붙이면 바꾼다
+  async function settle(s, token) {
+    if (!s || !token || typeof s.consume !== 'function') return false;
+    try { await s.consume(token); return true; } catch (e) { console.warn('[스티커] 구매 처리(consume) 실패', e && (e.name || e.message)); return false; }
   }
   var buying = false;
   async function buy(pack, opener) {
@@ -173,8 +174,8 @@
       var token = res && res.details && res.details.purchaseToken;
       if (!token) { try { await res.complete('fail'); } catch (e) {} toast('결제가 끝나지 않았어요. 청구되지 않았다면 다시 시도해 주세요'); return; }
       try { await res.complete('success'); } catch (e) {}
-      var ack = await acknowledgeIfPossible(s, token);
-      await grant(pack, { purchaseToken: token, purchaseTime: Date.now(), acknowledged: ack, source: 'play' });
+      await grant(pack, { purchaseToken: token, purchaseTime: Date.now(), acknowledged: false, source: 'play' });
+      await settle(s, token);
       toast('「' + pack.name + '」 팩이 열렸어요 🎉');
     } catch (e) {
       console.warn('[스티커] 구매 실패', e && (e.name + ' ' + e.message));
@@ -191,8 +192,8 @@
       if (s && typeof s.listPurchases === 'function') {
         var list = await s.listPurchases();
         for (var i = 0; i < (list || []).length; i++) { var p = BY_SKU[list[i].itemId]; if (!p) continue; n++;
-          var ack = await acknowledgeIfPossible(s, list[i].purchaseToken);
-          await grant(p, { purchaseToken: list[i].purchaseToken, purchaseTime: Date.now(), acknowledged: ack, source: 'restore' }); }
+          await grant(p, { purchaseToken: list[i].purchaseToken, purchaseTime: Date.now(), acknowledged: false, source: 'restore' });
+          await settle(s, list[i].purchaseToken); }
         await loadCloud();
         toast(n ? 'Google Play 구매 ' + n + '개를 복원했어요' : 'Google Play 에서 찾은 스티커 구매가 없어요');
       } else {
@@ -454,7 +455,7 @@
   async function quietRestore() {
     if (demo() || !user()) return;
     var s = await service(); if (!s || typeof s.listPurchases !== 'function') return;
-    try { var list = await s.listPurchases(); for (var i = 0; i < (list || []).length; i++) { var p = BY_SKU[list[i].itemId]; if (p && !has(p.id)) await grant(p, { purchaseToken: list[i].purchaseToken, purchaseTime: Date.now(), acknowledged: false, source: 'restore' }); } }
+    try { var list = await s.listPurchases(); for (var i = 0; i < (list || []).length; i++) { var p = BY_SKU[list[i].itemId]; if (!p) continue; if (!has(p.id)) await grant(p, { purchaseToken: list[i].purchaseToken, purchaseTime: Date.now(), acknowledged: false, source: 'restore' }); await settle(s, list[i].purchaseToken); } }
     catch (e) { console.warn('[스티커] Play 구매 목록 확인 실패', e && e.message); }
   }
 

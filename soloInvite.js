@@ -214,7 +214,7 @@
       if (M.inviteCode) MYCODE = M.inviteCode; else { const c = await claim(F, u.uid); if (c) { MYCODE = c; try { await save(F, u.uid, { inviteCode: c }); } catch (e) { console.warn('[초대] 코드 저장 실패', e && e.code); } } }
       note = await autoCode(F, u.uid);
       sent = await sendRef(F, u.uid); await credit(F, u.uid);
-      if (!M.lifetime) await restorePurchase(F, u.uid);
+      await restorePurchase(F, u.uid); // 평생이용이어도: 처리(consume) 못 한 구매가 Play 에 남아 있으면 마저 처리
     })().finally(() => { if (!M) loading = null; paint(); refAfter(sent); if (note) toast(note); if (M && gateNeeded(M, Date.now(), pocketNow())) openGate(); }); // 읽기 실패면 다음에 다시
     return loading;
   }
@@ -244,11 +244,15 @@
     return svcP;
   }
   const probe = () => playSvc().then(s => { if (s) paint(); }); // 결제 되는 앱이면 열린 카드에 버튼을 다시 그림(refresh() 경로는 끝에 paint() 가 있음)
-  async function ack(svc, token) { if (!token || typeof svc.acknowledge !== 'function') return; try { await svc.acknowledge(token, 'onetime'); } catch (e) {} } // 이미 처리된 토큰이면 조용히
+  // v64.44 Play 는 3일(시험 결제는 몇 분) 안에 「처리됨」 신호가 없으면 결제를 자동 취소·환불한다. Digital Goods API 2.0(Chrome 96+)에는 acknowledge() 가 없고
+  // 서버 없이 앱이 보낼 수 있는 신호는 consume() 뿐 → 평생이용을 계정(membership)에 먼저 저장한 뒤에만 consume. 실패하면 Play 목록에 남아 다음에 앱을 열 때 다시 처리
+  // shortcut: consume 한 구매는 Play 「구매 목록」에서 빠지므로 복원은 계정 기록으로 한다. 서버(Play Developer API acknowledge)를 붙이면 그쪽으로 바꾼다
+  async function settle(svc, token) { if (!token || token === true || typeof svc.consume !== 'function') return false; try { await svc.consume(token); return true; } catch (e) { console.warn('[결제] 구매 처리(consume) 실패', e && (e.name || e.message)); return false; } }
   async function ownedToken(svc) { const ps = (await svc.listPurchases()) || []; const p = ps.find(x => x && x.itemId === SKU); return p ? p.purchaseToken || true : ''; }
   async function onLifetimePurchase() {
     const svc = await playSvc(); if (!svc) return toast(NO_PLAY);
     const L = live(); if (!L) return toast('로그인한 뒤에 결제해 주세요 — 평생이용이 사장님 계정에 저장돼요 🐾');
+    if (M && M.lifetime) return toast('이미 평생이용 중이에요 🏆'); // consume 한 상품은 다시 살 수 있게 열리므로 두 번 결제되지 않게
     let token = '';
     try {
       const d = await svc.getDetails([SKU]); if (!d || !d.length) throw new Error('상품 없음: ' + SKU);
@@ -257,15 +261,15 @@
       token = res.details && res.details.purchaseToken;
       await res.complete('success');
       if (!token) token = await ownedToken(svc);
-      await ack(svc, token);
     } catch (e) { console.warn('[결제] Play 결제 안 됨/취소', e && (e.name || e.message)); return toast(NO_PLAY); }
     try { await save(L.F, L.u.uid, LIFETIME_PATCH); }
-    catch (e) { console.warn('[결제] 평생이용 저장 실패', e && e.code); return toast('결제는 끝났어요 — 저장이 늦어져요. 앱을 다시 열면 반영돼요'); }
+    catch (e) { console.warn('[결제] 평생이용 저장 실패', e && e.code); return toast('결제는 끝났어요 — 저장이 늦어져요. 앱을 다시 열면 반영돼요'); } // consume 안 함 → 다음에 열 때 restorePurchase 가 저장 후 처리
+    await settle(svc, token);
     toast('결제가 끝났어요 — 평생이용 · 대통령 진급! 🏆'); paint(); const g = document.getElementById('kivGate'); if (g && !TEST) g.remove();
   }
   // 앱을 열 때: 이미 산 평생이용이 있으면 조용히 한 번 반영(복원). 실패는 콘솔 경고만
   async function restorePurchase(F, uid) {
-    try { const svc = await playSvc(); if (!svc) return; const t = await ownedToken(svc); if (!t) return; await ack(svc, t === true ? '' : t); await save(F, uid, LIFETIME_PATCH); }
+    try { const svc = await playSvc(); if (!svc) return; const t = await ownedToken(svc); if (!t) return; if (!M || !M.lifetime) await save(F, uid, LIFETIME_PATCH); await settle(svc, t); }
     catch (e) { console.warn('[결제] 구매 복원 확인 실패', e && (e.name || e.message || e.code)); }
   }
 
@@ -273,8 +277,8 @@
   async function restoreLifetime() {
     const L = live(); if (!L) return toast('로그인한 뒤에 복원해 주세요');
     const svc = await playSvc(); if (!svc) return toast('Play 스토어 앱에서 열면 구매를 복원할 수 있어요');
-    try { const t = await ownedToken(svc); if (!t) return toast('이 계정의 Google Play 구매 기록이 없어요');
-      await ack(svc, t === true ? '' : t); await save(L.F, L.u.uid, LIFETIME_PATCH); paint(); toast('평생이용을 복원했어요 · 대통령 진급 🏆'); }
+    try { const t = await ownedToken(svc); if (!t) return toast(M && M.lifetime ? '이미 평생이용 중이에요 🏆' : '이 계정의 Google Play 구매 기록이 없어요');
+      await save(L.F, L.u.uid, LIFETIME_PATCH); await settle(svc, t); paint(); toast('평생이용을 복원했어요 · 대통령 진급 🏆'); }
     catch (e) { console.warn('[결제] 구매 복원 실패', e && (e.name || e.message || e.code)); toast('복원하지 못했어요 — 잠시 뒤 다시 눌러 주세요'); }
   }
 
@@ -326,7 +330,7 @@
   const freeText = m => !m ? '로그인하면 무료 기간이 여기 보여요' : pocketNow() ? '📒 용돈기입장은 계속 무료예요' : (m.lifetimeFree || m.isMaster || m.lifetime) ? '🎁 평생 무료' : (m.freeUntil || 0) > Date.now() ? '🎁 ' + fmtDate(m.freeUntil) + '까지 무료' : '🎁 지금은 남은 무료 기간이 없어요 — 무료코드를 넣으면 14일이 더 붙어요';
   // v64.2 결제 버튼 앞 유의사항(약관 제12조와 같은 뜻) — 「내 계급」(js/rank.js)도 이 문구를 그대로 씀
   const LIFETIME_TERMS = '9,900원 평생 이용권은 가게콕핏 앱(장부·분석·엑셀·문자 도우미·영수증함 등) 평생 이용권이며, 배달앱·포스 등 외부 사이트 자동 연동은 각 플랫폼의 보안·운영 정책 변경으로 제한될 수 있습니다. 이 경우 이메일 영수증, 안드로이드 문자 도우미, 영수증 사진 공유 등 대체 자동 입력 방식으로 지원됩니다.';
-  const buyHtml = () => buyVisible(PAYWALL_ENABLED, TEST, PLAY_OK) ? '<div class="kiv-sec"><p class="kiv-terms">' + LIFETIME_TERMS + '</p><button type="button" class="kiv-btn warm" data-kiv="buy">가게콕핏 9,900원 평생이용 · 대통령 진급</button><p class="kiv-note">근태앱 이용권은 별도 상품이에요</p></div>' : '';
+  const buyHtml = () => !(M && M.lifetime) && buyVisible(PAYWALL_ENABLED, TEST, PLAY_OK) ? '<div class="kiv-sec"><p class="kiv-terms">' + LIFETIME_TERMS + '</p><button type="button" class="kiv-btn warm" data-kiv="buy">가게콕핏 9,900원 평생이용 · 대통령 진급</button><p class="kiv-note">근태앱 이용권은 별도 상품이에요</p></div>' : '';
   // 코드 칸은 하나(v64.42): 무료코드 · 평생코드 · 친구 코드 · 사장님 코드 모두 여기서. 코드 모양을 짐작하지 못하게 예시는 보여 주지 않는다
   const formHtml = () => { const lock = lockMsg(); return '<div class="kiv-sec kiv-have"><p class="kiv-lab">🎟️ 무료이용 코드 넣기</p><div class="kiv-row"><input class="kiv-in" data-kiv="in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="코드를 입력해 주세요" aria-label="코드 입력" value="' + esc(PRE) + '"><button type="button" class="kiv-btn dark kiv-reg" data-kiv="reg">등록</button></div><p class="kiv-msg" data-kiv="msg" aria-live="polite"' + (lock ? ' data-ok="0">' + esc(lock) : '>') + '</p></div>'; };
   const shareBtn = big => '<button type="button" class="kiv-btn warm kiv-share' + (big ? ' big' : '') + '" data-kiv="share">📤 카톡·문자로 친구 초대하기' + (big ? '' : ' (7일 무료)') + '</button>';

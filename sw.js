@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://gagecockpit.com/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.44 — Google Play 결제 「처리됨」 신호(consume): 평생이용 · 스티커 팩이 몇 분~3일 뒤 자동 취소·환불되던 문제 · 셸 파일 목록 변화 없음
 // v64.43 — 피클 프롬프트 · 안내 · AI 지침에 메일 연결(구매 · 결제 · 취소 영수증 메일이 실제로 오는 메일 계정으로) · 셸 파일 목록 변화 없음
 // v64.42 — 코드 칸을 「🎟️ 무료이용 코드 넣기」 하나로 통합(처음부터 펼침 · 예시 코드 제거) · 셸 파일 목록 변화 없음
 // v64.41 — 코드 연속 오입력 차단: 5회 틀리면 10분, 반복되면 20 · 40 · 60분(무료코드 · 평생코드 칸 · ?code= 자동 적용이 한 횟수) · 셸 파일 목록 변화 없음
@@ -56,7 +57,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.43';
+const VERSION = 'v64.44';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
