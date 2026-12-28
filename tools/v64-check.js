@@ -314,7 +314,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await c.close();
     // ── 16) v64.2 9,900원 평생 이용권 고지 (내 계급 · kivCard · gate, 결제 버튼 위) · 약관 ──
     ({ c, p } = await demoPage('&testgate=1'));
-    const TERMS = '9,900원 평생 이용권은 가게콕핏 앱(장부·분석·엑셀·문자 도우미·영수증함 등) 평생 이용권이며, 배달앱·포스 등 외부 사이트 자동 연동은 각 플랫폼의 보안·운영 정책 변경으로 제한될 수 있습니다. 이 경우 이메일 영수증, 안드로이드 문자 도우미, 영수증 사진 공유 등 대체 자동 입력 방식으로 지원됩니다.';
+    const TERMS = '9,900원 평생 이용권은 가게콕핏 앱(장부·분석·엑셀·문자 도우미·영수증함 등) 이용권입니다. ‘평생 이용’은 서비스가 정상적으로 운영되는 기간 동안 추가 기간 제한 없이 이용하는 것을 뜻하며, 서비스 종료·운영 중단 시에는 사전 공지 등 이용약관 제3조·제13조와 관련 법령에 따릅니다. 배달앱·포스 등 외부 사이트 자동 연동은 각 플랫폼의 보안·운영 정책 변경으로 제한될 수 있습니다. 이 경우 이메일 영수증, 안드로이드 문자 도우미, 영수증 사진 공유 등 대체 자동 입력 방식으로 지원됩니다.';
     const before = (root, tsel, bsel) => { const t = root && root.querySelector(tsel), b = root && root.querySelector(bsel); return { t: t && t.textContent, above: !!(t && b && (t.compareDocumentPosition(b) & 4)) }; };
     const gate = await p.evaluate((src) => { const before = new Function('return ' + src)(); return before(document.getElementById('kivGate'), '.kiv-terms', '[data-kiv="buy"]'); }, before.toString());
     await p.evaluate(() => { const g = document.getElementById('kivGate'); if (g) g.remove(); soloInvite.open(); }); await sleep(400);
@@ -327,8 +327,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('「내 계급」 고지 포함 360px 넘침 0 (밝게 보통 · 어둡게 아주 크게)', rko.length === 0, rko);
     await c.close();
     const LG = fs.readFileSync(path.join(ROOT, 'soloLegal.js'), 'utf8'), PV = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
-    ok('약관 제12조: 평생 이용권 범위 · 외부 연동 제한 · 대체 자동 입력 · 버전 2026-12-20 · privacy.html 다시 만듦', /9,900원 평생 이용권은 가게콕핏 앱\(장부·분석·엑셀·문자 도우미·영수증함 등\)/.test(LG) && /대체 자동 입력 방식으로 지원합니다/.test(LG) &&
-      LG.includes("VERSION = '2026-12-20', NOTICE = '2026년 12월 20일', EFFECTIVE = '2026년 12월 20일'") && (PV.match(/2026-12-20/g) || []).length === 3);
+    ok('약관 제12조: 평생 이용권 범위 · 외부 연동 제한 · 대체 자동 입력 · 버전 2026-12-28 · privacy.html 다시 만듦', /9,900원 평생 이용권은 가게콕핏 앱\(장부·분석·엑셀·문자 도우미·영수증함 등\)/.test(LG) && /대체 자동 입력 방식으로 지원합니다/.test(LG) &&
+      LG.includes("VERSION = '2026-12-28', NOTICE = '2026년 12월 28일', EFFECTIVE = '2026년 12월 28일'") && (PV.match(/2026-12-28/g) || []).length === 3);
     // ── 17) v64.3 피클 지침 v60 ──
     {
       const AG = fs.readFileSync(path.join(ROOT, 'ai-agent.txt'), 'utf8'), D2 = fs.readFileSync(path.join(ROOT, '2d.html'), 'utf8'), PK = fs.readFileSync(path.join(ROOT, 'soloPickle.js'), 'utf8');

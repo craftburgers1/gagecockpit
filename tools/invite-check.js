@@ -189,7 +189,14 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('2D attach 에 pocket 어댑터(v24IsPocket)', /pocket:/.test(at2) && /v24IsPocket/.test(at2));
   ok('3D attach 에 pocket 어댑터', /pocket:/.test(at3));
   ok('2D 무료 배지 CSS', d2.includes('#v48Plan[data-kind="free"]'));
-  ok('버전 세 곳 v64.44', d2.includes("window.APP_VERSION = 'v64.44'") && d3.includes("const APP_VERSION = 'v64.44'") && src('sw.js').includes("const VERSION = 'v64.44'"));
+  ok('버전 세 곳 v64.45', d2.includes("window.APP_VERSION = 'v64.45'") && d3.includes("const APP_VERSION = 'v64.45'") && src('sw.js').includes("const VERSION = 'v64.45'"));
+  // v64.45 「평생 이용」 = 서비스 운영 기간 중: 결제 고지 · 약관 · 랜딩 · 내 계급에 단서가 있고, 영/일 사전에도 같은 문장이 있어야 한다
+  { const TERM = /서비스가 정상적으로 운영되는 기간 동안 추가 기간 제한 없이 이용하는 것/, lt = (/const LIFETIME_TERMS = '([^']+)'/.exec(src('soloInvite.js')) || [])[1] || '', lg = src('soloLegal.js'), ix = src('index.html');
+    const def = (/'("평생 이용"은 [^']+)'/.exec(lg) || [])[1] || '', free = (/class="free reveal"><i[^>]*><\/i>([^<]+)/.exec(ix) || [])[1] || '', faq = (/id="fa1"><div><p>([^<]+)/.exec(ix) || [])[1] || '';
+    ok('결제 고지 · 약관 제12조: 평생 이용의 뜻 + 종료·중단 시 사전 공지·제3조·제13조·관련 법령', [lt, def].every(s => TERM.test(s) && /서비스 종료·운영 중단 시/.test(s) && /사전 공지/.test(s) && /제3조/.test(s) && /제13조/.test(s) && /관련 법령/.test(s)), [lt, def]);
+    ok('랜딩 안내 · FAQ · 내 계급: 서비스가 운영되는 동안', [free, faq].every(s => /서비스가 운영되는 동안 기간 제한 없이/.test(s) && /관련 법령에 따라/.test(s) && !/평생/.test(s)) && src('js/rank.js').includes('서비스가 운영되는 동안 기간 제한 없이 이용할 수 있어요'), [free, faq]);
+    const key = s => { let i = 0; return s.replace(/\d+(?:[,.]\d+)*/g, () => '{' + i++ + '}'); }; // soloI18n.t() 와 같은 방식
+    ok('위 문장의 영/일 번역 있음', ['en', 'ja'].every(l => [lt, def, free, faq].every(s => s && src('soloI18n.' + l + '.js').includes(JSON.stringify(key(s)) + ': ')))); }
   // v64.42 코드 칸 하나 · 접힘 없음 · 예시 없음
   const si = src('soloInvite.js'), rk = src('js/rank.js'), one = (s, x) => s.split(x).length === 2;
   ok('코드 칸 하나 — 같은 라벨 · placeholder · 접힘 없음(카드 · 잠금 화면 · 내 계급)', [si, rk].every(s => one(s, '>🎟️ 무료이용 코드 넣기</p>') && one(s, 'placeholder="코드를 입력해 주세요" aria-label="코드 입력"') && one(s, '>등록</button>') && !/<details|<summary/.test(s)));

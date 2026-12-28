@@ -329,7 +329,7 @@
   }
   const freeText = m => !m ? '로그인하면 무료 기간이 여기 보여요' : pocketNow() ? '📒 용돈기입장은 계속 무료예요' : (m.lifetimeFree || m.isMaster || m.lifetime) ? '🎁 평생 무료' : (m.freeUntil || 0) > Date.now() ? '🎁 ' + fmtDate(m.freeUntil) + '까지 무료' : '🎁 지금은 남은 무료 기간이 없어요 — 무료코드를 넣으면 14일이 더 붙어요';
   // v64.2 결제 버튼 앞 유의사항(약관 제12조와 같은 뜻) — 「내 계급」(js/rank.js)도 이 문구를 그대로 씀
-  const LIFETIME_TERMS = '9,900원 평생 이용권은 가게콕핏 앱(장부·분석·엑셀·문자 도우미·영수증함 등) 평생 이용권이며, 배달앱·포스 등 외부 사이트 자동 연동은 각 플랫폼의 보안·운영 정책 변경으로 제한될 수 있습니다. 이 경우 이메일 영수증, 안드로이드 문자 도우미, 영수증 사진 공유 등 대체 자동 입력 방식으로 지원됩니다.';
+  const LIFETIME_TERMS = '9,900원 평생 이용권은 가게콕핏 앱(장부·분석·엑셀·문자 도우미·영수증함 등) 이용권입니다. ‘평생 이용’은 서비스가 정상적으로 운영되는 기간 동안 추가 기간 제한 없이 이용하는 것을 뜻하며, 서비스 종료·운영 중단 시에는 사전 공지 등 이용약관 제3조·제13조와 관련 법령에 따릅니다. 배달앱·포스 등 외부 사이트 자동 연동은 각 플랫폼의 보안·운영 정책 변경으로 제한될 수 있습니다. 이 경우 이메일 영수증, 안드로이드 문자 도우미, 영수증 사진 공유 등 대체 자동 입력 방식으로 지원됩니다.';
   const buyHtml = () => !(M && M.lifetime) && buyVisible(PAYWALL_ENABLED, TEST, PLAY_OK) ? '<div class="kiv-sec"><p class="kiv-terms">' + LIFETIME_TERMS + '</p><button type="button" class="kiv-btn warm" data-kiv="buy">가게콕핏 9,900원 평생이용 · 대통령 진급</button><p class="kiv-note">근태앱 이용권은 별도 상품이에요</p></div>' : '';
   // 코드 칸은 하나(v64.42): 무료코드 · 평생코드 · 친구 코드 · 사장님 코드 모두 여기서. 코드 모양을 짐작하지 못하게 예시는 보여 주지 않는다
   const formHtml = () => { const lock = lockMsg(); return '<div class="kiv-sec kiv-have"><p class="kiv-lab">🎟️ 무료이용 코드 넣기</p><div class="kiv-row"><input class="kiv-in" data-kiv="in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="코드를 입력해 주세요" aria-label="코드 입력" value="' + esc(PRE) + '"><button type="button" class="kiv-btn dark kiv-reg" data-kiv="reg">등록</button></div><p class="kiv-msg" data-kiv="msg" aria-live="polite"' + (lock ? ' data-ok="0">' + esc(lock) : '>') + '</p></div>'; };

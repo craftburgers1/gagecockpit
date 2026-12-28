@@ -116,7 +116,7 @@
           '<p class="muted small" style="text-align:center;margin:8px 0 0">친구가 링크로 들어와 시작하면 둘 다 7일씩 더 받아요</p>' +
           '<div class="rk-code"><span>내 초대 코드</span>' + (code ? '<b>' + esc(code) + '</b><button class="btn sm ghost" data-rk="copy">복사</button>' : '<b class="rk-wait">코드 준비 중이에요</b>') + '</div>' +
           codeForm() +
-          '<div class="rk-life">' + (life ? '<p><b>👑 평생 이용 중이에요</b></p>' : '<p><b>👑 평생이용 9,900원</b> · 바로 대통령 진급</p>' + '<p class="rk-terms">' + esc(inv.LIFETIME_TERMS || '') + '</p>' +
+          '<div class="rk-life">' + (life ? '<p><b>👑 평생 이용 중이에요</b></p><p class="muted small">서비스가 운영되는 동안 기간 제한 없이 이용할 수 있어요</p>' : '<p><b>👑 평생이용 9,900원</b> · 바로 대통령 진급</p>' + '<p class="rk-terms">' + esc(inv.LIFETIME_TERMS || '') + '</p>' +
             (inv.canBuy() ? '<button class="btn pri block" data-rk="buy">9,900원 결제하기</button>' : '<p class="muted small">Play 스토어 앱에서 열면 결제할 수 있어요</p>')) +
           '<p class="small" style="margin:12px 0 0"><button class="link" data-rk="restore">구매 복원</button> <span class="muted">· 근태앱 이용권은 따로예요</span></p></div>';
       } else if (s.kind === 'local') h += '<button class="btn pri block" data-rk="login" style="margin:20px 0 8px">' + GC.ui.google() + '구글로 로그인하기</button>' + (window.soloSns ? soloSns.button('data-act="login-kakao"') : '');
