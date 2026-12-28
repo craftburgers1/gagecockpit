@@ -1,4 +1,4 @@
-/* soloInvite.js — v64.41 🔒 코드 연속 오입력 차단(5회 → 10·20·40·60분) · v64.40 첫 로그인 7일 · 무료코드 +14일(상시) · ?code=/?promo= 자동 적용 · 가족·친지 평생코드 칸 · v62.37 📒 용돈기입장(pocket) 모드는 계속 무료(잠금·14일·기간 배지 제외 — 배지는 「무료」) · v62.36 🎁 첫 로그인 14일 무료(기록 없는 계정만 1번) · v62.35 🏷️ 머리글 이용권 배지(planBadge) · 💳 Play 결제 되는 앱(v3 내부 테스트)에선 잠금 꺼져도 결제 버튼 · v62.34 📤 원탭 초대(링크만으로 7일) · 💳 Play 결제 · v62.33 🎟️ 초대코드 · 🎖️ 계급 · 잠금(게이트) 화면 (2D·3D 공용, 페이지 어댑터 방식)
+/* soloInvite.js — v64.42 🎟️ 코드 칸 하나로 통합(처음부터 펼침 · 예시 없음) · v64.41 🔒 코드 연속 오입력 차단(5회 → 10·20·40·60분) · v64.40 첫 로그인 7일 · 무료코드 +14일(상시) · ?code=/?promo= 자동 적용 · 평생코드 칸 · v62.37 📒 용돈기입장(pocket) 모드는 계속 무료(잠금·14일·기간 배지 제외 — 배지는 「무료」) · v62.36 🎁 첫 로그인 14일 무료(기록 없는 계정만 1번) · v62.35 🏷️ 머리글 이용권 배지(planBadge) · 💳 Play 결제 되는 앱(v3 내부 테스트)에선 잠금 꺼져도 결제 버튼 · v62.34 📤 원탭 초대(링크만으로 7일) · 💳 Play 결제 · v62.33 🎟️ 초대코드 · 🎖️ 계급 · 잠금(게이트) 화면 (2D·3D 공용, 페이지 어댑터 방식)
  * 저장: users/{uid}/membership/main = { inviteCode, freeUntil(ms), lifetimeFree, lifetime, isMaster, paidRank, staffLifetime,
  *        usedCodes[], inviteCount, creditedRefs[], refSent, refCode, presidentGranted, welcomeAt }
  *       inviteCodes/{KOK-XXXX} = { uid, at }        — 코드 주인 확인(겹치면 5~6자리)
@@ -16,7 +16,7 @@
   ];
   // 사장님 전용 코드 — 원문은 저장소에 두지 않는다. SHA-256(대문자·띄어쓰기 없앤 코드)
   const MASTER_HASH = 'e65d0ee86c22942da7b35d682ab5ca5c67cb2e88a24d3216fcca2048000a263d';
-  // 가족·친지 평생코드 — 위와 같은 방식(원문 없음). 코드를 바꿀 때는 이 한 줄만 교체
+  // 평생코드 — 위와 같은 방식(원문 없음). 코드를 바꿀 때는 이 한 줄만 교체
   const FAMILY_HASH = 'd44f10b9eed26ca64bff68213309d4fe24b9b1e6d78e7eb5f12ed7311156e7ea';
   const RANKS = [['훈련병', 0], ['이병', 1], ['일병', 2], ['상병', 3], ['병장', 5], ['하사', 7], ['중사', 10], ['상사', 13], ['소위', 16], ['중위', 20],
     ['대위', 25], ['소령', 30], ['중령', 36], ['대령', 42], ['준장', 50, '⭐'], ['소장', 65, '⭐⭐'], ['중장', 80, '⭐⭐⭐'], ['대장', 100, '⭐⭐⭐⭐'], ['대통령', 150, '🏆']];
@@ -304,7 +304,7 @@
       '.kiv-row>.kiv-in{flex:1 1 auto;min-width:0}.kiv-row>.kiv-reg{flex:0 0 auto;min-width:76px;padding:0 16px;white-space:nowrap}' + // 좁은 화면에서도 「등록」 한 줄
       '.kiv-btn.kiv-share{min-height:52px;font-size:16px;font-weight:800}.kiv-btn.kiv-share.big{min-height:56px;font-size:17px}' +
       '.kiv-link{display:block;margin:4px auto 0;min-height:32px;border:0;background:none;color:var(--muted-ink,#6b665d);font:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer}' +
-      '.kiv-have>summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--muted-ink,#6b665d);min-height:32px;line-height:32px}.kiv-have[open]>summary{margin-bottom:6px}' +
+      '.kiv-sec>p.kiv-lab{font-size:16px;color:var(--ink,#1e1c18)}' +
       '.kiv-wel{text-align:center}.kiv-wel .v57kok{display:block;width:84px;height:80px;margin:0 auto 6px;color:var(--ink,#1e1c18)}.kiv-wel h2{margin-bottom:8px}.kiv-wel p.kiv-lead{margin:0 0 14px;font-size:14px;line-height:1.6;color:var(--muted-ink,#6b665d)}' +
       'a.kiv-btn{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}' +
       '.kiv-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;background:var(--espresso,#1e1c18);color:var(--on-dark,#f4f1ec);font-size:14px;font-weight:800;padding:12px 18px;border-radius:999px;box-shadow:0 10px 24px -12px rgba(0,0,0,.5);max-width:90vw;text-align:center}';
@@ -327,8 +327,8 @@
   // v64.2 결제 버튼 앞 유의사항(약관 제12조와 같은 뜻) — 「내 계급」(js/rank.js)도 이 문구를 그대로 씀
   const LIFETIME_TERMS = '9,900원 평생 이용권은 가게콕핏 앱(장부·분석·엑셀·문자 도우미·영수증함 등) 평생 이용권이며, 배달앱·포스 등 외부 사이트 자동 연동은 각 플랫폼의 보안·운영 정책 변경으로 제한될 수 있습니다. 이 경우 이메일 영수증, 안드로이드 문자 도우미, 영수증 사진 공유 등 대체 자동 입력 방식으로 지원됩니다.';
   const buyHtml = () => buyVisible(PAYWALL_ENABLED, TEST, PLAY_OK) ? '<div class="kiv-sec"><p class="kiv-terms">' + LIFETIME_TERMS + '</p><button type="button" class="kiv-btn warm" data-kiv="buy">가게콕핏 9,900원 평생이용 · 대통령 진급</button><p class="kiv-note">근태앱 이용권은 별도 상품이에요</p></div>' : '';
-  const codeBox = (label, ph, aria, val, lock) => '<details class="kiv-sec kiv-have"' + (val || lock ? ' open' : '') + '><summary>' + label + '</summary><div class="kiv-row"><input class="kiv-in" data-kiv="in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + ph + '" aria-label="' + aria + '" value="' + esc(val) + '"><button type="button" class="kiv-btn dark kiv-reg" data-kiv="reg">등록</button></div><p class="kiv-msg" data-kiv="msg" aria-live="polite"' + (lock ? ' data-ok="0">' + esc(lock) : '>') + '</p></details>';
-  const formHtml = () => codeBox('코드가 있어요', '예: COCKPIT2027', '코드 입력', PRE, lockMsg()) + codeBox('💛 가족·친지 평생코드가 있어요', '평생코드를 입력해 주세요', '평생코드 입력', '', lockMsg());
+  // 코드 칸은 하나(v64.42): 무료코드 · 평생코드 · 친구 코드 · 사장님 코드 모두 여기서. 코드 모양을 짐작하지 못하게 예시는 보여 주지 않는다
+  const formHtml = () => { const lock = lockMsg(); return '<div class="kiv-sec kiv-have"><p class="kiv-lab">🎟️ 무료이용 코드 넣기</p><div class="kiv-row"><input class="kiv-in" data-kiv="in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="코드를 입력해 주세요" aria-label="코드 입력" value="' + esc(PRE) + '"><button type="button" class="kiv-btn dark kiv-reg" data-kiv="reg">등록</button></div><p class="kiv-msg" data-kiv="msg" aria-live="polite"' + (lock ? ' data-ok="0">' + esc(lock) : '>') + '</p></div>'; };
   const shareBtn = big => '<button type="button" class="kiv-btn warm kiv-share' + (big ? ' big' : '') + '" data-kiv="share">📤 카톡·문자로 친구 초대하기' + (big ? '' : ' (7일 무료)') + '</button>';
   function cardHtml() {
     const m = M, r = rankOf(m ? m.inviteCount : 0, m && m.paidRank), code = m ? (m.inviteCode || MYCODE) : '';
@@ -350,7 +350,7 @@
     box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.kiv === 'in') { e.target.closest('.kiv-have').querySelector('[data-kiv="reg"]').click(); } if (e.key === 'Escape' && box.id === 'kivCard') close(); });
   }
   function paint() {
-    const c = document.querySelector('#kivCard .kiv-card'); if (c) { const keep = [...c.querySelectorAll('.kiv-have')].map(d => { const g = d.querySelector('[data-kiv="msg"]'); return { open: d.open, val: d.querySelector('[data-kiv="in"]').value, msg: g.textContent, ok: g.dataset.ok }; }); c.innerHTML = '<button type="button" class="kiv-x" data-kiv="x" aria-label="닫기">✕</button>' + cardHtml(); c.querySelectorAll('.kiv-have').forEach((d, i) => { const k = keep[i]; if (!k) return; if (k.open) d.open = true; if (k.val && k.ok !== '1') d.querySelector('[data-kiv="in"]').value = k.val; if (k.msg && !lockMsg() && !/^입력이 너무 많아요/.test(k.msg)) { const g = d.querySelector('[data-kiv="msg"]'); g.textContent = k.msg; g.dataset.ok = k.ok; } }); }
+    const c = document.querySelector('#kivCard .kiv-card'); if (c) { const old = c.querySelector('.kiv-have'), val = old && old.querySelector('[data-kiv="in"]').value, msg = old && old.querySelector('[data-kiv="msg"]'); c.innerHTML = '<button type="button" class="kiv-x" data-kiv="x" aria-label="닫기">✕</button>' + cardHtml(); if (old) { const ok = msg.dataset.ok, n = c.querySelector('[data-kiv="msg"]'); if (val && ok !== '1') c.querySelector('[data-kiv="in"]').value = val; if (msg.textContent && !lockMsg() && !/^입력이 너무 많아요/.test(msg.textContent)) { n.textContent = msg.textContent; n.dataset.ok = ok; } } }
     const wb = document.querySelector('#kivWel [data-kiv="wgo"]'); if (wb) wb.innerHTML = live() ? '7일 혜택 받기' : (window.soloSns && soloSns.google ? soloSns.google('w i') : '') + '구글로 시작하고 7일 받기';
     const sub = M ? (() => { const r = rankOf(M.inviteCount, M.paidRank); return '🎖️ ' + r.name + ' · 초대 ' + (M.inviteCount || 0) + '명'; })() : '무료 코드 · 친구 초대';
     document.querySelectorAll('[data-kiv-sub]').forEach(s => { if (s.textContent !== sub) s.textContent = sub; });

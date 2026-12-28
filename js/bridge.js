@@ -1,6 +1,6 @@
 /* 가게콕핏 — 오리지널 기능 잇기
    원래 가게콕핏(2d.html · 3d.html)의 공용 모듈을 이 앱에 그대로 붙여요. 저장 자리와 규칙은 원래 앱과 같아요.
-   - soloInvite.js: 초대코드(KOK-) · 무료코드 +14일(?code= 자동 적용) · 가족·친지 평생코드 · 친구 초대 +7일 · 계급 · 9,900원 평생이용권 · 잠금 스위치(PAYWALL_ENABLED) · ?testgate=1 미리보기
+   - soloInvite.js: 초대코드(KOK-) · 무료코드 +14일(?code= 자동 적용) · 평생코드 · 친구 초대 +7일 · 계급 · 9,900원 평생이용권 · 잠금 스위치(PAYWALL_ENABLED) · ?testgate=1 미리보기
                     · Google Play 결제(cockpit_lifetime_9900) · 첫 로그인 7일 · 용돈기입장 무료 — users/{uid}/membership/main
    - soloBoard.js:  사장님 게시판 (자체 화면, community_board)
    - 예전 화면에서 그대로 쓰는 기능: 2d.html?open=키 로 그 기능 창을 바로 열어요(꾸미기 · 스티커 샵 · 구글 시트 · 언어 · 사용설명서).

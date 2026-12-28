@@ -1,5 +1,5 @@
 // v62.33~v62.37 (v62.37 📒 용돈기입장 모드 무료 예외 포함) 초대코드·이용권 배지·결제 버튼 노출·계급·게이트·원탭 초대 링크 계산 확인(무의존). 실행: 저장소 폴더에서 node tools/invite-check.js — 실패가 하나라도 있으면 exit 1
-// 사장님 코드 · 가족·친지 평생코드 확인은 원문을 저장소에 두지 않으므로 선택: MASTER=코드원문 FAMILY=코드원문 node tools/invite-check.js
+// 사장님 코드 · 평생코드 확인은 원문을 저장소에 두지 않으므로 선택: MASTER=코드원문 FAMILY=코드원문 node tools/invite-check.js
 const I = require('../soloInvite.js');
 const DAY = 864e5, NOW = Date.parse('2026-12-17T03:00:00Z'); // 한국 2026-12-17 12:00
 let fail = 0;
@@ -64,7 +64,7 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('?code= · ?promo= 파싱(대문자 · 공백 제거 · code 먼저)', I.urlCode('?code=cockpit%202027') === F && I.urlCode('?promo=COCKPIT2027&x=1') === F && I.urlCode('?code=COCKPIT2027&promo=OTHER1') === F);
   ok('모양이 아니면 무시', ['', '?code=', '?code=ab', '?code=%3Cimg%20src%3Dx%3E', '?ref=KOK-ABCD'].every(q => I.urlCode(q) === ''));
 
-  // 가족·친지 평생코드: 해시 비교 · 가게콕핏만 평생
+  // 평생코드: 해시 비교 · 가게콕핏만 평생
   a = I.applyCode({ freeUntil: NOW + DAY, usedCodes: [F] }, 'x', NOW, false, '', true);
   ok('평생코드 → lifetimeFree · usedCodes 만(근태앱 · 계급 · 사장님 권한 없음)', a.ok && a.patch.lifetimeFree === true && Object.keys(a.patch).sort().join() === 'lifetimeFree,usedCodes' && a.patch.usedCodes.join() === F + ',FAMILY', a);
   ok('평생코드 1계정 1회', (x => x.ok && x.had && !x.patch)(I.applyCode(a.patch, 'x', NOW, false, '', true)));
@@ -189,7 +189,11 @@ const ok = (name, pass, info) => { if (!pass) fail++; console.log((pass ? 'PASS 
   ok('2D attach 에 pocket 어댑터(v24IsPocket)', /pocket:/.test(at2) && /v24IsPocket/.test(at2));
   ok('3D attach 에 pocket 어댑터', /pocket:/.test(at3));
   ok('2D 무료 배지 CSS', d2.includes('#v48Plan[data-kind="free"]'));
-  ok('버전 세 곳 v64.41', d2.includes("window.APP_VERSION = 'v64.41'") && d3.includes("const APP_VERSION = 'v64.41'") && src('sw.js').includes("const VERSION = 'v64.41'"));
+  ok('버전 세 곳 v64.42', d2.includes("window.APP_VERSION = 'v64.42'") && d3.includes("const APP_VERSION = 'v64.42'") && src('sw.js').includes("const VERSION = 'v64.42'"));
+  // v64.42 코드 칸 하나 · 접힘 없음 · 예시 없음
+  const si = src('soloInvite.js'), rk = src('js/rank.js'), one = (s, x) => s.split(x).length === 2;
+  ok('코드 칸 하나 — 같은 라벨 · placeholder · 접힘 없음(카드 · 잠금 화면 · 내 계급)', [si, rk].every(s => one(s, '>🎟️ 무료이용 코드 넣기</p>') && one(s, 'placeholder="코드를 입력해 주세요" aria-label="코드 입력"') && one(s, '>등록</button>') && !/<details|<summary/.test(s)));
+  ok('화면 파일에 예시 코드 없음', ['index.html', 'app.html', '2d.html', '3d.html', 'js/rank.js', 'js/bridge.js', 'ai-agent.txt', 'ai-agent-pocket.txt'].every(f => !/COCKPIT\d{4}/i.test(src(f))) && !/예: ?COCKPIT/i.test(si));
   // v63 통합판: 안쪽 화면(app.html · js/bridge.js)도 같은 모듈을 붙인다 — 용돈기입장 무료 어댑터 · 로그인 · Firestore 함수
   const br = src('js/bridge.js'), ap = src('app.html');
   ok('app.html 이 soloInvite.js 를 bridge.js 보다 먼저 읽음', ap.indexOf('soloInvite.js') > 0 && ap.indexOf('soloInvite.js') < ap.indexOf('js/bridge.js'));

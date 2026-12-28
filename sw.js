@@ -1,6 +1,7 @@
 // 가게콕핏(통합판 · https://gagecockpit.com/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.42 — 코드 칸을 「🎟️ 무료이용 코드 넣기」 하나로 통합(처음부터 펼침 · 예시 코드 제거) · 셸 파일 목록 변화 없음
 // v64.41 — 코드 연속 오입력 차단: 5회 틀리면 10분, 반복되면 20 · 40 · 60분(무료코드 · 평생코드 칸 · ?code= 자동 적용이 한 횟수) · 셸 파일 목록 변화 없음
-// v64.40 — 가게 모드 첫 로그인 7일 무료 · 무료코드 +14일(상시) · ?code=/?promo= 자동 적용 · 가족·친지 평생코드 칸 · 안내 문구 통일 · 셸 파일 목록 변화 없음
+// v64.40 — 가게 모드 첫 로그인 7일 무료 · 무료코드 +14일(상시) · ?code=/?promo= 자동 적용 · 평생코드 칸 · 안내 문구 통일 · 셸 파일 목록 변화 없음
 // v64.39 — 구글 로그인 버튼(app · 2d · 3d · 초대 카드)에 공식 4색 G 로고(그림은 soloSns.js 한 곳) · 셸 파일 목록 변화 없음
 // v64.38 — 「게시판」 이름을 「커뮤니티」로(보이는 글자만) · 홈 인사말 옆 「자영업 커뮤니티」 버튼(가게 모드) · 셸 파일 목록 변화 없음
 // v64.37 — 「어제 매출」: 묶음 항목 「배달 매출」은 금액이 있을 때만 · 다른 매출이 있는 날 비어 있는 배달앱은 재촉하지 않음 · 「매출 더 적기」 · 셸 파일 목록 변화 없음
@@ -54,7 +55,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.41';
+const VERSION = 'v64.42';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',

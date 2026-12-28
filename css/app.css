@@ -508,7 +508,7 @@ button.bar-r.tap:active { background: var(--bg2); }
 .rk-code { display: flex; align-items: center; gap: 12px; margin: 16px 0 4px; }
 .rk-code span { color: var(--sub); font-size: .88rem; flex: none; } .rk-code b { flex: 1; min-width: 0; font-size: 1.2rem; letter-spacing: .06em; }
 .rk-code b.rk-wait { font-size: .95rem; letter-spacing: 0; color: var(--mute); font-weight: 500; }
-.rk-have summary { cursor: pointer; color: var(--sub); font-size: .9rem; min-height: 44px; display: flex; align-items: center; }
+.rk-have { margin: 20px 0; } .rk-lab { margin: 0 0 8px; font-size: 1.05rem; font-weight: 800; } .rk-lock { margin: 8px 2px 0; font-size: .9rem; font-weight: 700; }
 .rk-in { display: flex; gap: 8px; } .rk-in input { flex: 1; min-width: 0; min-height: 48px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--card); padding: 0 12px; text-transform: uppercase; font-size: 1rem; }
 .rk-life { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line); } .rk-life p { margin: 0 0 12px; }
 .rk-test { margin-top: 24px; } .rk-tests { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
