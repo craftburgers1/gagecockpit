@@ -343,11 +343,14 @@
   function yesterdaySheet() {
     const y = st.yesterday();
     const html = '<p class="muted" style="margin-top:0">' + esc(u.longDate(y.date)) + '</p>' +
-      '<div class="panel">' + y.list.map((x) => '<div class="item"><span class="status-dot ' + (x.amt ? 'ok' : 'late') + '"></span><div class="it"><b>' + esc(x.c) + '</b><span>' + (x.amt ? '적혀 있어요' : '아직 비어 있어요') + '</span></div><span class="ia">' + (x.amt ? u.won(x.amt) : '-') + '</span></div>').join('') +
+      '<div class="panel">' + y.list.map((x) => x.quiet
+        ? '<button type="button" class="item" data-d="one" data-c="' + esc(x.c) + '"><span class="status-dot none"></span><div class="it"><b>' + esc(x.c) + '</b><span>주문 없음 · 필요하면 적기</span></div>' + ic('chev') + '</button>'
+        : '<div class="item"><span class="status-dot ' + (x.amt ? 'ok' : 'late') + '"></span><div class="it"><b>' + esc(x.c) + '</b><span>' + (x.amt ? '적혀 있어요' : '아직 비어 있어요') + '</span></div><span class="ia">' + (x.amt ? u.won(x.amt) : '-') + '</span></div>').join('') +
       '<div class="item"><div class="it"><b>어제 합계</b></div><span class="ia" style="font-weight:600">' + u.won(y.total) + '</span></div></div>' +
-      (y.missing.length ? '<button class="btn pri block" data-d="fill">빠진 ' + y.missing.length + '곳 이어서 적기</button>' : '<p class="muted" style="text-align:center">어제 매출은 빠짐없이 적혀 있어요.</p>');
+      (y.missing.length ? '<button class="btn pri block" data-d="fill">빠진 ' + y.missing.length + '곳 이어서 적기</button>' : y.quiet.length ? '<button class="btn soft block" data-d="more">매출 더 적기</button>' : y.total ? '<p class="muted" style="text-align:center">어제 매출을 다 적으셨어요.</p>' : '');
     const el = ui.sheet(html, { title: '어제 매출' });
-    el.addEventListener('click', (e) => { if (e.target.closest('[data-d="fill"]')) { ui.closeSheet(el); GC.flows.fillYesterday(); } });
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (!b) return; ui.closeSheet(el);
+      if (b.dataset.d === 'fill') GC.flows.fillYesterday(); else GC.flows.addYesterday(b.dataset.c); });
   }
 
   // ───────── 영수증함 ─────────

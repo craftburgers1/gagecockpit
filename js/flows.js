@@ -222,12 +222,24 @@
     const steps = y.missing.map((c, i) => ({ name: c, q: '어제 ' + esc(c) + '은 얼마였어요?', lead: hintFor(c), skip: '없었어요', skipKeys: ['a' + i], next: () => '다음',
       body: (f) => lastHtml(c, y.date) + ui.amountPad(f, 'a' + i), check: (f) => f['a' + i] > 0 ? '' : '금액을 눌러 주세요. 어제 이 매출이 없었으면 "없었어요"를 누르세요.' }));
     steps.push({ name: '확인', q: '어제 매출을 이렇게 적을게요.', next: () => '장부에 적기',
-      body: (f) => '<div class="receipt">' + y.list.map((x) => { const i = y.missing.indexOf(x.c); const v = i >= 0 ? f['a' + i] || 0 : x.amt;
+      body: (f) => '<div class="receipt">' + y.list.filter((x) => !x.quiet).map((x) => { const i = y.missing.indexOf(x.c); const v = i >= 0 ? f['a' + i] || 0 : x.amt;
         return '<div class="r"><span>' + esc(x.c) + (i >= 0 ? '' : ' <span class="tag">적혀 있음</span>') + '</span><b>' + (v ? u.won(v) : '없음') + '</b></div>'; }).join('') +
         '<div class="r total"><span>어제 합계</span><b>' + u.won(y.list.reduce((a, x) => { const i = y.missing.indexOf(x.c); return a + (i >= 0 ? f['a' + i] || 0 : x.amt); }, 0)) + '</b></div></div>' });
     ui.ask({ name: '어제 매출', form: f, steps, finish: (f) => {
       const k = st.track(() => y.missing.forEach((c, i) => { if (f['a' + i] > 0) st.add({ type: 'sales', date: y.date, category: c, amount: f['a' + i], memo: '' }); }));
       ui.undoToast(k.n ? '어제 매출 ' + k.n + '건을 적었어요' : '적을 것이 없었어요', k.n && k.undo); ui.refresh();
+    } });
+  }
+  // v64.37 조용히 둔 배달앱 매출을 한 곳만 적기. c 가 없으면 어디인지 먼저 고른다
+  function addYesterday(c) {
+    const y = st.yesterday();
+    if (!c && y.quiet.length === 1) c = y.quiet[0];
+    const steps = [{ name: '얼마', q: (f) => '어제 ' + esc(f.c) + '은 얼마였어요?', lead: (f) => hintFor(f.c),
+      body: (f) => lastHtml(f.c, y.date) + ui.amountPad(f, 'a'), check: (f) => f.a > 0 ? '' : '금액을 눌러 주세요.' }];
+    if (!c) steps.unshift({ name: '어디서', q: '어디 매출을 더 적을까요?', auto: true, body: (f) => '<div class="pills col">' + y.quiet.map((x) => ui.pill('c', x, x, f.c)).join('') + '</div>', check: (f) => f.c ? '' : '하나를 골라 주세요.' });
+    ui.ask({ name: '어제 매출', form: { c: c || '', a: '' }, keep: ['c'], steps, last: '장부에 적기', finish: (f) => {
+      const k = st.track(() => st.add({ type: 'sales', date: y.date, category: f.c, amount: f.a, memo: '' }));
+      ui.undoToast('어제 ' + f.c + '을 적었어요', k.undo); ui.refresh();
     } });
   }
   function hintFor(c) {
@@ -289,5 +301,5 @@
     ], finish: (f) => { c.goal = f.goal; st.save(); ui.toast('목표를 ' + u.josa(u.man(f.goal), '으로', '로') + ' 정했어요'); ui.refresh(); } });
   }
 
-  GC.flows = { setup, write, fillYesterday, fixedAll, fixedAmounts, goal, hintFor };
+  GC.flows = { setup, write, fillYesterday, addYesterday, fixedAll, fixedAmounts, goal, hintFor };
 })(window.GC);

@@ -306,13 +306,17 @@
     const c = S.config; if (!c) return [];
     return c.sales.filter((x) => !TOTAL_RE.test(x) && !/기타|포장/.test(x));
   }
-  // 어제 매출 확인
+  // v64.37 앱별 매출과 겹치는 묶음 항목 「배달 매출」: 금액이 있을 때만 보여 준다
+  const DELIV_ALL = /^배달(\s*매출)?$/, DELIV_APP = /배달|배민|쿠팡|요기요|땡겨요/;
+  // 어제 매출 확인. missing = 적어 달라고 알릴 곳, quiet = 비어 있어도 조용히 두는 배달앱(그날 다른 매출이 있을 때)
   function yesterday() {
     const d = u.addDays(u.today(), -1);
     const rows = S.ledger.filter((e) => e.date === d && e.type === 'sales');
-    const list = salesChannels().map((c) => ({ c, amt: rows.filter((e) => e.category === c).reduce((a, e) => a + e.amount, 0) }));
-    rows.forEach((e) => { if (!list.find((x) => x.c === e.category)) list.push({ c: e.category, amt: e.amount }); });
-    return { date: d, list, total: list.reduce((a, x) => a + x.amt, 0), missing: list.filter((x) => !x.amt).map((x) => x.c) };
+    const names = Array.from(new Set(salesChannels().filter((c) => !DELIV_ALL.test(c.trim())).concat(rows.map((e) => e.category))));
+    const list = names.map((c) => ({ c, amt: rows.filter((e) => e.category === c).reduce((a, e) => a + e.amount, 0) })).filter((x) => x.amt || !DELIV_ALL.test(x.c.trim()));
+    const some = list.some((x) => x.amt);
+    list.forEach((x) => { x.quiet = !x.amt && some && DELIV_APP.test(x.c); });
+    return { date: d, list, total: list.reduce((a, x) => a + x.amt, 0), missing: list.filter((x) => !x.amt && !x.quiet).map((x) => x.c), quiet: list.filter((x) => x.quiet).map((x) => x.c) };
   }
 
   // 이번 달에 아직 안 적은 고정비 (지난달에 있었던 것)

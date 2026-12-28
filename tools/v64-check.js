@@ -657,7 +657,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       await p.waitForSelector('h1.hello', { timeout: 5000 }); await sleep(1000);
       // 어제(12/20 일요일) 첫 채널만 남기고 비운다 · 쉬는 날/시작일 조건은 끈다
       const miss = await p.evaluate(() => { const S = GC.store.S; delete S.setupAt; S.config.offDays = []; S.closed = {}; S.seen = {};
-        const y0 = GC.store.yesterday(); const keep = y0.list[0].c;
+        const y0 = GC.store.yesterday(); const keep = y0.list.map((x) => x.c).find((c) => /배민/.test(c)) || y0.list[0].c; // v64.37 배달앱만 남기면 홀 매출이 빠진 곳
         S.ledger = S.ledger.filter((e) => !(e.date === y0.date && e.type === 'sales' && e.category !== keep));
         if (!S.ledger.some((e) => e.date === y0.date && e.type === 'sales')) GC.store.add({ date: y0.date, type: 'sales', category: keep, amount: 500000 });
         GC.ui.home(); return GC.store.yesterday(); });
