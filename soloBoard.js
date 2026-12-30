@@ -562,6 +562,7 @@
       root.innerHTML = '<div class="sb-wrap"></div><div class="sb-toast" role="status" aria-live="polite"></div>';
       root.addEventListener('click', onClick); root.addEventListener('input', onInput); root.addEventListener('change', onChange); root.addEventListener('keydown', onKey);
       root.addEventListener('touchstart', onTouchStart, { passive: true }); root.addEventListener('touchend', onTouchEnd, { passive: true });
+      if (window.soloStretch) window.soloStretch.bind(root); // v64.50 끝에서 늘어나는 효과(아래에서 touch 를 밖으로 안 내보내므로 여기서 직접)
       // 3D 화면에서는 바닥의 시점 조작이 같이 움직이지 않게 막는다(2D에서는 영향 없음)
       ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'keyup'].forEach(function (t) { root.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
     }

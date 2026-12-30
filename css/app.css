@@ -47,7 +47,8 @@ a { color: var(--gold-ink); }
 h1, h2, h3, .iv-q, .cf-msg { text-wrap: balance; } /* v64.9 짧은 제목 끝줄에 한 글자만 남지 않게 */
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 10px; }
 
-#app { max-width: 560px; margin: 0 auto; min-height: 100vh; position: relative; }
+#app { max-width: 560px; margin: 0 auto; min-height: 100vh; position: relative; overflow-y: clip; } /* v64.50 clip: 맨 위에서 늘어나도(soloStretch.js) 문서 길이가 그대로 */
+[data-motion="off"], [data-motion="off"] body { overscroll-behavior-y: none; }
 #view { padding: 0 24px calc(48px + env(safe-area-inset-bottom)); transition: opacity .32s var(--ease), transform .32s var(--ease); }
 #view.in-r { opacity: 0; transform: translateX(18px); transition: none; }
 #view.in-l { opacity: 0; transform: translateX(-18px); transition: none; }
@@ -155,7 +156,7 @@ button, [data-act], .pill, .item { touch-action: manipulation; -webkit-tap-highl
 .iv-top .t b { color: var(--ink); font-weight: 600; margin-right: 8px; }
 .iv-prog { height: 3px; margin: 8px 12px 0; background: var(--line); border-radius: 99px; overflow: hidden; }
 .iv-prog i { display: block; height: 100%; width: 0; background: var(--gold); border-radius: 99px; transition: width .45s var(--ease); }
-#ivScroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#ivScroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .iv-step { max-width: 560px; margin: 0 auto; padding: 36px 28px 32px; transition: opacity .3s var(--ease), transform .3s var(--ease); }
 .iv-step.from-r { opacity: 0; transform: translateX(16px); transition: none; }
 .iv-step.from-l { opacity: 0; transform: translateX(-16px); transition: none; }

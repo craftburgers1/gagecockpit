@@ -240,7 +240,7 @@
 </head>
 <body>
 <!-- v57: 콕냥(고글 쓴 고양이 파일럿) — index.html 의 콕냥을 그대로 복사. <svg class="v57kok"><use href="#kok"/></svg> 로 재사용 -->
-<script>window.APP_VERSION = 'v64.49'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
+<script>window.APP_VERSION = 'v64.50'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
 <div id="v48Splash" aria-hidden="true"><img src="icons/icon-192.png" alt="" width="104" height="104"><svg class="v57kok" viewBox="0 0 120 112"><use href="#kok"/></svg><b>가게콕핏</b><p class="v59sub solo-sub" data-i18n-skip>스마트 가계부</p><span>오늘의 돈, 한눈에</span><small data-i18n-skip></small></div><script>document.querySelector('#v48Splash small').textContent = window.APP_VERSION;</script>
 <!-- v62.14: 소개의 「무료로 가게콕핏 시작하기」(?intro=1)로 들어오면 여는 화면 다음에 「피클 AI 설치하셨나요?」를 띄운다. 고를 때까지 안 사라짐 -->
 <style>
@@ -1574,6 +1574,7 @@
             <!-- v44: 버전 표기 · 버전 기록 -->
             <details id="appVersionLog" class="text-[10px] text-slate-400">
                 <summary class="cursor-pointer inline-block"><span id="appVerNow" data-i18n-skip></span> · 버전 기록</summary>
+                <p class="mt-1 leading-relaxed break-keep">v64.50 — 화면 맨 위 · 맨 아래 끝에서 더 당기면 쫀득하게 늘어났다가 부드럽게 돌아와요. 「움직이는 효과」를 끄면 이 효과도 꺼져요</p>
                 <p class="mt-1 leading-relaxed break-keep">v64.49 — 달력 위 매출 · 지출 · 남은 돈 칸을 누르면 보고 있는 달의 자세한 내용이 열리고, 금액이 두 줄로 쪼개지지 않아요</p>
                 <p class="mt-1 leading-relaxed break-keep">v64.48 — 이용약관과 개인정보 처리방침에 익명·가명 통계 활용 조항을 넣었어요. 누구인지, 어느 가게인지 알아볼 수 없게 가공한 통계로만 쓰고 원본 장부는 동의 없이 넘기지 않아요</p>
                 <p class="mt-1 leading-relaxed break-keep">v64.47 — 고정비 항목을 그 자리에서 더하고 뺄 수 있고, 이제 안 나가는 고정비는 버튼 한 번으로 종료할 수 있어요(지난 기록은 그대로)</p>
@@ -1663,7 +1664,7 @@
     <script src="soloHolidays.js"></script>
     <script src="soloPickle.js"></script>
     <script src="soloBoard.js"></script>
-    <script src="soloStretch.js"></script><!-- v48: 끝에서 더 밀면 늘어나는 효과(2D·3D 공용) -->
+    <script src="soloStretch.js"></script><!-- v64.50: 끝에서 더 당기면 늘어나는 효과 · 당겨서 새로고침 막기(공용) -->
     <!-- Application Script -->
     <script>
         const COUPANG_TRACKING_CODE = "AF4185384";
@@ -5811,7 +5812,7 @@
                 // ＋ 입력하기 창(아래에서 올라옴)
                 '#v44Sheet{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-end;justify-content:center}#v44Sheet.hidden{display:none}' +
                 '#v44Sheet .v44bd{position:absolute;inset:0;background:rgba(15,23,42,.45);opacity:0;transition:opacity .3s}' +
-                '#v44Sheet .v44sh{position:relative;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;background:#fff;border-radius:28px 28px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(15,23,42,.18);transform:translateY(100%);transition:transform .35s ' + EASE + ';display:grid;gap:12px;letter-spacing:-.02em}' +
+                '#v44Sheet .v44sh{position:relative;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:28px 28px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(15,23,42,.18);transform:translateY(100%);transition:transform .35s ' + EASE + ';display:grid;gap:12px;letter-spacing:-.02em}' +
                 '#v44Sheet.on .v44bd{opacity:1}#v44Sheet.on .v44sh{transform:none}' +
                 '#v44Sheet .v44grab{width:40px;height:4px;border-radius:999px;background:#E5E8EB;margin:0 auto 2px}' +
                 '#v44Sheet h3{font-size:19px;font-weight:800;color:#191F28;margin:0}' +
@@ -6196,8 +6197,7 @@
                 ' (날짜는 오늘 KST 로 자동 · 다른 날이면 &visit=YYYY-MM-DD)\n③ 못 들어갔으면(로그인 풀림 등) ' + BASE + '2d.html?by=pickle&ch=' + x.k + '&visit=fail&memo=사유 로 남겨 빨간 경고를 띄우고 사장님께 한 줄로 보고해.\n전체 지침: ' + BASE + 'ai-agent.txt';
 
             const css = document.createElement('style'); css.id = 'v6212Style';
-            css.textContent = 'html{overscroll-behavior-y:none}body{overscroll-behavior-y:none}' + // 브라우저 당겨서 새로고침 대신 서랍
-                '#v6212Ch{display:flex;flex-direction:column;gap:12px}#v6212Ch>.v59Hdl{align-self:center}#v6212Ch h2{margin:0;font-size:20px;font-weight:800;color:#191F28;letter-spacing:-.02em}#v6212Ch .sub{margin:2px 0 0;font-size:13px;color:#6B7684}#v6212Ch .tip{margin:0;font-size:12px;color:#8B95A1;line-height:1.5;word-break:keep-all}' +
+            css.textContent = '#v6212Ch{display:flex;flex-direction:column;gap:12px}#v6212Ch>.v59Hdl{align-self:center}#v6212Ch h2{margin:0;font-size:20px;font-weight:800;color:#191F28;letter-spacing:-.02em}#v6212Ch .sub{margin:2px 0 0;font-size:13px;color:#6B7684}#v6212Ch .tip{margin:0;font-size:12px;color:#8B95A1;line-height:1.5;word-break:keep-all}' +
                 '#v6212Ch .sum{border-radius:16px;padding:12px 14px;font-size:15px;font-weight:800;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere;background:#F2F4F6;color:#333D4B}#v6212Ch .sum.ok{background:#E7F6EC;color:#1E7B3E}#v6212Ch .sum.warn{background:#FFF4D6;color:#8A5A00}#v6212Ch .sum.bad{background:#FDECEA;color:#B42318}' +
                 '#v6212Ch .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
                 '#v6212Ch .card{display:flex;flex-direction:column;gap:8px;min-width:0;background:#fff;border:1px solid #E5E8EB;border-radius:18px;padding:12px}' +
