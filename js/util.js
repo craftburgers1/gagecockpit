@@ -61,6 +61,8 @@ window.GC = window.GC || {};
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
+  // v64.49 요약 칸(.sum3) 금액: 글자 수로 어림한 폭(--w, em)을 넘겨 CSS 가 칸에 맞게 한 줄로 줄인다
+  function fitB(t) { let w = 0; for (const c of String(t)) w += /[가-힣]/.test(c) ? 1 : /\d/.test(c) ? .62 : .34; return '<b style="--w:' + w.toFixed(2) + '">' + esc(t) + '</b>'; }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function greet() {
     const h = new Date().getHours();
@@ -105,5 +107,5 @@ window.GC = window.GC || {};
     });
   }
 
-  GC.u = { pad, ymd, today, addDays, parse, ym, daysIn, prevYm, nextYm, wd, WD, dateLabel, longDate, monthLabel, comma, won, man, readWon, pct, esc, uid, greet, reveal, revealHtml, josa, $, $$, loadScript };
+  GC.u = { pad, ymd, today, addDays, parse, ym, daysIn, prevYm, nextYm, wd, WD, dateLabel, longDate, monthLabel, comma, won, man, readWon, pct, esc, fitB, uid, greet, reveal, revealHtml, josa, $, $$, loadScript };
 })(window.GC);

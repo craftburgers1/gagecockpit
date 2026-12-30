@@ -79,7 +79,7 @@
     const bits = [];
     if (fut.length) bits.push('앞으로 나갈 돈 ' + fut.length + '건 ' + u.man(futSum));
     if (f) bits.push('이대로면 이달 말 ' + u.man(Math.round(f.net / 10000) * 10000) + ' 남을 것 같아요');
-    return '<div class="sum3 home-n two"><div><span>매출</span><b>' + u.man(m.sales) + '</b></div><div><span>가게 지출</span><b>' + u.man(m.store) + '</b></div></div>' + GC.slip.html(t) + (GC.slip.ready(t) ? marginCtx(m, k, t) : st.fixedDue(k).length ? '<button class="btn sm ghost mctx-b" data-act="fixed-in">고정비·예정 지출 넣기</button>' : '') +
+    return '<div class="sum3 home-n two"><div><span>매출</span>' + u.fitB(u.man(m.sales)) + '</div><div><span>가게 지출</span>' + u.fitB(u.man(m.store)) + '</div></div>' + GC.slip.html(t) + (GC.slip.ready(t) ? marginCtx(m, k, t) : st.fixedDue(k).length ? '<button class="btn sm ghost mctx-b" data-act="fixed-in">고정비·예정 지출 넣기</button>' : '') +
       (bits.length ? '<p class="home-f" data-act="brief">' + esc(bits.join(' · ')) + '</p>' : '');
   }
   screens.home = {
@@ -239,7 +239,7 @@
     // 3. 나간 돈
     const be = Object.entries(s.byE).sort((a, b) => b[1] - a[1]);
     if (be.length) cards.push({ eyebrow: pocket() ? l.out : '가게에서 나간 돈', h: (pocket() ? l.out : '가게 지출') + '은<br><b>' + esc(u.man(s.store)) + '</b>이에요.', body: bars(be.slice(0, 4), s.store, true) +
-      (pocket() ? '' : '<div class="kv" style="margin-top:16px"><span>매달 나가는 돈 (고정비)</span><b>' + u.won(s.fixed) + '</b><span>그때그때 쓰는 돈 (변동비)</span><b>' + u.won(s.variable) + '</b></div>'),
+      (pocket() ? '' : '<div class="kv" style="margin-top:16px">' + SPLIT(s) + '</div>'),
       note: be[0] ? esc(be[0][0]) + '에 가장 많이 썼어요.' : '' });
     // 4. 배달앱 수수료
     if (!pocket() && s.deliv) {
@@ -327,13 +327,34 @@
           (o && o.s ? '<span class="s">' + short(o.s) + '</span>' : '') + (o && o.x ? '<span class="x">-' + short(o.x) + '</span>' : '') + (S().diaries[ds] ? '<span class="dia"></span>' : '') + (GC.bridge.dayGet(ds) ? '<span class="stk">' + GC.bridge.stickerHtml(GC.bridge.dayGet(ds), sv ? 30 : 18) + '</span>' : '') + '</button>';
       }
       return '<div class="mnav"><button data-act="cal-m" data-d="-1" aria-label="지난달">' + ic('back') + '</button><b data-act="mpick" role="button" tabindex="0">' + esc(u.monthLabel(k)) + '</b><button data-act="cal-m" data-d="1" aria-label="다음 달">' + ic('back', 'flip') + '</button></div>' +
-        '<div class="sum3"><div><span>' + L().sales + '</span><b>' + u.man(s.sales) + '</b></div><div><span>' + L().out + '</span><b>' + u.man(s.store) + '</b></div><div><span>' + L().net + '</span><b>' + u.man(pocket() ? s.sales - s.store : s.net) + '</b></div></div>' +
+        '<div class="sum3">' + [['cal-in', L().sales, s.sales], ['cal-out', L().out, s.store], ['cal-net', L().net, s.net]].map(([a, l, v]) => '<button type="button" data-act="' + a + '" aria-label="' + esc(u.monthLabel(k) + ' ' + l + ' ' + u.man(v)) + ' 자세히 보기"><span>' + l + ic('chev') + '</span>' + u.fitB(u.man(v)) + '</button>').join('') + '</div>' +
         '<div class="cal-tools"><div class="seg2" role="group" aria-label="달력 보기">' + [['money', '금액'], ['sticker', '스티커']].map(([v, n]) => '<button data-act="cal-view" data-v="' + v + '" aria-pressed="' + (calView() === v) + '">' + n + '</button>').join('') + '</div>' +
         '<button class="chip shop" data-act="stk-shop">스티커 샵</button></div>' +
         '<div class="cal' + (sv ? ' sv' : '') + '">' + u.WD.map((w, i) => '<div class="wd ' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</div>').join('') + cells + '</div>' +
         '<p class="muted small" style="text-align:center;margin-top:16px">날짜를 누르시면 그날 적은 것, 스티커, 일기를 볼 수 있어요. 초록 숫자는 ' + L().sales + '(만 원)이에요.</p>';
     }
   };
+  // v64.49 달력 요약 칸 → 그 달 상세. 지출은 「지출 분석」 화면, 매출 · 남은 돈은 이 시트(닫으면 보던 달 그대로)
+  const SPLIT = (s) => '<span>매달 나가는 돈' + (pocket() ? '' : ' (고정비)') + '</span><b>' + u.won(s.fixed) + '</b><span>그때그때 쓰는 돈' + (pocket() ? '' : ' (변동비)') + '</span><b>' + u.won(s.variable) + '</b>';
+  function salesSheet(k) {
+    const all = st.inRange(...st.monthRange(k)).filter((e) => e.type === 'sales'); const rows = st.actual(all); const s = st.month(k);
+    const n = {}; rows.forEach((e) => { n[e.category] = (n[e.category] || 0) + 1; });
+    const list = Object.entries(s.byS).sort((a, b) => b[1] - a[1]); const fut = all.filter((e) => e.date > u.today()).length; const dup = all.length - rows.length - fut;
+    const note = (fut ? '예정 ' + fut + '건은 빼고 셈했어요. ' : '') + (dup ? '총매출로 적은 ' + dup + '건은 채널 매출과 겹쳐서 빼고 셈했어요.' : '');
+    ui.sheet('<p class="muted" style="margin-top:0">' + rows.length + '건 · 모두 ' + u.won(s.sales) + '</p>' +
+      (list.length ? '<div class="bars">' + list.map(([c, v]) => '<div class="bar-r"><div class="bl"><span>' + esc(c) + ' <small class="muted">' + n[c] + '건</small></span><b>' + u.man(v) + ' · ' + u.pct(v, s.sales) + '%</b></div><div class="bt"><i style="width:' + Math.max(2, v / list[0][1] * 100) + '%"></i></div></div>').join('') + '</div>' : '<p class="empty">이 달에는 적은 ' + (pocket() ? '들어온 돈이' : '매출이') + ' 없어요.</p>') +
+      (note ? '<p class="muted small">' + note + '</p>' : '') +
+      (all.length ? '<button class="btn soft block" data-act="cal-list" data-k="' + k + '" style="margin-top:16px">날짜별로 모두 보기</button>' : ''), { title: u.monthLabel(k) + ' ' + L().sales });
+  }
+  function netSheet(k) {
+    const s = st.month(k); const l = L(); const own = !pocket() && s.personal;
+    ui.sheet('<div class="kv net-kv" style="margin-top:0"><span>' + l.sales + '</span><b>' + u.won(s.sales) + '</b><span>' + (pocket() ? l.out : '가게 지출') + '</span><b>' + u.won(-s.store) + '</b><span class="tot">' + l.net + '</span><b class="tot' + (s.net < 0 ? ' down' : '') + '">' + u.won(s.net) + '</b>' +
+      (!pocket() && s.sales && GC.slip.ready(u.today()) ? '<span>이익률</span><b>' + s.margin + '%</b>' : '') +
+      (own ? '<span>개인 지출</span><b>' + u.won(-s.personal) + '</b><span class="tot">실제로 남은 돈</span><b class="tot' + (s.left < 0 ? ' down' : '') + '">' + u.won(s.left) + '</b>' : '') + '</div>' +
+      (!pocket() && s.sales && !GC.slip.ready(u.today()) ? '<p class="slip-need"><b>이익률</b><br>' + GC.slip.NEED + '</p>' : '') +
+      (s.store ? '<div class="panel" style="margin:16px 0 0"><h3>' + (pocket() ? '나간 돈' : '가게 지출') + ' 나눠 보기</h3><div class="kv">' + SPLIT(s) + '</div></div>' : '') +
+      (s.plannedCount ? '<p class="muted small">앞으로 나갈 돈 ' + s.plannedCount + '건 ' + u.won(s.planned) + '은 아직 빼지 않았어요.</p>' : ''), { title: u.monthLabel(k) + ' ' + l.net });
+  }
   const calView = () => { try { return localStorage.getItem('gcc.calView') === 'sticker' ? 'sticker' : 'money'; } catch (e) { return 'money'; } };
   const short = (v) => v >= 1e4 ? Math.round(v / 1e4) + '만' : u.comma(v);
   function daySheet(d) {
@@ -344,7 +365,7 @@
       '<div class="day-stk-t"><b>이 날의 스티커</b><div class="day-stk-a">' + (cur ? '<button class="btn sm ghost" data-ds="pick">바꾸기</button><button class="btn sm ghost" data-ds="del">떼기</button>' : '<button class="btn sm soft" data-ds="pick">스티커 붙이기</button>') + '</div>' +
       '<button class="link" data-ds="shop">스티커 샵 ' + ic('chev') + '</button></div></div>' +
       (hol(d) ? '<p class="muted" style="margin-top:0">' + esc(hol(d)) + '</p>' : '') +
-      '<div class="sum3" style="grid-template-columns:1fr 1fr"><div><span>' + L().sales + '</span><b>' + u.won(sum.s) + '</b></div><div><span>' + L().out + '</span><b>' + u.won(sum.x) + '</b></div></div>' +
+      '<div class="sum3 two"><div><span>' + L().sales + '</span>' + u.fitB(u.won(sum.s)) + '</div><div><span>' + L().out + '</span>' + u.fitB(u.won(sum.x)) + '</div></div>' +
       (rows.length ? '<div class="panel">' + rows.map(itemRow).join('') + '</div>' : '<p class="empty">이 날은 아직 적은 것이 없어요.</p>') +
       '<button class="btn pri block" data-act="write-on" data-date="' + d + '">' + ic('pen') + ' 이 날 돈 적기</button>' +
       '<div class="field" style="margin-top:24px"><label>이 날의 일기 (300자까지)</label><textarea class="ta" id="diary" rows="4" maxlength="300" placeholder="예) 비가 와서 배달이 많았어요.">' + esc(S().diaries[d] || '') + '</textarea></div>' +
@@ -385,7 +406,7 @@
         el.querySelector('#lm b').textContent = p.q && p.all ? '모든 기간' : u.monthLabel(p.k);
         const tIn = rows.filter((e) => e.type === 'sales').reduce((a, e) => a + e.amount, 0); const tOut = rows.filter((e) => e.type !== 'sales').reduce((a, e) => a + e.amount, 0);
         if (!rows.length) { el.querySelector('#lr').innerHTML = '<div class="empty">' + ic('search') + '<p>' + (p.q ? '"' + esc(p.q) + '" 글자가 들어간 내역이 ' + (p.all ? '' : '이 기간에는 ') + '없어요.' : p.cat ? '이 달에는 ' + esc(p.cat) + '에 쓴 돈이 없어요.' : '이 달에는 적은 것이 없어요.') + '</p></div>'; return; }
-        let html = '<div class="sum3" style="grid-template-columns:1fr 1fr 1fr"><div><span>건수</span><b>' + rows.length + '건</b></div><div><span>' + L().sales + '</span><b>' + u.man(tIn) + '</b></div><div><span>' + L().out + '</span><b>' + u.man(tOut) + '</b></div></div>';
+        let html = '<div class="sum3"><div><span>건수</span>' + u.fitB(rows.length + '건') + '</div><div><span>' + L().sales + '</span>' + u.fitB(u.man(tIn)) + '</div><div><span>' + L().out + '</span>' + u.fitB(u.man(tOut)) + '</div></div>';
         let cur = ''; let buf = '';
         rows.slice(0, 400).forEach((e) => { if (e.date !== cur) { if (buf) html += '<div class="panel">' + buf + '</div>'; buf = ''; cur = e.date; html += '<div class="day-h"><span>' + esc(u.dateLabel(e.date)) + (u.dateLabel(e.date).includes('월') ? '' : ' · ' + (+e.date.slice(5, 7)) + '월 ' + (+e.date.slice(8)) + '일') + '</span></div>'; } buf += itemRow(e); });
         if (buf) html += '<div class="panel">' + buf + '</div>';
@@ -435,6 +456,7 @@
         '<div class="bars">' + rows.map(([n, v]) => { const pv = prevSrc[n] || 0; const dv = v - pv; const cnt = cntOf[n] || 0;
           const diff = pv && Math.abs(dv) >= 10000 ? ' <small class="' + (dv > 0 ? 'down' : 'up') + '">' + PL + '보다 ' + u.man(Math.abs(dv)) + ' ' + (dv > 0 ? '더 썼어요' : '덜 썼어요') + '</small>' : (!pv && cmp.prev.count ? ' <small class="muted">' + PL + '엔 없었어요</small>' : '');
           return '<button class="bar-r tap" data-act="an-cat" data-c="' + esc(n) + '"><div class="bl"><span>' + (pocket() ? GC.pocket.chip(n) : '') + esc(n) + ' <small class="muted">' + cnt + '건</small>' + diff + '</span><b>' + u.man(v) + ' · ' + u.pct(v, total) + '%</b></div><div class="bt"><i data-w="' + Math.max(2, v / rows[0][1] * 100) + '"' + (pocket() ? ' style="background:' + GC.pocket.style(n).c + '"' : '') + '></i></div></button>'; }).join('') + '</div><p class="muted small" style="margin:12px 0 0">항목을 누르시면 그 안에서 어디에 썼는지 보여 드려요.</p>' + (futN ? '<p class="muted small" style="margin:12px 0 0">앞으로 나갈 돈 ' + futN + '건은 빼고 셈했어요.</p>' : '') + '</section>';
+      if (p.sc === 'store' && !pocket()) html += '<section class="panel" style="margin-top:16px"><h3>고정비 · 변동비</h3><div class="kv">' + SPLIT(s) + '</div></section>';
       if (rows.length > 3 && !pocket()) { // 용돈기입장은 항목이 이미 큰 분류
         const gr = {}; rows.forEach(([n, v]) => { const g = groupOf(n); gr[g] = (gr[g] || 0) + v; });
         const gl = Object.entries(gr).sort((x, y) => y[1] - x[1]);
@@ -595,6 +617,10 @@
       case 'intake': return GC.tools.intake();
       case 'goal': return GC.flows.goal();
       case 'story': return story(+b.dataset.d);
+      case 'cal-in': return salesSheet(p.k);
+      case 'cal-out': return ui.go('analysis', { k: p.k, sc: 'store' });
+      case 'cal-net': return netSheet(p.k);
+      case 'cal-list': ui.closeSheet(); return ui.go('list', { k: b.dataset.k, kind: 'in' });
       case 'day': return daySheet(b.dataset.date);
       case 'detail': return GC.tools.detail(b.dataset.id);
       case 'mpick': return monthPick(p, !!b.dataset.y);

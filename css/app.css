@@ -299,10 +299,14 @@ textarea.iv-in { padding: 16px 20px; min-height: 120px; resize: vertical; line-h
 .mnav button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
 .mnav button .ic { width: 1.1em; height: 1.1em; }
 .flip { transform: scaleX(-1); }
-.sum3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
-.sum3 div { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); padding: 12px 12px; }
-.sum3 span { display: block; font-size: .82rem; color: var(--mute); }
-.sum3 b { display: block; font-family: var(--serif); font-weight: 500; font-size: 1rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sum3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; }
+.sum3 > * { container-type: inline-size; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); padding: 12px 8px; text-align: left; }
+.sum3 span { display: block; font-size: .82rem; color: var(--mute); white-space: nowrap; }
+/* v64.49 금액은 늘 한 줄: 칸 폭(cqi)을 글자 폭(--w, u.fitB)으로 나눠, 넘칠 때만 글씨가 작아짐 */
+.sum3 b { display: block; font-family: var(--serif); font-weight: 500; font-size: clamp(.68rem, 3.3vw, 1rem); margin-top: 2px; white-space: nowrap; }
+@supports (width: 1cqi) { .sum3 b { font-size: min(1rem, calc(100cqi / var(--w, 7))); } }
+.sum3 button { min-height: 64px; transition: transform .15s, background .2s; } .sum3 button:active { background: var(--bg2); transform: scale(.98); }
+.sum3 button .ic { width: .8em; height: .8em; margin-left: 2px; vertical-align: -.06em; opacity: .7; }
 
 /* 달력 */
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
@@ -452,9 +456,8 @@ table.tb tr.tot td { font-weight: 700; border-top: 1px solid var(--ink); }
 
 /* 큰 글씨에서도 금액이 잘리지 않게 */
 .amt-n { font-size: clamp(1.9rem, 10vw, 2.6rem); overflow-wrap: anywhere; }
-.sum3 b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 [data-font="l"] .sum3, [data-font="xl"] .sum3 { grid-template-columns: 1fr; }
-[data-font="l"] .sum3 div, [data-font="xl"] .sum3 div { display: flex; justify-content: space-between; align-items: baseline; }
+[data-font="l"] .sum3 > *, [data-font="xl"] .sum3 > * { display: flex; padding: 12px; justify-content: space-between; align-items: baseline; }
 [data-font="xl"] .cal .d .x { display: none; }
 [data-font="xl"] .cal .d { font-size: .68rem; }
 button.bar-r.tap { display: block; width: 100%; text-align: left; padding: 8px 0; border-radius: 10px; }
@@ -791,7 +794,7 @@ html[data-typeface="gowun-dodum"], html[data-typeface="ssurround-air"], html[dat
 .m-amt { font-family: var(--serif); white-space: nowrap; } .m-amt.gain { color: var(--good); }
 .lastwk { margin: 0 0 12px; text-align: center; font-size: .92rem; color: var(--sub); } .lastwk b { color: var(--ink); font-weight: 600; }
 .item .it > .m-want { margin-top: 2px; font-size: .82rem; color: var(--gold-ink); white-space: normal; }
-.sum3.two { grid-template-columns: 1fr 1fr; }
+html:not([data-font="l"]):not([data-font="xl"]) .sum3.two { grid-template-columns: 1fr 1fr; }
 
 /* v64.31 자동 연결: 카드 문자 칸은 한 줄로 접어 둠 */
 .panel.sms-fold { padding: 0 16px; }

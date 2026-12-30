@@ -178,7 +178,7 @@
       const sum = list.reduce((s, j) => s + j.pay, 0); const got = list.filter((j) => j.paid).reduce((s, j) => s + j.pay, 0);
       const min = list.reduce((s, j) => s + j.min, 0);
       return '<div class="mnav"><button class="bar-b" data-act="job-m" data-d="-1" aria-label="지난달">' + ic('back') + '</button><b>' + esc(u.monthLabel(k)) + '</b><button class="bar-b" data-act="job-m" data-d="1" aria-label="다음 달" style="transform:scaleX(-1)">' + ic('back') + '</button></div>' +
-        '<div class="sum3"><div><span>번 돈</span><b>' + esc(u.man(sum)) + '</b></div><div><span>받은 돈</span><b>' + esc(u.man(got)) + '</b></div><div><span>아직 못 받음</span><b>' + esc(u.man(sum - got)) + '</b></div></div>' +
+        '<div class="sum3"><div><span>번 돈</span>' + u.fitB(u.man(sum)) + '</div><div><span>받은 돈</span>' + u.fitB(u.man(got)) + '</div><div><span>아직 못 받음</span>' + u.fitB(u.man(sum - got)) + '</div></div>' +
         (list.length ? '<p class="muted small" style="margin:0 4px 12px">모두 ' + list.length + '번, ' + esc(hm(min)) + ' 일하셨어요.</p><div class="panel">' + list.map((j) =>
           '<button class="item" data-act="job-open" data-id="' + esc(j.id) + '"><div class="it"><b>' + esc(j.place) + (j.paid ? ' <span class="tag ok">받음</span>' : '') + '</b><span>' + esc(u.dateLabel(j.date) + ' · ' + j.s + '~' + j.e + ' · ' + hm(j.min)) + '</span></div><span class="ia' + (j.paid ? ' gain' : '') + '">' + esc(u.won(j.pay)) + '</span></button>').join('') + '</div>'
           : '<div class="empty"><p class="muted">이 달에는 적은 알바비가 없어요.</p></div>') +
