@@ -51,6 +51,7 @@
   // ── 화면 이동 ──
   const stack = [];
   let cur = null;
+  let homeP = {}; // v64.52 첫 화면에서 고른 달은 다른 화면에 다녀와도 그대로(앱을 새로 열거나 로그아웃하면 이번 달)
   function go(name, p, opt) {
     if (cur && !(opt && opt.replace)) stack.push(cur);
     cur = { name, p: p || {} };
@@ -58,13 +59,14 @@
   }
   function back() {
     if (closeTop()) return;
-    if (!stack.length) { if (cur && cur.name !== 'home') { cur = { name: 'home', p: {} }; render(-1); } return; }
+    if (!stack.length) { if (cur && cur.name !== 'home') { cur = { name: 'home', p: homeP }; render(-1); } return; }
     cur = stack.pop(); render(-1);
   }
-  function home() { stack.length = 0; cur = { name: 'home', p: {} }; render(-1); }
+  function home() { stack.length = 0; cur = { name: 'home', p: homeP }; render(-1); }
   function refresh() { render(0); }
   function render(dir) {
     const sc = GC.screens[cur.name];
+    if (cur.name === 'home') homeP = cur.p; else if (cur.name === 'welcome') homeP = {};
     const v = $('#view');
     const head = cur.name === 'home' ? '' :
       '<header class="bar"><button class="bar-b" data-act="back" aria-label="뒤로">' + ic('back') + '</button>' +

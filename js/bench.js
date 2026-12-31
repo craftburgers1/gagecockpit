@@ -124,8 +124,11 @@
   const sumBy = (byE, f) => Object.keys(byE).reduce((a, k) => a + (f(k) ? byE[k] : 0), 0);
 
   // 진단: { mode: 'ledger'|'setup'|'none', basis, lines:[{k,text,value,note,tone}], foot, needAmt }
-  function diagnose(cfg, rows, today) {
-    cfg = cfg || {}; fixedCats = (cfg.fixed || []).concat(gone()); rows = (rows || []).filter((e) => e.date <= today);
+  // sel(v64.52) = 홈에서 고른 달. 지난 달이면 그 달 말일을 오늘로 보고, 한 달 전체끼리 견주고 비율도 그 달 장부로
+  function diagnose(cfg, rows, today, sel) {
+    cfg = cfg || {}; fixedCats = (cfg.fixed || []).concat(gone()); rows = (rows || []).filter((e) => e.date <= today); const own = ownerPayInfo(cfg, rows).mode;
+    const past = !!sel && sel < today.slice(0, 7);
+    if (past) { today = sel + '-' + u.pad(u.daysIn(...sel.split('-').map(Number))); rows = rows.filter((e) => e.date <= today); }
     const ind = rowFor(cfg.industryKey); const iname = cfg.industryName || '';
     const k = today.slice(0, 7), pk = u.prevYm(k); const [y, m] = k.split('-').map(Number); const [py, pm] = pk.split('-').map(Number);
     const day = +today.slice(8), dim = u.daysIn(y, m);
@@ -133,12 +136,17 @@
     const prevTo = sums(rows, pk + '-01', pk + '-' + u.pad(Math.min(day, u.daysIn(py, pm))));
     const goal = Math.round(+cfg.goal || 0);
     const fa = cfg.fixedAmt || {}; const faSum = Object.values(fa).reduce((a, v) => a + (+v > 0 ? +v : 0), 0);
-    const lines = []; let hint = ''; const own = ownerPayInfo(cfg, rows).mode;
-    if (cur.sales > 0 || prevAll.sales > 0) {
-      // 1) 이번 달 매출
+    const lines = []; let hint = '';
+    if (past && !rows.some((e) => e.date.slice(0, 7) === k)) return { mode: 'none', basis: '', lines: [], hint: '', foot: '', needAmt: false, ownerPay: own };
+    if (past || cur.sales > 0 || prevAll.sales > 0) {
+      // 1) 매출
+      const M = m + '월', PM = pm + '월';
       const d = prevTo.sales > 0 ? Math.round((cur.sales - prevTo.sales) / prevTo.sales * 100) : null;
-      const dTxt = d == null ? '' : '지난달 같은 날보다 ' + Math.abs(d) + '% ' + (d >= 0 ? '많아요' : '적어요');
-      if (goal > 0) {
+      const dTxt = d == null ? '' : past && !d ? PM + '과 비슷해요' : (past ? PM + '보다 ' : '지난달 같은 날보다 ') + Math.abs(d) + '% ' + (d >= 0 ? '많아요' : '적어요');
+      if (!(cur.sales > 0)) lines.push({ k: 'sales', text: '아직 매출이 없어요', value: goal > 0 ? '0%' : '', note: goal > 0 ? '목표 ' + u.man(goal) : '', tone: '' });
+      else if (past && goal > 0) lines.push({ k: 'sales', text: M + ' 매출은 목표의 ' + Math.round(cur.sales / goal * 100) + '%였어요', value: '', note: '목표 ' + u.man(goal) + (dTxt ? ' · ' + dTxt : ''), tone: '' });
+      else if (past) { if (d != null) lines.push({ k: 'sales', text: M + ' 매출은 ' + (d >= 5 ? PM + '보다 많았어요' : d > -5 ? PM + '과 비슷했어요' : PM + '보다 적었어요'), value: (d > 0 ? '+' : '') + d + '%', note: PM + ' 한 달과 견줘서', tone: d >= 5 ? 'good' : d > -5 ? '' : 'warn' }); }
+      else if (goal > 0) {
         const pace = cur.sales / goal, exp = day / dim;
         const t = pace >= exp ? ['이번 달은 매출이 잘 나오고 있어요', 'good'] : exp - pace <= 0.05 ? ['이번 달 매출은 목표 페이스예요', ''] : ['이번 달 매출은 목표보다 조금 느려요', 'warn'];
         lines.push({ k: 'sales', text: t[0], value: Math.round(pace * 100) + '%', note: '목표 ' + u.man(goal) + (dTxt ? ' · ' + dTxt : ''), tone: t[1] });
@@ -146,12 +154,12 @@
         const t = d >= 5 ? ['지난달보다 잘 나오고 있어요', 'good'] : d > -5 ? ['지난달과 비슷해요', ''] : ['지난달보다 조금 적어요', 'warn'];
         lines.push({ k: 'sales', text: '이번 달 매출은 ' + t[0], value: (d > 0 ? '+' : '') + d + '%', note: '지난달 같은 날까지와 견줘서', tone: t[1] });
       }
-      // 비율은 완결된 지난달 우선, 없으면 이번 달 오늘까지
-      const B = prevAll.sales > 0 ? prevAll : cur; const bs = B.sales; const basis = prevAll.sales > 0 ? '비율은 ' + u.monthLabel(pk) + ' 장부 기준' : '비율은 이번 달 오늘까지 장부 기준';
+      // 비율은 완결된 지난달 우선, 없으면 이번 달 오늘까지. 지난 달을 골랐으면 그 달 장부
+      const B = !past && prevAll.sales > 0 ? prevAll : cur; const bs = B.sales; const basis = past ? (bs > 0 ? '비율은 ' + u.monthFull(k) + ' 장부 기준' : u.monthFull(k)) : prevAll.sales > 0 ? '비율은 ' + u.monthLabel(pk) + ' 장부 기준' : '비율은 이번 달 오늘까지 장부 기준';
       if (ind && bs > 0) {
         const food = sumBy(B.byE, (c) => groupOf(c) === '식자재·소모품');
         // 지난달 장부가 없는 새 사장님: 식자재비가 기준의 절반도 안 되면 빠진 내역부터 확인
-        if (!(prevAll.sales > 0) && food / bs * 100 < ind.food / 2) hint = CHECK;
+        if (!past && !(prevAll.sales > 0) && food / bs * 100 < ind.food / 2) hint = CHECK;
         if (food > 0 && hint) lines.push({ k: 'food', text: '식자재비가 기준보다 많이 낮아요', value: p1(food / bs * 100), note: '기준 ' + p1(ind.food) + ' · 빠진 내역이 있을 수 있어요', tone: '' });
         else if (food > 0) { const v = food / bs * 100, b = band(v, ind.food);
           lines.push({ k: 'food', text: ['식자재비 비율은 적정 수준이에요', '식자재비 비율이 조금 높아요', '식자재비 비율이 높아요'][b], value: p1(v), note: v < ind.food ? '기준 ' + p1(ind.food) + '보다 낮아요' : '기준 ' + p1(ind.food), tone: b ? 'warn' : 'good' }); }
@@ -214,9 +222,15 @@
     const lines = doc.lines.slice(0, 6).filter((x) => x && x.text).map((x) => ({ k: String(x.k || ''), text: String(x.text).slice(0, 60), value: String(x.value || '').slice(0, 16), note: String(x.note || '').slice(0, 80), tone: '' }));
     return lines.length ? { mode: 'pickle', basis: '', lines, date: doc.forDate, foot: '', needAmt: false } : null;
   }
-  function get(t) {
+  // v64.52 피클 진단은 고른 달을 진단한 것일 때만. 지난 달은 그 달이 끝난 뒤에 쓴 것만(달 중간에 쓴 것은 「이번 달」 · 「같은 날」 이야기라 맞지 않음)
+  function docFor(t, k) {
+    if (!docVal || docVal.basis === 'pocket' || docVal.forMonth !== k) return null;
+    const r = fromDoc(docVal, t);
+    return r && k < u.ym(t) && (u.ym(r.date) <= k || r.lines.some((x) => /이번 달|같은 날/.test(x.text + x.note))) ? null : r;
+  }
+  function get(t, sel) {
     const S = GC.store.S; const useDoc = S && !S.demo && !/[?&]testgate=1(&|$)/.test(location.search);
-    return (useDoc && !(docVal && docVal.basis === 'pocket') && fromDoc(docVal, t)) || diagnose(S.config, GC.store.actual(S.ledger), t);
+    return (useDoc && docFor(t, sel || u.ym(t))) || diagnose(S.config, GC.store.actual(S.ledger), t, sel);
   }
   // ── v64.21 효자 메뉴: 피클이 briefing.menuInsights 에 쓴 추정치를 그리기만 한다 (새 입력 없음) ──
   const num = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
@@ -261,13 +275,13 @@
   // 장부가 한 달치(20일) 안 될 때만 효자 메뉴 힌트
   const thin = () => new Set(GC.store.actual(GC.store.S.ledger || []).map((e) => e.date)).size < 20;
 
-  function html(t) {
-    const mi = menuIns();
-    return diagHtml(t, mi) + (mi ? menuStrip(mi) : '');
+  function html(t, sel) {
+    const past = !!sel && sel < u.ym(t); let mi = menuIns(); if (past && mi && mi.forMonth !== sel) mi = null;
+    return diagHtml(t, mi, sel, past) + (mi ? menuStrip(mi) : '');
   }
-  function diagHtml(t, mi) {
-    let r = get(t); const esc = u.esc;
-    if (GC.slip && !GC.slip.ready(t)) r = Object.assign({}, r, { lines: r.lines.filter((x) => x.k !== 'profit') }); // v64.28 한 달치가 안 쌓였으면 남는 돈 비율은 말하지 않음
+  function diagHtml(t, mi, sel, past) {
+    let r = get(t, sel); const esc = u.esc;
+    if (GC.slip && !GC.slip.ready(t, sel)) r = Object.assign({}, r, { lines: r.lines.filter((x) => x.k !== 'profit') }); // v64.28 한 달치가 안 쌓였으면 남는 돈 비율은 말하지 않음
     if (r.mode === 'none' || (!r.lines.length && !r.needAmt)) return '';
     const head = r.mode === 'pickle' ? '피클 진단 · ' + (+r.date.slice(5, 7)) + '월 ' + (+r.date.slice(8)) + '일' : r.basis;
     return '<div class="diag" data-mode="' + r.mode + '"><div class="diag-h"><b>경영 진단</b>' + (head ? '<span>' + esc(head) + '</span>' : '') + '</div>' +
@@ -275,7 +289,7 @@
       (r.hint ? '<p class="diag-w">' + esc(r.hint) + '</p>' : '') +
       (r.needAmt ? '<p class="diag-n">월세 금액을 넣으면 적정한지 바로 알려 드려요</p><button class="btn sm soft diag-a" data-act="fixed-amt">월세·고정비 금액 넣기</button>' : '') +
       (r.foot ? '<p class="diag-n">' + esc(r.foot) + '</p>' : '') +
-      (!mi && GC.store.S.config.mode !== 'pocket' && thin() ? '<p class="diag-n mi-hint">한 달치 매출·매입이 쌓이거나 지난 1~2달 내역을 불러오면 우리 가게 진짜 효자 메뉴도 짚어 드려요</p>' : '') +
+      (!mi && !past && GC.store.S.config.mode !== 'pocket' && thin() ? '<p class="diag-n mi-hint">한 달치 매출·매입이 쌓이거나 지난 1~2달 내역을 불러오면 우리 가게 진짜 효자 메뉴도 짚어 드려요</p>' : '') +
       '<button class="btn sm ghost diag-b" data-act="bench">[판단 기준]</button></div>';
   }
 

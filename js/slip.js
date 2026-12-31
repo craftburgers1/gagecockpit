@@ -4,7 +4,8 @@
      ① 첫 기록일부터 오늘까지 30일 이상
      ② 최근 석 달 안에 「완결된 한 달」이 있음 = 지난 달이고, 첫 기록이 그 달 7일 전이고, 매출 적힌 날 15일 이상, 가게 지출 3건 이상
         (매출 0인 달은 매출 적힌 날이 없어 저절로 빠짐)
-     ③ 보여 줄 달: 이번 달에 매출 적힌 날 10일 이상 · 지출 3건 이상이면 이번 달, 아니면 완결된 지난달. 둘 다 아니면 안 보여 줌 */
+     ③ 보여 줄 달: 이번 달에 매출 적힌 날 10일 이상 · 지출 3건 이상이면 이번 달, 아니면 완결된 지난달. 둘 다 아니면 안 보여 줌
+     ④ v64.52 홈에서 지난 달을 고르면(sel) 그 달이 ②의 완결된 한 달일 때만 그 달로 */
 (function (GC) {
   'use strict';
   const u = GC.u; const st = GC.store; const { esc } = u;
@@ -39,29 +40,30 @@
     m.hand = !!m.cats.people; const a = !m.hand && !st.S.demo && GC.staff && GC.staff.accrued(m.k); if (!a) return m;
     m.clock = a.won; m.out += a.won; m.groups.people = a.won; m.cats.people = { [CLOCK]: a.won }; return m;
   }
-  // 보여 줄 달의 셈. 기준에 못 미치면 null
-  function pick(t) {
+  // 보여 줄 달의 셈. 기준에 못 미치면 null. sel = 홈에서 고른 달(없거나 이번 달이면 ③)
+  function pick(t, sel) {
     t = t || u.today();
     const rows = storeRows(); if (!rows.length) return null;
     const first = rows.reduce((a, e) => (e.date < a ? e.date : a), t);
     if (first > u.addDays(t, -MIN_DAYS)) return null;
     const full = (k) => { if (first > k + '-07') return null; const m = monthOf(rows, k); return m.days.size >= FULL_DAYS && m.outN >= MIN_OUT ? m : null; };
+    if (sel && sel < u.ym(t)) { const m = full(sel); return m && clock(m); }
     const k = u.ym(t), p1 = u.prevYm(k), p2 = u.prevYm(p1), last = full(p1);
     if (!last && !full(p2) && !full(u.prevYm(p2))) return null;
     const now = monthOf(rows, k);
     return now.days.size >= NOW_DAYS && now.outN >= MIN_OUT ? clock(now) : last && clock(last);
   }
-  const ready = (t) => !!pick(t);
+  const ready = (t, sel) => !!pick(t, sel);
 
   function title(s) { return s.left >= 0 ? '만 원 팔면 <b>' + u.won(s.left) + '</b> 남아요' : '만 원 팔 때마다 <b class="down">' + u.won(-s.left) + '</b> 모자라요'; }
-  function html(t) {
-    const m = pick(t);
+  function html(t, sel) {
+    const m = pick(t, sel);
     if (!m) return '<div class="slip-box" data-ready="0"><p class="slip-need">' + NEED + '</p></div>';
     const s = cut(m.sales, m.groups); const loss = s.left < 0;
     const all = s.parts.reduce((a, p) => a + p.won, 0) + Math.max(0, s.left);
     const piece = (cls, n, won) => '<span class="cut ' + cls + '" style="flex-grow:' + won + '">' + (won / all > .165 ? '<i>' + n + '</i><b>' + u.comma(won) + '</b>' : '') + '</span>';
     const now = m.k === u.ym(t);
-    return '<div class="slip-box" data-ready="1" data-k="' + m.k + '"><div class="slip-h"><h3>' + title(s) + '</h3><span>' + (now ? '이번 달 오늘까지' : '지난달 기준') + ' · 이익률 ' + u.pct(m.sales - m.out, m.sales) + '%</span></div>' +
+    return '<div class="slip-box" data-ready="1" data-k="' + m.k + '"><div class="slip-h"><h3>' + title(s) + '</h3><span>' + (now ? '이번 달 오늘까지' : sel && sel < u.ym(t) ? u.monthFull(m.k) + ' 기준' : '지난달 기준') + ' · 이익률 ' + u.pct(m.sales - m.out, m.sales) + '%</span></div>' +
       '<div class="slip" role="img" aria-label="' + esc(s.parts.map((p) => p.n + ' ' + u.won(p.won)).join(', ') + ', ' + (loss ? '모자란 돈 ' : '남은 돈 ') + u.won(Math.abs(s.left))) + '">' +
       s.parts.map((p) => piece('c-' + p.k, p.n, p.won)).join('') + (s.left > 0 ? piece('keep-me', '남은 돈', s.left) : '') + '</div>' +
       '<div class="slip-key">' + s.parts.map((p) => '<button data-act="slip" data-g="' + p.k + '"><i class="c-' + p.k + '"></i><span>' + p.n + '</span><b>' + u.won(p.won) + '</b></button>').join('') + '</div>' +
@@ -70,8 +72,8 @@
       '<p class="slip-n">' + NOTE + '</p></div>';
   }
   // 묶음을 누르면 무엇이 들어 있는지
-  function open(g) {
-    const m = pick(); if (!m) return;
+  function open(g, sel) {
+    const m = pick(null, sel); if (!m) return;
     const n = PARTS.find((p) => p[0] === g)[1];
     const list = Object.entries(m.cats[g] || {}).sort((a, b) => b[1] - a[1]);
     GC.ui.sheet('<p class="muted" style="margin-top:0">' + esc(u.monthLabel(m.k)) + ' 매출 ' + u.man(m.sales) + ' 가운데 ' + u.man(m.groups[g] || 0) + '이에요.</p><div class="panel">' +

@@ -27,6 +27,8 @@ window.GC = window.GC || {};
   function longDate(s) { const d = parse(s); return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WD[d.getDay()] + '요일'; }
   function monthLabel(k) { if (k.length === 4) return k + '년 전체'; const [y, m] = k.split('-').map(Number); return (y === new Date().getFullYear() ? '' : y + '년 ') + m + '월'; }
 
+  const monthFull = (k) => +k.slice(0, 4) + '년 ' + +k.slice(5, 7) + '월'; // 올해도 해를 붙임
+
   // 돈
   const comma = (n) => Math.round(n).toLocaleString('ko-KR');
   function won(n) { return (n < 0 ? '-' : '') + comma(Math.abs(n)) + '원'; }
@@ -107,5 +109,5 @@ window.GC = window.GC || {};
     });
   }
 
-  GC.u = { pad, ymd, today, addDays, parse, ym, daysIn, prevYm, nextYm, wd, WD, dateLabel, longDate, monthLabel, comma, won, man, readWon, pct, esc, fitB, uid, greet, reveal, revealHtml, josa, $, $$, loadScript };
+  GC.u = { pad, ymd, today, addDays, parse, ym, daysIn, prevYm, nextYm, wd, WD, dateLabel, longDate, monthLabel, monthFull, comma, won, man, readWon, pct, esc, fitB, uid, greet, reveal, revealHtml, josa, $, $$, loadScript };
 })(window.GC);

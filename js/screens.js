@@ -72,6 +72,8 @@
   }
   // v64.28 이익률은 「만 원 팔면」 카드(js/slip.js)로 옮겨 한 번만. 장부가 한 달치 안 되면 이익률은 어디에도 안 보여 줌
   function homeNums(m, k, t) {
+    const top = '<div class="sum3 home-n two"><div><span>매출</span>' + u.fitB(u.man(m.sales)) + '</div><div><span>가게 지출</span>' + u.fitB(u.man(m.store)) + '</div></div>' + GC.slip.html(t, k);
+    if (k < u.ym(t)) return top + (GC.slip.ready(t, k) ? '<div class="mctx-w"><p class="mctx-o">' + esc(GC.bench.ownerLine(cfg(), st.actual(S().ledger))) + '</p></div>' : ''); // 지난 달은 예상 · 일할 이야기 없이
     const [, end] = [k + '-01', k + '-' + u.pad(u.daysIn(...k.split('-').map(Number)))];
     const fut = st.inRange(u.addDays(t, 1), end).filter((e) => e.type !== 'sales');
     const futSum = fut.reduce((a, e) => a + e.amount, 0);
@@ -79,13 +81,22 @@
     const bits = [];
     if (fut.length) bits.push('앞으로 나갈 돈 ' + fut.length + '건 ' + u.man(futSum));
     if (f) bits.push('이대로면 이달 말 ' + u.man(Math.round(f.net / 10000) * 10000) + ' 남을 것 같아요');
-    return '<div class="sum3 home-n two"><div><span>매출</span>' + u.fitB(u.man(m.sales)) + '</div><div><span>가게 지출</span>' + u.fitB(u.man(m.store)) + '</div></div>' + GC.slip.html(t) + (GC.slip.ready(t) ? marginCtx(m, k, t) : st.fixedDue(k).length ? '<button class="btn sm ghost mctx-b" data-act="fixed-in">고정비·예정 지출 넣기</button>' : '') +
+    return top + (GC.slip.ready(t) ? marginCtx(m, k, t) : st.fixedDue(k).length ? '<button class="btn sm ghost mctx-b" data-act="fixed-in">고정비·예정 지출 넣기</button>' : '') +
       (bits.length ? '<p class="home-f" data-act="brief">' + esc(bits.join(' · ')) + '</p>' : '');
   }
+  // v64.52 홈에서 보는 달: 고른 달은 화면 상태 p.k 에. 이번 달이면 비워 둠(자정이 지나 달이 바뀌어도 이번 달). 용돈기입장은 늘 이번 달
+  const firstYm = (cur) => S().ledger.reduce((a, e) => { const x = u.ym(e.date); return x < a ? x : a; }, cur);
+  function homeYm(p) { const cur = u.ym(u.today()); if (pocket() || !p.k || p.k >= cur) delete p.k; return p.k || cur; }
+  function homeNav(k, cur) {
+    const go = (d, lb, off) => '<button type="button" data-act="home-m" data-d="' + d + '" aria-label="' + lb + '"' + (off ? ' disabled' : '') + '>' + ic('back', d > 0 ? 'flip' : '') + '</button>';
+    return '<div class="mnav">' + go(-1, '지난달', k <= firstYm(cur)) + '<b data-act="mpick" role="button" tabindex="0">' + u.monthFull(k) + '</b>' + go(1, '다음 달', k >= cur) + '</div>';
+  }
+  // 달만 바꿀 때는 등장 효과 없이 바로
+  function homeGo(p, k) { p.k = k; ui.refresh(); $('#view .scr').classList.add('still'); }
   screens.home = {
     title: '',
-    render() {
-      const c = cfg(); const t = u.today(); const k = u.ym(t); const l = L();
+    render(hp) {
+      const c = cfg(); const t = u.today(); const curK = u.ym(t); const k = homeYm(hp); const past = k < curK; const l = L();
       const cmp = st.compare(k); const m = cmp.cur; const p = cmp.prev; const now = cmp.curToDate;
       const y = pocket() ? null : st.yesterday();
       st.runRules(); // v64.28 새 달이면 「매달 저절로」 고정비를 먼저 적어 둠
@@ -93,6 +104,9 @@
       const dSales = p.sales ? Math.round((now.sales - p.sales) / p.sales * 100) : null;
       let say = '';
       if (pocket()) say = '이번 달 ' + l.sales + ' ' + u.man(m.sales) + ', ' + l.out + ' ' + u.man(m.store + m.personal) + '이에요.';
+      else if (past && !m.sales) say = m.count ? '이 달에는 매출이 적혀 있지 않아요.' : '이 달에는 적은 내역이 없어요.';
+      else if (past) { const M = (x) => +x.slice(5) + '월', pm = M(u.prevYm(k));
+        say = M(k) + ' 매출 ' + u.man(m.sales) + '. ' + (dSales == null ? '' : !dSales ? pm + '과 비슷해요.' : pm + '보다 ' + (dSales > 0 ? '<span class="up">' + dSales + '% 많아요</span>.' : '<span class="down">' + (-dSales) + '% 적어요</span>.')); }
       else if (!m.sales) say = '이번 달 매출은 아직 없어요. 오늘 첫 매출을 적어 볼까요?';
       else say = '이번 달 매출 ' + u.man(now.sales) + '. ' + (dSales == null ? '' : '지난달 같은 날보다 ' + (dSales >= 0 ? '<span class="up">' + dSales + '% 많아요</span>.' : '<span class="down">' + (-dSales) + '% 적어요</span>.'));
       const netNow = pocket() ? m.sales - m.store - m.personal : m.net;
@@ -107,17 +121,17 @@
       if (due.length) nudges.push({ id: 'fixed', icon: 'receipt', text: '이번 달 <b>' + esc(due.slice(0, 2).map((d) => d.category).join(', ')) + (due.length > 2 ? ' 등 ' + due.length + '건' : '') + '</b>, 지난달처럼 적을까요?', acts: [['fixed-all', '네, 적어 주세요', 'pri'], ['nudge-later', '나중에', 'ghost']] });
       const pn = GC.pocket.nudge(); if (pn) nudges.unshift(pn); // v64.14 호칭 · 예산이 비었으면 먼저
       const hide = S().seen['nudge-' + t] || [];
-      const shown = nudges.filter((n) => !hide.includes(n.id)).slice(0, 2);
+      const shown = nudges.filter((n) => !hide.includes(n.id) && !(past && n.id !== 'backfill')).slice(0, 2);
       return GC.rank.topHtml(c.name, S().demo) +
         (pocket() ? '' : '<div class="hello-row">') + '<h1 class="hello">' + u.reveal(u.greet() + ',') + '<br>' + '<em>' + u.reveal(pocket() ? GC.pocket.callName() + '.' : '사장님.', 2) + '</em></h1>' +
         // v64.38 인사말 오른쪽 커뮤니티 버튼(가게 모드만)
         (pocket() ? '' : '<button type="button" class="hello-cm fade" data-act="board" aria-label="자영업 커뮤니티 열기, 말 못 할 서로의 이야기를 해봐요" style="--d:.3s"><b><i aria-hidden="true">💬</i> 자영업 커뮤니티</b> <span><span>말 못 할 서로의</span> <span>이야기를 해봐요</span></span></button></div>') +
         '<p class="date-line fade" style="--d:.3s">' + esc(u.longDate(t)) + '</p>' + weekHtml(t) +
         GC.auto.reportHtml() +
-        '<section class="brief fade" style="--d:.5s"><div class="eyebrow">이번 달 ' + l.net + '</div>' +
+        '<section class="brief fade" style="--d:.5s">' + (pocket() ? '' : homeNav(k, curK)) + '<div class="eyebrow">' + (past ? u.monthFull(k) : '이번 달') + ' ' + l.net + '</div>' +
         '<div class="big"><span data-count="' + netNow + '">0</span><small>원</small></div>' +
         '<p class="say">' + say + '</p>' +
-        (pocket() ? '' : m.sales ? homeNums(m, k, t) : GC.slip.html(t)) + (!pocket() ? GC.bench.html(t) + GC.deposit.html(t) : '') +
+        (pocket() ? '' : m.sales ? homeNums(m, k, t) : GC.slip.html(t, k)) + (!pocket() ? GC.bench.html(t, k) + (past ? '' : GC.deposit.html(t)) : '') +
         (goal ? '<div class="meter"><i style="--w:' + Math.min(100, u.pct(pocket() ? Math.max(0, netNow) : m.sales, goal)) + '%"></i></div><div class="meter-l"><span>' + (pocket() ? '모을 돈 ' : '목표 ') + u.man(goal) + '</span><span>' + u.pct(pocket() ? Math.max(0, netNow) : m.sales, goal) + '%</span></div>' : '') +
         '</section>' + GC.pocket.html(t) +
         shown.map((n, i) => '<div class="nudge fade ' + (n.cls || '') + '" style="--d:' + (.6 + i * .1) + 's"><div class="dot">' + ic(n.icon) + '</div><div><p>' + n.text + '</p><div class="acts">' +
@@ -574,16 +588,17 @@
   function monthPickHtml(yr, cur, yearOk, allOk) {
     const t = u.today(); const ty = t.slice(0, 4);
     const ys = new Set(S().ledger.map((e) => e.date.slice(0, 4))); ys.add(ty);
-    const min = Math.min(...[...ys].map(Number)), max = Math.max(+ty, ...[...ys].map(Number));
+    const home = ui.current().name === 'home', now = u.ym(t), lo = home && firstYm(now); // v64.52 홈에서는 첫 기록 달 ~ 이번 달만
+    const min = Math.min(...[...ys].map(Number)), max = home ? +ty : Math.max(+ty, ...[...ys].map(Number));
     return '<div class="ypick"><button class="bar-b" data-act="mpick-y" data-yr="' + (+yr - 1) + '" data-yo="' + (yearOk ? 1 : 0) + '"' + (+yr <= min ? ' disabled' : '') + ' aria-label="지난해">' + ic('back') + '</button><b>' + yr + '년</b><button class="bar-b" data-act="mpick-y" data-yr="' + (+yr + 1) + '" data-yo="' + (yearOk ? 1 : 0) + '"' + (+yr >= max ? ' disabled' : '') + ' aria-label="다음 해">' + ic('back', 'flip') + '</button></div>' +
       '<div class="mgrid">' + Array.from({ length: 12 }, (_, i) => { const k = yr + '-' + u.pad(i + 1); const has = st.inRange(k + '-01', k + '-31').length;
-        return '<button class="mcell' + (k === cur ? ' on' : '') + (has ? ' has' : '') + '" data-act="mpick-go" data-k="' + k + '">' + (i + 1) + '월</button>'; }).join('') + '</div>' +
+        return '<button class="mcell' + (k === cur ? ' on' : '') + (has ? ' has' : '') + '" data-act="mpick-go" data-k="' + k + '"' + (home && (k > now || k < lo) ? ' disabled' : '') + '>' + (i + 1) + '월</button>'; }).join('') + '</div>' +
       (yearOk ? '<button class="btn soft block" data-act="mpick-go" data-k="' + yr + '"' + (cur === yr ? ' aria-pressed="true"' : '') + '>' + yr + '년 전체 보기</button>' : '') +
       (allOk ? '<button class="btn ghost block" data-act="mpick-all" style="margin-top:8px">모든 기간 보기</button>' : '');
   }
   function monthPick(p, yearOk) {
     const yr = (p.k || u.ym(u.today())).slice(0, 4);
-    ui.sheet(monthPickHtml(yr, p.k, yearOk, !!p.q), { title: '언제를 볼까요?' });
+    ui.sheet(monthPickHtml(yr, p.k || u.ym(u.today()), yearOk, !!p.q), { title: '언제를 볼까요?' });
   }
 
   // ───────── 공통 동작 ─────────
@@ -632,7 +647,7 @@
       case 'staff': ui.closeSheet(); return GC.staff.sheet();
       case 'staff-on': return GC.staff.connect();
       case 'staff-off': return GC.staff.off();
-      case 'slip': return GC.slip.open(b.dataset.g);
+      case 'slip': return GC.slip.open(b.dataset.g, homeYm(p));
       case 'rec-on': { const h = st.recHint(); if (!h) return ui.refresh(); let r; const k = st.track(() => { r = st.addRule(h); }); ui.refresh();
         return ui.undoToast(u.josa(h.category, '을', '를') + ' 매달 ' + h.day + '일에 저절로 적을게요', () => { k.undo(); st.dropRule(r.id); }); }
       case 'rec-no': { const h = st.recHint(); if (h) { const A = GC.auto._A(); A.recNo = Object.assign({}, A.recNo, { [h.category]: u.ym(u.today()) }); st.save(); } return ui.refresh(); }
@@ -648,10 +663,11 @@
       case 'cal-list': ui.closeSheet(); return ui.go('list', { k: b.dataset.k, kind: 'in' });
       case 'day': return daySheet(b.dataset.date);
       case 'detail': return GC.tools.detail(b.dataset.id);
+      case 'home-m': return homeGo(p, (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(homeYm(p)));
       case 'mpick': return monthPick(p, !!b.dataset.y);
-      case 'mpick-go': ui.closeSheet(); p.k = b.dataset.k; p.all = false; return ui.refresh();
+      case 'mpick-go': ui.closeSheet(); if (ui.current().name === 'home') return homeGo(p, b.dataset.k); p.k = b.dataset.k; p.all = false; return ui.refresh();
       case 'mpick-all': ui.closeSheet(); p.all = true; return ui.refresh();
-      case 'mpick-y': { const sh = b.closest('.sh-body'); if (sh) sh.innerHTML = monthPickHtml(b.dataset.yr, p.k, b.dataset.yo === '1', !!p.q); return; }
+      case 'mpick-y': { const sh = b.closest('.sh-body'); if (sh) sh.innerHTML = monthPickHtml(b.dataset.yr, p.k || u.ym(u.today()), b.dataset.yo === '1', !!p.q); return; }
       case 'cal-view': try { localStorage.setItem('gcc.calView', b.dataset.v); } catch (e) { /* 무시 */ } return ui.refresh();
       case 'stk-shop': return GC.bridge.shop(b);
       case 'board': return GC.bridge.act('board');
