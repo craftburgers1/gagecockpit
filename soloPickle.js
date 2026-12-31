@@ -46,9 +46,9 @@
   //   새 앱(js/auto.js prompt())도 같은 문장. 2D · 3D 의 피클 복사 버튼은 모두 이 문장을 쓴다.
   var APP_URL = 'https://gagecockpit.com/';
   var SHORT = {
-    ko: function (u) { return '가게콕핏(' + u + ') 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요! 메일 연결도 도와주세요 — 네이버페이·쿠팡 등 구매·결제·취소 영수증 메일이 실제로 오는 메일 계정으로 연결해 주세요(가게콕핏 로그인 계정과 달라도 돼요).'; },
-    en: function (u) { return 'This is the StoreCockpit app (' + u + '). After logging in together with the owner, read the Pickle guide inside the app and figure out how you can help me! Please also help connect the email account that actually receives my purchase, payment and cancellation receipts (Naver Pay, Coupang, etc.); it can differ from my app login.'; },
-    ja: function (u) { return '가게콕핏(' + u + ')のアプリです。オーナーと一緒にログインしたあと、アプリ内のピクル案内を読んで、私が手伝ってほしいことを把握してください！メールの連携も手伝ってください。NAVER Pay・Coupangなどの購入・決済・キャンセルの領収メールが実際に届くメールアカウントにつないでください（가게콕핏のログインアカウントと違っても大丈夫です）。'; }
+    ko: function (u) { return '가게콕핏(' + u + ') 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요! 메일 연결도 도와주세요 — 네이버페이·쿠팡 등 구매·결제·취소 영수증 메일이 실제로 오는 메일 계정으로 연결해 주세요(가게콕핏 로그인 계정과 달라도 돼요). 지출은 품목군 하나로 모으고 메모 맨 앞에 [거래처]를 적어 주세요.'; },
+    en: function (u) { return 'This is the StoreCockpit app (' + u + '). After logging in together with the owner, read the Pickle guide inside the app and figure out how you can help me! Please also help connect the email account that actually receives my purchase, payment and cancellation receipts (Naver Pay, Coupang, etc.); it can differ from my app login. Group each expense under one product category and start its memo with [supplier].'; },
+    ja: function (u) { return '가게콕핏(' + u + ')のアプリです。オーナーと一緒にログインしたあと、アプリ内のピクル案内を読んで、私が手伝ってほしいことを把握してください！メールの連携も手伝ってください。NAVER Pay・Coupangなどの購入・決済・キャンセルの領収メールが実際に届くメールアカウントにつないでください（가게콕핏のログインアカウントと違っても大丈夫です）。支出は品目グループ一つにまとめ、メモの先頭に[取引先]を書いてください。'; }
   };
   // lang 을 안 주면 지금 화면 언어(soloI18n). 모르는 언어는 한국어. pocket 이면 용돈기입장 주소
   function shortPrompt(lang, pocket) {

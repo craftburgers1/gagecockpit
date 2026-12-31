@@ -23,10 +23,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const SW = src('sw.js'), AG = src('ai-agent.txt'), D2 = src('2d.html');
   const emb = (/<script type="text\/plain" id="ai-agent-instructions">([\s\S]*?)<\/script>/.exec(D2) || [])[1] || '';
-  ok('버전 v64.50 (sw.js · 2d.html · 3d.html) · 셸 · app.html 에 js/pocket.js', SW.includes("const VERSION = 'v64.50'") && D2.includes("window.APP_VERSION = 'v64.50'") && src('3d.html').includes("const APP_VERSION = 'v64.50'") &&
+  ok('버전 v64.51 (sw.js · 2d.html · 3d.html) · 셸 · app.html 에 js/pocket.js', SW.includes("const VERSION = 'v64.51'") && D2.includes("window.APP_VERSION = 'v64.51'") && src('3d.html').includes("const APP_VERSION = 'v64.51'") &&
     SW.includes("'js/bench.js', 'js/pocket.js'") && src('app.html').includes('<script src="js/pocket.js"></script>'));
   ok('ai-agent.txt v62: 개인(용돈기입장) 브리핑 · 12번 용돈기입장 단락(basis pocket · k budget/top/fixed/tip · 호칭 nick · 사장님 금지) · 2d.html 사본과 똑같음',
-    AG.includes('(v63 · 2026-12-22 ·') && /\[용돈기입장일 때 — 가게 진단 대신 개인 브리핑\]/.test(AG) && AG.includes("basis:'pocket'") && ["k:'budget'", "k:'top'", "k:'fixed'", "k:'tip'"].every((x) => AG.includes(x)) && /호칭은 config\.nick \+ 님\(없으면 「회원님」\)/.test(AG) && emb.trim() === AG.trim());
+    AG.includes('(v64 · 2026-12-31 ·') && /\[용돈기입장일 때 — 가게 진단 대신 개인 브리핑\]/.test(AG) && AG.includes("basis:'pocket'") && ["k:'budget'", "k:'top'", "k:'fixed'", "k:'tip'"].every((x) => AG.includes(x)) && /호칭은 config\.nick \+ 님\(없으면 「회원님」\)/.test(AG) && emb.trim() === AG.trim());
   const PA = src('ai-agent-pocket.txt'); const CATS = ['식비', '카페·간식', '생활·공과금', '쇼핑·의류', '여가·취미', '교통·주유', '건강·병원', '경조사·기타'];
   const SHOPW = /배달의민족|배민|쿠팡이츠|요기요|토스|포스기|\bPOS\b|알바|근태|식자재|발주|매출|이익률|원가|경영|사장님|가게 장부/;
   ok('ai-agent-pocket.txt: 장사 말 0 · 입력 형식 · 8개 항목 · mode=pocket&by=pickle 주소만 · basis pocket(budget/top/fixed/tip) · 중복 1건 · 취소 · 셸에 있음',

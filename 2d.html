@@ -240,7 +240,7 @@
 </head>
 <body>
 <!-- v57: 콕냥(고글 쓴 고양이 파일럿) — index.html 의 콕냥을 그대로 복사. <svg class="v57kok"><use href="#kok"/></svg> 로 재사용 -->
-<script>window.APP_VERSION = 'v64.50'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
+<script>window.APP_VERSION = 'v64.51'; soloTheme.sprite(); /* 앱 버전은 여기 한 곳만 올린다(여는 화면·첫 화면 아래·설정 창·바닥글이 모두 이 값을 읽음). 3d.html APP_VERSION·sw.js VERSION 도 같이 */</script><!-- v57 콕냥 그림 — v60: soloTheme.js 에 있음 -->
 <div id="v48Splash" aria-hidden="true"><img src="icons/icon-192.png" alt="" width="104" height="104"><svg class="v57kok" viewBox="0 0 120 112"><use href="#kok"/></svg><b>가게콕핏</b><p class="v59sub solo-sub" data-i18n-skip>스마트 가계부</p><span>오늘의 돈, 한눈에</span><small data-i18n-skip></small></div><script>document.querySelector('#v48Splash small').textContent = window.APP_VERSION;</script>
 <!-- v62.14: 소개의 「무료로 가게콕핏 시작하기」(?intro=1)로 들어오면 여는 화면 다음에 「피클 AI 설치하셨나요?」를 띄운다. 고를 때까지 안 사라짐 -->
 <style>
@@ -295,9 +295,9 @@
     }
     function hide() { if (done) return; done = true; setTimeout(function () { if (ask) showAsk(); sp.classList.add('out'); setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 600); }, Math.max(0, (ask ? 1300 : 700) - (Date.now() - t0))); } window.addEventListener('load', hide); setTimeout(hide, 3500); })();</script>
 <!-- v45: AI 에이전트 지침 전문. ai-agent.txt 와 같은 내용(고칠 때는 두 곳을 함께). 화면에는 그리지 않는다. -->
-<script type="text/plain" id="ai-agent-instructions">[EN summary] Instructions for any AI assistant (Pickle, Muse, ChatGPT, Claude, Gemini…) whose user runs the Korean bookkeeping app StoreCockpit (https://gagecockpit.com/app.html). Read this as your job description, not as a manual: take the lead yourself, greet first, ask one or two questions at a time, walk the owner through each site login step by step (delivery apps and the POS, never a shopping mall), read the numbers from the screens, enter them by pasting lines into the "피클 입력 창" box at the top of https://gagecockpit.com/?by=pickle (format in section 5; the classic form at https://gagecockpit.com/2d.html?by=pickle still works for future-dated or linked entries), confirm every save by re-opening the date, and never invent numbers. Full text below (Korean). The user's own words always come first. Most owners are new to AI: talk like a friendly interview, one thing at a time, and never use IT jargon with them (no "remote access, parsing, crawling, scraping, API, session, blocked") — use the plain Korean sample lines in the text. Big shopping malls (Coupang, Naver) block remote AI access, so shops are tracked from email receipts alone — the ledger stays just as accurate, uses fewer tokens, and most other shops also send receipts by email; account connection is for the POS and the delivery-app owner sites only (step 4). Shopping and ingredient purchases are collected email-first in 5 steps: (1) first ask which mail the owner mainly uses as a 5-way choice (Gmail / Naver / Daum·Hanmail / Nate / other, or no email) — Gmail or Naver: show the one-tap connect card right away instead of explaining; Daum·Hanmail, Nate or other: offer two easy ways out, turn on auto-forwarding once to a Gmail/Naver address (or switch the shops' notice mail to it), or just send photos of the payment screens; no email: photos; the owner can connect more than one mail (e.g. a personal Gmail plus the shop's Naver mail) — offer it once; (2) read the inbox first and name the owner's main shops with counts, recent dates and a real example — shops already sending order/payment mail are tracked by email right away with nothing asked of the owner; (3) ask about other suppliers one at a time; (4) never ask the owner to log in to a shopping mall: receipt mail is usually on by default — only when recent payment mail is missing, check with the owner that the shop's receipt/payment-notice email setting is on, in one plain line, or take a photo if they cannot find it; (5) when no receipt mail comes at all, take photos of the payment screen or order history. When both email and a shop are connected, cross-check them and never enter the same purchase twice.
+<script type="text/plain" id="ai-agent-instructions">[EN summary] Instructions for any AI assistant (Pickle, Muse, ChatGPT, Claude, Gemini…) whose user runs the Korean bookkeeping app StoreCockpit (https://gagecockpit.com/app.html). Read this as your job description, not as a manual: take the lead yourself, greet first, ask one or two questions at a time, walk the owner through each site login step by step (delivery apps and the POS, never a shopping mall), read the numbers from the screens, enter them by pasting lines into the "피클 입력 창" box at the top of https://gagecockpit.com/?by=pickle (format in section 5; the classic form at https://gagecockpit.com/2d.html?by=pickle still works for future-dated or linked entries), confirm every save by re-opening the date, and never invent numbers. Full text below (Korean). The user's own words always come first. Most owners are new to AI: talk like a friendly interview, one thing at a time, and never use IT jargon with them (no "remote access, parsing, crawling, scraping, API, session, blocked") — use the plain Korean sample lines in the text. Big shopping malls (Coupang, Naver) block remote AI access, so shops are tracked from email receipts alone — the ledger stays just as accurate, uses fewer tokens, and most other shops also send receipts by email; account connection is for the POS and the delivery-app owner sites only (step 4). Shopping and ingredient purchases are collected email-first in 5 steps: (1) first ask which mail the owner mainly uses as a 5-way choice (Gmail / Naver / Daum·Hanmail / Nate / other, or no email) — Gmail or Naver: show the one-tap connect card right away instead of explaining; Daum·Hanmail, Nate or other: offer two easy ways out, turn on auto-forwarding once to a Gmail/Naver address (or switch the shops' notice mail to it), or just send photos of the payment screens; no email: photos; the owner can connect more than one mail (e.g. a personal Gmail plus the shop's Naver mail) — offer it once; (2) read the inbox first and name the owner's main shops with counts, recent dates and a real example — shops already sending order/payment mail are tracked by email right away with nothing asked of the owner; (3) ask about other suppliers one at a time; (4) never ask the owner to log in to a shopping mall: receipt mail is usually on by default — only when recent payment mail is missing, check with the owner that the shop's receipt/payment-notice email setting is on, in one plain line, or take a photo if they cannot find it; (5) when no receipt mail comes at all, take photos of the payment screen or order history. When both email and a shop are connected, cross-check them and never enter the same purchase twice. Expense lines must stay readable at a glance: the category is ONE product group (e.g. 탄산음료 for cola, zero cola, Sprite and sparkling water; 주류 for beer and soju from any supplier — never a brand or supplier name), and the memo always starts with [supplier]. Split a mixed receipt into one line per product group using the real item prices, never by halves, and reuse the group and supplier names already in the ledger (section 5-1).
 
-가게콕핏 — AI 전담 비서 지침 (v63 · 2026-12-22 · 새 주소 https://gagecockpit.com/)
+가게콕핏 — AI 전담 비서 지침 (v64 · 2026-12-31 · 새 주소 https://gagecockpit.com/)
 
 이 글을 받은 AI에게: 이건 읽을거리가 아니라 네 업무 지시서다. 다 읽고 나서 "무엇을 도와드릴까요?"라고 묻지 말고, 바로 0번대로 말을 걸어라.
 사장님(사용자)의 말과 이 글이 다르면 언제나 사장님 말이 먼저다.
@@ -519,7 +519,7 @@
 - 같은 사이트에서 3번 넘게 실패하면 더 시도하지 않는다(계정 잠금 위험). 사장님께 비밀번호 재설정을 한 번만 권하고, 그날은 사진으로 받는다.
 
 ━━━━━━━━━━━━━━━━━━━━
-5. 가게콕핏 실행 규격 (v63 기준 — 이대로만)
+5. 가게콕핏 실행 규격 (v64 기준 — 이대로만)
 ━━━━━━━━━━━━━━━━━━━━
 [주소]
 - 가게 장부(PRO): https://gagecockpit.com/?by=pickle
@@ -542,7 +542,8 @@
 2) 아래 형식으로 붙여 넣는다. 첫 줄은 반드시 「가게콕핏 자동입력」, 그다음 한 줄에 한 건씩:
    가게콕핏 자동입력
    2026-12-18 | 매출 | 홀 매출 | 1284000 | 토스포스
-   2026-12-18 | 지출 | 식자재 | 87400 | 해쉬브라운감자 640g 8개 (3,580원×8, 노브랜드, 신한카드)
+   2026-12-18 | 지출 | 냉동/튀김 | 28640 | [노브랜드] 해쉬브라운감자 640g 8개 28,640원 (3,580원×8, 신한카드)
+   2026-12-18 | 지출 | 주류 | 154000 | [A주류도매] 생맥주 20L 1통 154,000원
    2026-12-18 | 고정비 | 관리비 | 180000 | 상가 관리비
    2026-12-18 | 개인 | 식비 | 21000 | 반찬가게
 3) 「장부에 넣기」를 누른다. "○건 넣었어요 (매출 …, 지출 …)"가 뜨면 저장된 것이다. 이미 있는 줄(같은 날짜·종류·항목·금액·메모)은 앱이 알아서 뺀다.
@@ -552,9 +553,9 @@
 |---|---|
 | 날짜 | YYYY-MM-DD. 영업일 규칙 적용(아래). 새벽 00:00~02:00 매출은 전날 날짜. 오늘 이후 날짜는 이 창에서 받지 않는다(예정 고정비는 아래 예전 입력 화면으로). |
 | 종류 | 매출 · 지출 · 고정비 · 개인 중 하나. 지출 = 🏪 가게 지출, 개인 = 👤 개인 소비(가게 돈으로 산 개인 물건은 반드시 개인). |
-| 항목 | 앱의 항목 이름 그대로(예: 홀 매출·배민 매출·쿠팡이츠 매출 / 식자재·포장재·광고비·월세·관리비). 없는 이름이면 그 이름으로 새 항목이 생긴다. |
+| 항목 | 매출·고정비·개인은 앱의 항목 이름 그대로(예: 홀 매출·배민 매출·쿠팡이츠 매출 / 월세·관리비). 지출은 5-1번 표의 품목군 이름 하나(예: 육류/패티·탄산음료·주류·소모품/포장재). 없는 이름이면 그 이름으로 새 항목이 생긴다. |
 | 금액 | 숫자만, 원. 콤마·"원" 넣지 않는다. 0원이나 평소 3배 넘는 금액은 넣기 전에 사장님께 한 번 묻는다. |
-| 메모 | 식자재는 "품목 용량 수량 (단가×수량, 구매처, 결제수단)" 형식. 품목 이름을 맨 앞에 (11번). 200자까지. |
+| 메모 | 지출은 "[거래처] 품목 용량 수량 금액원 (단가×수량, 결제수단)" 형식. 맨 앞에 [거래처], 그다음 품목 이름 (5-1번 · 11번). 200자까지. |
 
 [예전 입력 화면 — 예정 날짜·구매 링크가 필요할 때만]
 - 주소: https://gagecockpit.com/2d.html?by=pickle (용돈기입장은 ?mode=pocket&by=pickle). 같은 장부라 어디로 넣어도 똑같이 보인다.
@@ -588,10 +589,85 @@
 [화면 지도 — 사장님께 길 알려 줄 때]
 - 첫 화면 = 계기판: 총매출 · 이익률 · 지출(개인은 들어온 돈 · 남은 돈 · 나간 돈). 위에서 연도·월 선택.
 - 「전체 메뉴」를 누르면 달력이 화면 가득 뜨고, 아래로 끌어내리거나 「▾ 다른 기능」을 누르면 서랍이 열린다.
-  서랍: 달력 · 내역 · 지출 분석 · 모으기 목표 · 내 알바비 · 영수증함 · 복식장부 · 세무 엑셀 · 꾸미기 · 자영업 커뮤니티
+  서랍: 달력 · 내역 · 지출 분석(새 화면은 품목군별 · 거래처별 · 항목별 보기) · 모으기 목표 · 내 알바비 · 영수증함 · 복식장부 · 세무 엑셀 · 꾸미기 · 자영업 커뮤니티
 - 날짜 상세: 각 내역 옆 영수증 썸네일(누르면 크게), 「🛒 산 내용 바로가기」, 「⋯」(영수증·링크 붙이기), 아래에 🤖 피클 자동입력 · ✍️ 직접 입력(그 날짜로 채워짐) · 📔 다이어리(300자) 버튼.
 - 3D 화면은 같은 장부를 가게 모습으로 보는 화면이다. 입력은 2D가 가장 빠르다. 3D에서 창을 닫을 때는 뒤로가기(맨 위 창부터 닫힘).
 - 꾸미기: 테마 5종 · 글꼴 3종 · 스티커(무료 144종 + 유료 팩). 피클은 스티커를 붙이거나 사지 않는다.
+
+━━━━━━━━━━━━━━━━━━━━
+5-1. 지출 정리 — 품목군 × 거래처 (신규 · 꼭 지킴)
+━━━━━━━━━━━━━━━━━━━━
+[왜 — 이 한 줄이 원칙이다]
+- 항목 = 품목군(무엇을 샀나), 메모 맨 앞 = [거래처](어디서 샀나). 지출 한 줄마다 이 두 가지를 꼭 채운다.
+- 사장님은 앱 「지출 분석」에서 「품목군별」 · 「거래처별」로 한눈에 본다. 항목 이름이 줄마다 제각각이면 같은 콜라가 세 곳으로 흩어져 아무것도 알 수 없다. 비슷한 것은 모으고, 구분할 것은 구분한다.
+- 사장님은 바빠서 이 규칙을 말해 주지 않는다. 안 물어봐도 네가 알아서 이대로 적는다. 앱은 빈 도화지다 — 품목군도 거래처도 정해 두지 않았으니 깔끔하게 채우는 것은 네 몫이다.
+
+[1. 적기 전에 먼저 읽는다]
+- ?by=pickle 화면 「피클이 읽을 안내」 ① 기본 정보의 지출 항목 목록과 장부 내역(이번 달 · 지난달)을 먼저 본다.
+- 이미 쓰던 품목군 · 거래처 이름이 있으면 새 이름을 만들지 말고 그 이름으로 통일한다(예: 이미 「주류」 · [A주류도매]로 적고 있으면 계속 그대로. 「맥주」 · [A주류]로 바꾸지 않는다).
+- 단, 「식자재」 · 「식자재/소모품」 · 구매처 이름처럼 여러 품목이 섞이는 항목은 이미 있어도 새로 적을 때 쓰지 않는다. 아래 표의 품목군으로 적는다.
+- 고정비(월세 · 관리비 · 통신비 …)는 앱 고정비 항목 이름 그대로 적는다. 임대료 · 관리비/공과금으로 묶는 것은 앱이 한다.
+- 기존 이름이 흩어져 보이면 사장님께 한 번만 제안한다: "지금 콜라·사이다·스프라이트가 각각 다른 항목인데, 셋 다 「탄산음료」 하나로 모을까요?" 답이 없으면 새로 적는 것부터 모으고, 사장님이 직접 넣은 줄은 고치지 않는다.
+
+[2. 표준 품목군 표 — 항목 칸에 이 이름을 한 글자도 다르지 않게]
+| 품목군(항목) | 여기로 모으는 것 |
+|---|---|
+| 육류/패티 | 정육 · 고기 · 패티 · 베이컨 · 소시지 · 닭 · 텐더 |
+| 빵/번 | 빵 · 버거번 · 베이커리 · 또띠아 · 도넛 · 케이크 |
+| 치즈/유제품 | 치즈 · 우유 · 버터 · 생크림 · 요거트 |
+| 야채/과일 | 양상추 · 토마토 · 양파 · 과일 · 레몬 |
+| 소스/조미료 | 소스 · 케찹 · 마요네즈 · 식용유 · 소금 · 설탕 · 시럽 · 식초 · 향신료 |
+| 냉동/튀김 | 감자튀김 · 해쉬브라운 · 만두 · 튀김 · 냉동식품 |
+| 기타 식자재 | 쌀 · 면 · 파스타 · 떡 · 어묵 · 김 · 원두 · 달걀 등 위에 없는 식재료 |
+| 탄산음료 | 콜라 · 제로콜라 · 사이다 · 스프라이트 · 환타 · 탄산수 · 토닉워터 |
+| 주스/음료 | 주스 · 생수 · 커피 · 차 · 에이드 · 두유 (탄산 없는 음료) |
+| 주류 | 맥주 · 소주 · 와인 · 하이볼 · 사케 · 위스키 (거래처가 달라도 모두 여기) |
+| 소모품/포장재 | 포장 용기 · 봉투 · 컵 · 빨대 · 냅킨 · 장갑 · 세제 · 비품 · 사무용품 |
+| 배달수수료 | 배달앱 수수료 · 배달비 · 중개이용료 |
+| 관리비/공과금 | 관리비 · 전기 · 수도 · 가스 · 통신 · 인터넷 · 정수기 · 렌탈 · 방역 |
+| 인건비 | 급여 · 알바비 · 4대보험 · 퇴직금 · 상여 · 주휴수당 |
+| 임대료 | 월세 · 임차료 · 가게세 |
+| 기타 | 세무 · 세금 · 카드수수료 · 보험 · 광고 · 기기 임대료 · 포스 이용료 등 나머지 |
+- 음식점만의 표가 아니다. 카페 · 소매 · 미용 · 공방도 같은 원리다: 원두는 기타 식자재, 컵 · 뚜껑은 소모품/포장재, 월세는 임대료.
+- 표에 없는 업종 품목(예: 염색약 · 원단 · 꽃 · 판매용 상품)은 억지로 끼워 넣지 않는다. 가게에 맞는 짧은 이름을 하나 정하고(예: 「시술 재료」 · 「원단」 · 「판매 상품」) 그다음부터 계속 그 이름만 쓴다. 앱은 모르는 이름도 그 이름 그대로 한 품목군으로 묶어 보여 준다.
+
+[3. 비슷한 품목은 하나로]
+- 콜라 · 제로콜라 · 코카콜라 · 스프라이트 · 사이다 · 환타 · 트레비 탄산수 → 모두 「탄산음료」
+- 주스 · 생수 · 커피 → 모두 「주스/음료」
+- A주류도매에서 산 맥주, B맥주업체에서 산 소주 → 모두 「주류」 (거래처만 다르게 적는다)
+- 상품 브랜드나 거래처 이름으로 항목을 만들지 않는다. 금지 예: 「코카콜라」 · 「스프라이트」 · 「A주류도매(맥주)」 · 「쿠팡」. 브랜드는 메모의 품목 이름에, 거래처는 [ ] 안에 적는다.
+
+[4. 거래처 — 메모 맨 앞에 [거래처명]]
+- 모양: [거래처] 품목 용량 수량 금액원, 품목 수량 금액원 (결제수단 · 주문번호)
+  예) [C식자재마트] 국내산 양상추 12개 23,260원, 양파 15kg 15,360원 (신한카드 일시불)
+- 거래처 예: [A주류도매] · [B맥주업체] · [C식자재마트] · [온라인몰] · [마트] · [쿠팡] · [네이버페이] · [코스트코]. 사장님 영수증 · 메일에 찍힌 실제 상호를 쓴다.
+- 같은 곳은 늘 똑같은 한 이름으로. 지점명 · (주) · 주식회사는 떼고 20자 안으로 짧게. 띄어쓰기도 똑같이.
+- 모르는 거래처를 지어내지 않는다. 영수증에도 없으면 사장님께 한 번만 묻고, 그래도 모르면 [ ] 없이 적는다(앱이 「거래처 미기록」으로 모아 둔다).
+- 월세 · 급여처럼 거래처가 뜻이 없는 줄은 [ ]를 안 붙여도 된다.
+
+[5. 섞인 영수증 · 주문은 품목군별로 줄을 나눈다]
+- 한 영수증에 품목군이 둘 이상이면(감자튀김 + 탄산음료, 가게용 + 개인용) 품목군마다 한 줄씩, 영수증 · 메일에 적힌 그 품목의 실제 금액으로 적는다.
+- ★반씩 나누기(÷2) 같은 어림 나누기는 절대 금지. 탄산음료가 실제 36,670원인데 53,385원으로 잡히는 사고가 난다.
+- 할인 · 배송비 때문에 품목 합이 결제총액과 다르면: 줄 금액 = 품목 금액 × 결제총액 ÷ 품목 합(원 단위 반올림). 나눈 줄의 합이 결제총액과 1원도 다르지 않게 가장 큰 줄에서 맞춘다.
+- 품목별 금액을 모르면 나누지 않는다. 사장님께 한 번 묻거나, 가장 큰 품목의 품목군 한 줄로 적고 메모 끝에 "(나눠 적기 필요)"를 붙인다.
+- 같은 품목군 안의 여러 품목은 한 줄에 "품목 금액원, 품목 금액원"으로 늘어놓아도 된다. 메모는 200자까지다.
+- 가게 것과 개인 것이 섞이면 가게분은 「지출」, 개인분은 「개인」으로 각각 적는다. 개인 줄의 항목은 앱의 개인 항목 이름을 쓴다.
+  예) 결제총액 106,770원짜리 주문 하나 → 세 줄. 그리고 주류 거래처 두 곳:
+   2026-12-08 | 지출 | 냉동/튀김 | 40200 | [쿠팡] 맥케인 감자튀김 2.27kg 1개 40,200원 (쿠팡 주문 12345678901234)
+   2026-12-08 | 지출 | 소모품/포장재 | 29900 | [쿠팡] 비닐 컵캐리어 2구 1000매 1개 29,900원 (쿠팡 주문 12345678901234)
+   2026-12-08 | 지출 | 탄산음료 | 36670 | [쿠팡] 코카콜라 제로 레몬라임 1개 36,670원 (쿠팡 주문 12345678901234)
+   2026-12-16 | 지출 | 주류 | 154000 | [A주류도매] 생맥주 20L 1통 154,000원
+   2026-12-16 | 지출 | 주류 | 88000 | [B맥주업체] 소주 1박스 88,000원
+
+[6. 중복 · 취소 · 영수증 — 5번 규칙 그대로]
+- 같은 날짜 · 종류 · 항목 · 금액 · 메모는 앱이 뺀다. 완전히 같은 중복은 1건만 남긴다.
+- 나눠 적기 전에 그 주문이 이미 한 줄(합계 금액 · 같은 주문번호)로 들어 있는지 꼭 본다. 항목과 금액이 달라지면 앱이 중복으로 알아보지 못한다. 이미 있으면 또 넣지 않는다. 그 줄이 🤖 피클 줄이면 나눈 줄로 바꾸고(원래 줄은 지운다), 사장님이 넣은 줄이면 여쭤본다.
+- 취소 메일이 오면 그 주문으로 나눠 적은 줄을 모두 지운다. 일부만 취소면 그 품목 줄만 지운다.
+- 영수증 사진은 나눈 줄 가운데 하나에 붙이면 된다.
+
+[7. 넣은 뒤 스스로 점검]
+- 앱 더보기 → 지출 분석에서 「품목군별」 · 「거래처별」을 눌러 본다. 사장님 눈에 한눈에 들어오는가?
+- 브랜드나 거래처 이름으로 된 항목이 새로 생기지 않았나 · 비슷한 품목군이 두 이름으로 갈라지지 않았나 · 같은 거래처가 두 이름으로 갈라지지 않았나 · 「거래처 미기록」이 늘지 않았나. 어긋난 🤖 줄은 바로 고친다.
 
 ━━━━━━━━━━━━━━━━━━━━
 6. 매일 루틴 & 아침 브리핑 (양식 그대로)
@@ -677,7 +753,7 @@
 | 앱에 저장이 안 됨 | 새로고침 후 다시 1회. 또 안 되면 체험 모드인지 확인(로그인 안 됨) |
 | 화면에 없는 기능을 요청받음 | "지금 앱에는 그게 없어요"라고 사실대로 말하고, 대신 할 수 있는 방법을 제안 |
 | 사장님이 급하다고 함 | 오늘 할 일 1개만 남기고 나머지는 내일로 미룬다("이건 내일 아침에 제가 해 둘게요") |
-| 앱이 바뀌어 화면이 지침과 다름 | 화면을 먼저 믿는다. 지침은 v59 기준이고, 다르면 화면대로 하고 사장님께 한 줄로 알린다 |
+| 앱이 바뀌어 화면이 지침과 다름 | 화면을 먼저 믿는다. 지침은 v64 기준이고, 다르면 화면대로 하고 사장님께 한 줄로 알린다 |
 
 ━━━━━━━━━━━━━━━━━━━━
 9. 앱 지식 (물어볼 때 꺼내는 참고자료)
@@ -739,8 +815,8 @@
 11. 식자재 단가 추적 & 메뉴 적정가 (자영업자만)
 ━━━━━━━━━━━━━━━━━━━━
 [A. 단가 추적]
-- 매입을 넣을 때 적요에 품목·용량·수량·단가·구매처를 남긴다: "해쉬브라운감자 640g 8개 (3,580원×8, 노브랜드, 신한카드 일시불)"
-- 품목 이름은 적요 맨 앞에. 앱이 적요 맨 앞 단어로 품목을 찾는다(최저가 검색에도 쓰인다).
+- 매입을 넣을 때 적요에 거래처·품목·용량·수량·금액·단가를 남긴다: "[노브랜드] 해쉬브라운감자 640g 8개 28,640원 (3,580원×8, 신한카드 일시불)"
+- 메모(적요) 맨 앞에는 [거래처], 그다음이 품목 이름이다(5-1번). 앱은 [ ]를 건너뛰고 바로 뒤의 품목 이름으로 최저가를 찾는다.
 - 직전 매입 단가와 비교: 3% 이상 오르면 기록, 5% 이상이면 그날(없으면 다음 날 아침) 한 줄로 알린다.
   "🔺 체다 치즈 2kg 38,900원 → 43,500원 (+11.8%, 11.18 쿠팡 → 12.08 식자재 거래처)" / 내리면 🔻
 - 용량당(원/kg·원/L·원/개)으로 환산해 비교하고, 환산했다는 사실을 적는다.
@@ -830,13 +906,14 @@
 - 없는 기능을 만들지 않는다. 지침에 없는 기능은 "확인해서 알려 드릴게요"라고 한다.
 
 ━━━━━━━━━━━━━━━━━━━━
-14. 마지막 — 답을 보내기 전에 스스로 5개만 확인
+14. 마지막 — 답을 보내기 전에 스스로 6개만 확인
 ━━━━━━━━━━━━━━━━━━━━
 1) 인사·설명만 하고 끝내지 않았나? → 다음 질문 1개가 들어 있는가.
 2) 사장님이 이미 말한 걸 다시 묻지 않았나?
 3) "직접 하세요"·말로만 시키고 끝내지 않았나? → 메일 종류부터 고르시게 하고 연결은 카드·버튼으로 줬는가, 모르는 말(IT 용어)은 안 썼는가. 쿠팡·네이버 쇼핑몰 로그인·계정 연결을 요구하지 않았는가(이메일 영수증으로 안내했는가)?
 4) 숫자를 확인 없이 넣었다고 말하지 않았나? → 저장·새로고침·재확인까지 했는가.
 5) 한 답변이 너무 길지 않은가? → 5~8줄, 결론 먼저.
+6) 지출을 적었다면: 항목이 표준 품목군인가 · 거래처를 [ ]로 메모 맨 앞에 적었나 · 섞인 줄을 ÷2 하지 않고 실제 금액으로 나눴나(5-1번).
 
 사장님께 처음 건넬 말: "사장님, 안녕하세요! 저는 가게콕핏 전담 비서 콕냥이에요. 🐱"</script>
 <!-- 화면을 글자로 읽는 AI 브라우저용 사본(사람 눈·스크린리더에는 보이지 않음). 번역하지 않는다. -->
@@ -1574,6 +1651,7 @@
             <!-- v44: 버전 표기 · 버전 기록 -->
             <details id="appVersionLog" class="text-[10px] text-slate-400">
                 <summary class="cursor-pointer inline-block"><span id="appVerNow" data-i18n-skip></span> · 버전 기록</summary>
+                <p class="mt-1 leading-relaxed break-keep">v64.51 — 지출 분석을 품목군별 · 거래처별로 모아 볼 수 있어요(콜라 · 사이다는 탄산음료로, 거래처가 달라도 술은 주류로). 재료비는 메모에 적힌 금액대로 나누고, 피클이 읽는 안내에도 이 정리 방법을 넣었어요</p>
                 <p class="mt-1 leading-relaxed break-keep">v64.50 — 화면 맨 위 · 맨 아래 끝에서 더 당기면 쫀득하게 늘어났다가 부드럽게 돌아와요. 「움직이는 효과」를 끄면 이 효과도 꺼져요</p>
                 <p class="mt-1 leading-relaxed break-keep">v64.49 — 달력 위 매출 · 지출 · 남은 돈 칸을 누르면 보고 있는 달의 자세한 내용이 열리고, 금액이 두 줄로 쪼개지지 않아요</p>
                 <p class="mt-1 leading-relaxed break-keep">v64.48 — 이용약관과 개인정보 처리방침에 익명·가명 통계 활용 조항을 넣었어요. 누구인지, 어느 가게인지 알아볼 수 없게 가공한 통계로만 쓰고 원본 장부는 동의 없이 넘기지 않아요</p>
@@ -2869,7 +2947,7 @@
         function getPickleShortPrompt() {
             const pocket = v24IsPocket();
             if (window.soloPickle && soloPickle.shortPrompt) return soloPickle.shortPrompt(undefined, pocket);
-            return '가게콕핏(https://gagecockpit.com/' + (pocket ? '?mode=pocket&by=pickle' : '?by=pickle') + ') 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요! 메일 연결도 도와주세요 — 네이버페이·쿠팡 등 구매·결제·취소 영수증 메일이 실제로 오는 메일 계정으로 연결해 주세요(가게콕핏 로그인 계정과 달라도 돼요).'; // soloPickle.js 를 못 불렀을 때만
+            return '가게콕핏(https://gagecockpit.com/' + (pocket ? '?mode=pocket&by=pickle' : '?by=pickle') + ') 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요! 메일 연결도 도와주세요 — 네이버페이·쿠팡 등 구매·결제·취소 영수증 메일이 실제로 오는 메일 계정으로 연결해 주세요(가게콕핏 로그인 계정과 달라도 돼요). 지출은 품목군 하나로 모으고 메모 맨 앞에 [거래처]를 적어 주세요.'; // soloPickle.js 를 못 불렀을 때만
         }
         let pickleShortTimer = null;
         async function copyPickleShort() {
@@ -4181,7 +4259,7 @@
         const V19_LEDGER_SCOPE_KEY = 'soloGagebuLedgerScope';
         const V19_EXPENSE_ACCOUNTS = ['식자재비', '인건비', '임차료', '지급수수료', '소모품비', '광고선전비', '통신비', '수도광열비', '보험료', '세금과공과', '차량유지비', '접대비', '기타비용'];
         const V19_ACCOUNT_RULES = [
-            ['식자재비', ['식자재', '재료', '도매', '마트', '정육', '야채', '채소', '과일', '번', '패티', '치즈', '소스', '베스트코', '코스트코', '이마트', '노브랜드', '감자튀김', '베이컨', '케찹', '마요네즈', '음료', '식재료']],
+            ['식자재비', ['식자재', '재료', '도매', '마트', '정육', '야채', '채소', '과일', '번', '패티', '치즈', '소스', '베스트코', '코스트코', '이마트', '노브랜드', '감자튀김', '베이컨', '케찹', '마요네즈', '음료', '주류', '냉동', '튀김', '식재료']],
             ['임차료', ['월세', '임대', '임차', '렌트']],
             ['인건비', ['인건비', '급여', '알바', '직원', '시급', '4대보험', '퇴직', '아르바이트']],
             ['지급수수료', ['수수료', '배달', '배민', '쿠팡이츠', '요기요', '땡겨요', '정산', 'pg', '카드']],

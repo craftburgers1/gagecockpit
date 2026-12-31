@@ -807,7 +807,7 @@ function staffSummary(src = DATA) {
 }
 /* ---- 실데이터(가계부 Firestore) : 계정 분류는 가계부 v19.1과 같은 규칙 ---- */
 const ACCOUNT_RULES = [
-  ['식자재비', ['식자재','재료','도매','마트','정육','야채','채소','과일','번','패티','치즈','소스','베스트코','코스트코','이마트','노브랜드','감자튀김','베이컨','케찹','마요네즈','음료','식재료']],
+  ['식자재비', ['식자재','재료','도매','마트','정육','야채','채소','과일','번','패티','치즈','소스','베스트코','코스트코','이마트','노브랜드','감자튀김','베이컨','케찹','마요네즈','음료','주류','냉동','튀김','식재료']],
   ['임차료', ['월세','임대','임차','렌트']],
   ['인건비', ['인건비','급여','알바','직원','시급','4대보험','퇴직','아르바이트']],
   ['지급수수료', ['수수료','배달','배민','쿠팡이츠','요기요','땡겨요','정산','pg','카드']],
@@ -2149,7 +2149,7 @@ function toast(msg, bad) { toastEl.textContent = msg; toastEl.classList.toggle('
    ========================================================= */
 const PICKLE_URL = 'https://gagecockpit.com/?by=pickle', LEDGER_URL = 'https://gagecockpit.com/', STAFF_URL2 = 'https://staff.gagecockpit.com/';
 // v64.4: 피클에게 보내는 글은 2~3줄 짧은 글 하나(soloPickle.shortPrompt). 자세한 할 일은 피클이 앱 안 안내·ai-agent.txt에서 스스로 읽는다.
-const aiShortText = pocket => (window.soloPickle && soloPickle.shortPrompt) ? soloPickle.shortPrompt(undefined, pocket) : `가게콕핏(${LEDGER_URL}${pocket ? '?mode=pocket&by=pickle' : '?by=pickle'}) 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요! 메일 연결도 도와주세요 — 네이버페이·쿠팡 등 구매·결제·취소 영수증 메일이 실제로 오는 메일 계정으로 연결해 주세요(가게콕핏 로그인 계정과 달라도 돼요).`;
+const aiShortText = pocket => (window.soloPickle && soloPickle.shortPrompt) ? soloPickle.shortPrompt(undefined, pocket) : `가게콕핏(${LEDGER_URL}${pocket ? '?mode=pocket&by=pickle' : '?by=pickle'}) 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요! 메일 연결도 도와주세요 — 네이버페이·쿠팡 등 구매·결제·취소 영수증 메일이 실제로 오는 메일 계정으로 연결해 주세요(가게콕핏 로그인 계정과 달라도 돼요). 지출은 품목군 하나로 모으고 메모 맨 앞에 [거래처]를 적어 주세요.`;
 const AI_PROS = {
   restaurant: [['🧾', '영수증 사진만 보내면 자동 입력', '찍어서 보내기만 하면 날짜·카테고리·금액별로 정리해요.'], ['💰', '배달앱·포스 매출은 매일 자동 기록', '수수료·배달비는 월말 정산서 기준으로 한 번에 맞춰요.'], ['💬', '매일 자정 리뷰 답글 + 부정 리뷰 즉시 알림', '좋은 리뷰엔 답글, 아쉬운 리뷰는 바로 알려 줘요.'], ['📅', '예약·주문 메일 오면 알림 + 캘린더 등록', '놓치는 예약 없이 일정에 바로 넣어 줘요.']],
   salon: [['🧾', '영수증·재료 주문내역만 보내면 자동 입력', '염색약·소모품 주문도 날짜·카테고리·금액별로 정리해요.'], ['💰', '시술 매출은 매일 자동 기록', '카드 수수료는 월말 정산서 기준으로 한 번에 맞춰요.'], ['💬', '매일 자정 리뷰 답글 + 부정 리뷰 즉시 알림', '좋은 리뷰엔 답글, 아쉬운 리뷰는 바로 알려 줘요.'], ['📅', '시술 예약 메일 오면 알림 + 캘린더 등록', '놓치는 예약 없이 일정에 바로 넣어 줘요.']],
@@ -4597,7 +4597,7 @@ if (window.soloI18n) { const I = window.soloI18n;
    벽걸이 달력 = 2D 풀화면 달력(연·월·‹›·월 합계·오늘 링·주 수 맞춤 + ▾다른 기능 서랍) · 날짜 창 = 2D 날짜 창(+ 3D 의 두 번 눌러 삭제 · 이 날짜에 입력)
    스티커 = 2D 피커(무료 8팩 + 프리미엄 4팩 + 떼기 + ✦스티커 샵) · 테마·글꼴·꾸미기 = 2D 와 같은 키(soloGagebuTheme · soloGagebuFont)
    저장 위치는 그대로: 날짜 스티커 soloGagebuStickers:* + settings/stickers{map} · 항목 스티커 = 장부 문서 sticker 칸 merge(붙인 적 없는 문서는 손대지 않음) · 체험은 저장 안 함 ==== */
-const APP_VERSION = 'v64.50'; // 2d.html window.APP_VERSION · sw.js VERSION 과 같은 값
+const APP_VERSION = 'v64.51'; // 2d.html window.APP_VERSION · sw.js VERSION 과 같은 값
 const STK_ITEM = {}; // 항목 스티커: 방금 붙인 값(서버 확정 전·체험 모드)을 화면에 먼저
 { const _allEntries_v60 = allEntries;
   allEntries = function () { const E = _allEntries_v60.apply(this, arguments), raw = isLive() ? new Map(REAL.docs.map(d => [String(d.id), d])) : null;

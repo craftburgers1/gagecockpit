@@ -394,6 +394,7 @@
       return '<div class="search">' + ic('search') + '<input id="q" type="search" placeholder="항목이나 메모로 찾기 (예: 감자)" value="' + esc(p.q) + '" enterkeyhint="search"></div>' +
         '<div class="seg" role="group">' + [['all', '모두'], ['in', L().sales], ['out', pocket() ? L().out : '가게 지출'], ['personal', '개인']].filter((x) => !(pocket() && x[0] === 'personal')).map(([v, l]) => '<button data-act="list-kind" data-v="' + v + '" aria-pressed="' + (p.kind === v) + '">' + l + '</button>').join('') + '</div>' +
         '<div class="mnav" id="lm"><button data-act="list-m" data-d="-1" aria-label="이전">' + ic('back') + '</button><b data-act="mpick" data-y="1" role="button" tabindex="0">' + (p.q && p.all ? '모든 기간' : esc(u.monthLabel(p.k))) + '</b><button data-act="list-m" data-d="1" aria-label="다음 달">' + ic('back', 'flip') + '</button></div>' +
+        (p.by ? '<button class="lcat" data-act="list-cat-off"><span><b>' + esc(p.by[1]) + '</b>만 보는 중</span><em>모두 보기</em></button>' : '') +
         (p.cat ? '<button class="lcat" data-act="list-cat-off">' + GC.pocket.chip(p.cat) + '<span><b>' + esc(p.cat) + '</b>만 보는 중</span><em>모두 보기</em></button>' : '') + '<div id="lr"></div>';
     },
     mount(el, p) {
@@ -403,9 +404,10 @@
         if (!(p.q && p.all)) { const [a, b] = st.monthRange(p.k); f.from = a; f.to = b; }
         let rows = st.search(p.q, f);
         if (p.cat) rows = st.actual(rows).filter((e) => e.type !== 'sales' && e.category === p.cat); // v64.27 홈 항목 막대에서 온 목록: 합계가 막대와 같게 예정 줄은 뺌
+        if (p.by) { const key = keyOf(p.by[0]); rows = st.actual(rows).filter((e) => e.type !== 'sales' && key(e) === p.by[1]); } // v64.51 품목군 · 거래처로 온 목록
         el.querySelector('#lm b').textContent = p.q && p.all ? '모든 기간' : u.monthLabel(p.k);
         const tIn = rows.filter((e) => e.type === 'sales').reduce((a, e) => a + e.amount, 0); const tOut = rows.filter((e) => e.type !== 'sales').reduce((a, e) => a + e.amount, 0);
-        if (!rows.length) { el.querySelector('#lr').innerHTML = '<div class="empty">' + ic('search') + '<p>' + (p.q ? '"' + esc(p.q) + '" 글자가 들어간 내역이 ' + (p.all ? '' : '이 기간에는 ') + '없어요.' : p.cat ? '이 달에는 ' + esc(p.cat) + '에 쓴 돈이 없어요.' : '이 달에는 적은 것이 없어요.') + '</p></div>'; return; }
+        if (!rows.length) { el.querySelector('#lr').innerHTML = '<div class="empty">' + ic('search') + '<p>' + (p.q ? '"' + esc(p.q) + '" 글자가 들어간 내역이 ' + (p.all ? '' : '이 기간에는 ') + '없어요.' : p.by ? '이 기간에는 ' + esc(p.by[1]) + ' 지출이 없어요.' : p.cat ? '이 달에는 ' + esc(p.cat) + '에 쓴 돈이 없어요.' : '이 달에는 적은 것이 없어요.') + '</p></div>'; return; }
         let html = '<div class="sum3"><div><span>건수</span>' + u.fitB(rows.length + '건') + '</div><div><span>' + L().sales + '</span>' + u.fitB(u.man(tIn)) + '</div><div><span>' + L().out + '</span>' + u.fitB(u.man(tOut)) + '</div></div>';
         let cur = ''; let buf = '';
         rows.slice(0, 400).forEach((e) => { if (e.date !== cur) { if (buf) html += '<div class="panel">' + buf + '</div>'; buf = ''; cur = e.date; html += '<div class="day-h"><span>' + esc(u.dateLabel(e.date)) + (u.dateLabel(e.date).includes('월') ? '' : ' · ' + (+e.date.slice(5, 7)) + '월 ' + (+e.date.slice(8)) + '일') + '</span></div>'; } buf += itemRow(e); });
@@ -437,38 +439,61 @@
       '<button class="btn soft block" data-act="go-list-q" data-q="' + esc(cat) + '" data-k="' + esc(p.k) + '" style="margin-top:16px">' + esc(cat) + ' 내역 모두 보기</button>', { title: cat });
   }
 
+  // ── v64.51 품목군별 · 거래처별 ── 장부는 그대로 두고 js/items.js 가 그때그때 묶는다
+  const I = GC.items;
+  const VIEWS = [['group', '품목군별'], ['vendor', '거래처별'], ['cat', '항목별']];
+  const keyOf = (v) => (v === 'group' ? I.itemGroupOf : v === 'vendor' ? I.vendorOf : (e) => e.category);
+  const inSc = (p) => (e) => e.type !== 'sales' && (p.sc === 'personal' ? e.scope === 'personal' : e.scope !== 'personal');
+  const anRows = (p, a, b) => st.actual(st.inRange(a, b)).filter(inSc(p));
+  // 줄들 → [[이름, 금액, 건수]] 큰 순서. 「거래처 미기록」은 맨 뒤
+  function tally(rows, key) {
+    const g = {}; rows.forEach((e) => { const o = g[key(e)] = g[key(e)] || [key(e), 0, 0]; o[1] += e.amount; o[2]++; });
+    return Object.values(g).sort((a, b) => (a[0] === I.NONE) - (b[0] === I.NONE) || b[1] - a[1]);
+  }
+  const sheetBars = (h, rows, key, tot) => { const l = tally(rows, key); const max = Math.max(...l.map((x) => x[1]), 1);
+    return '<h3 class="an-h">' + h + '</h3><div class="bars">' + l.slice(0, 12).map(([n, v, c]) => '<div class="bar-r alt"><div class="bl"><span>' + esc(n) + ' <small class="muted">' + c + '건</small></span><b>' + u.man(v) + ' · ' + u.pct(v, tot) + '%</b></div><div class="bt"><i style="width:' + Math.max(2, v / max * 100) + '%"></i></div></div>').join('') + '</div>' +
+      (l.length > 12 ? '<p class="muted small">그 밖에 ' + (l.length - 12) + '가지가 더 있어요.</p>' : ''); };
+  // 품목군 · 거래처 하나를 누르면
+  function pickSheet(p, name) {
+    const rows = anRows(p, ...st.monthRange(p.k)).filter((e) => keyOf(p.v)(e) === name); const tot = rows.reduce((s, e) => s + e.amount, 0);
+    ui.sheet('<p class="muted">' + esc(u.monthLabel(p.k)) + ' · ' + rows.length + '건 · ' + u.won(tot) + '</p>' +
+      (p.v === 'group' ? sheetBars('항목별', rows, keyOf('cat'), tot) + sheetBars('거래처별', rows, I.vendorOf, tot) : sheetBars('품목군별', rows, I.itemGroupOf, tot)) +
+      '<button class="btn soft block" data-act="go-list-by" data-v="' + p.v + '" data-q="' + esc(name) + '" style="margin-top:16px">내역 모두 보기</button>', { title: name });
+  }
+
   screens.analysis = {
     title: '지출 분석',
     render(p) {
-      p.k = p.k || u.ym(u.today()); p.sc = p.sc || 'store';
-      const cmp = st.compare(p.k); const s = cmp.cur; const prev = cmp.prev; // 이번 달이면 지난달 같은 날까지와 견줌
-      const src = p.sc === 'store' ? s.byE : s.byP; const total = p.sc === 'store' ? s.store : s.personal;
-      const rows = Object.entries(src).sort((a, b) => b[1] - a[1]);
-      const prevSrc = p.sc === 'store' ? prev.byE : prev.byP;
-      const [ra, rb] = st.monthRange(p.k); const inR = st.inRange(ra, rb);
-      const cntOf = {}; st.actual(inR).filter((e) => e.type !== 'sales' && (p.sc === 'store' ? e.scope !== 'personal' : e.scope === 'personal')).forEach((e) => { cntOf[e.category] = (cntOf[e.category] || 0) + 1; });
+      p.k = p.k || u.ym(u.today()); p.sc = p.sc || 'store'; p.v = pocket() ? 'cat' : p.v || 'group';
+      const cmp = st.compare(p.k); const s = cmp.cur; // 이번 달이면 지난달 같은 날까지와 견줌
+      const total = p.sc === 'store' ? s.store : s.personal;
+      const [ra, rb] = st.monthRange(p.k); const inR = st.inRange(ra, rb); const mine = anRows(p, ra, rb);
+      const rows = tally(mine, keyOf(p.v)); const prevSrc = {}; tally(anRows(p, ...cmp.prevRange), keyOf(p.v)).forEach(([n, v]) => { prevSrc[n] = v; });
       const futN = inR.filter((e) => e.date > u.today() && e.type !== 'sales').length;
       const PL = p.k.length === 4 ? '지난해' : '지난달';
       let html = '<div class="mnav"><button data-act="an-m" data-d="-1" aria-label="이전">' + ic('back') + '</button><b data-act="mpick" data-y="1" role="button" tabindex="0">' + esc(u.monthLabel(p.k)) + '</b><button data-act="an-m" data-d="1" aria-label="다음 달">' + ic('back', 'flip') + '</button></div>' +
-        (pocket() ? '' : '<div class="seg">' + [['store', '가게 지출'], ['personal', '개인 지출']].map(([v, l]) => '<button data-act="an-sc" data-v="' + v + '" aria-pressed="' + (p.sc === v) + '">' + l + '</button>').join('') + '</div>');
+        (pocket() ? '' : '<div class="seg">' + [['store', '가게 지출'], ['personal', '개인 지출']].map(([v, l]) => '<button data-act="an-sc" data-v="' + v + '" aria-pressed="' + (p.sc === v) + '">' + l + '</button>').join('') + '</div>' +
+          '<div class="seg an-v" role="group" aria-label="묶어 보기">' + VIEWS.map(([v, l]) => '<button data-act="an-v" data-v="' + v + '" aria-pressed="' + (p.v === v) + '">' + l + '</button>').join('') + '</div>');
       if (!rows.length) return html + '<div class="empty">' + ic('pie') + '<p>' + (p.k.length === 4 ? '이 해에는 ' : '이 달에는 ') + (p.sc === 'store' ? '가게' : '개인') + ' 지출이 없어요.</p></div>';
-      html += '<section class="card-s" style="min-height:0"><div class="eyebrow">모두 ' + u.won(total) + '</div><h2><b>' + esc(rows[0][0]) + '</b>에 가장 많이 쓰셨어요.</h2>' +
-        '<div class="bars">' + rows.map(([n, v]) => { const pv = prevSrc[n] || 0; const dv = v - pv; const cnt = cntOf[n] || 0;
-          const diff = pv && Math.abs(dv) >= 10000 ? ' <small class="' + (dv > 0 ? 'down' : 'up') + '">' + PL + '보다 ' + u.man(Math.abs(dv)) + ' ' + (dv > 0 ? '더 썼어요' : '덜 썼어요') + '</small>' : (!pv && cmp.prev.count ? ' <small class="muted">' + PL + '엔 없었어요</small>' : '');
-          return '<button class="bar-r tap" data-act="an-cat" data-c="' + esc(n) + '"><div class="bl"><span>' + (pocket() ? GC.pocket.chip(n) : '') + esc(n) + ' <small class="muted">' + cnt + '건</small>' + diff + '</span><b>' + u.man(v) + ' · ' + u.pct(v, total) + '%</b></div><div class="bt"><i data-w="' + Math.max(2, v / rows[0][1] * 100) + '"' + (pocket() ? ' style="background:' + GC.pocket.style(n).c + '"' : '') + '></i></div></button>'; }).join('') + '</div><p class="muted small" style="margin:12px 0 0">항목을 누르시면 그 안에서 어디에 썼는지 보여 드려요.</p>' + (futN ? '<p class="muted small" style="margin:12px 0 0">앞으로 나갈 돈 ' + futN + '건은 빼고 셈했어요.</p>' : '') + '</section>';
+      const top = esc(rows[0][0]); const max = Math.max(...rows.map((r) => r[1]), 1);
+      html += '<section class="card-s" style="min-height:0"><div class="eyebrow">모두 ' + u.won(total) + '</div><h2>' + (p.v !== 'vendor' ? '<b>' + top + '</b>에 가장 많이 쓰셨어요.' : rows[0][0] === I.NONE ? '아직 거래처를 적은 지출이 없어요.' : '<b>' + top + '</b>에서 가장 많이 사셨어요.') + '</h2>' +
+        '<div class="bars">' + rows.map(([n, v, cnt]) => { const pv = prevSrc[n] || 0; const dv = v - pv;
+          const diff = p.v === 'vendor' ? '' : pv && Math.abs(dv) >= 10000 ? ' <small class="' + (dv > 0 ? 'down' : 'up') + '">' + PL + '보다 ' + u.man(Math.abs(dv)) + ' ' + (dv > 0 ? '더 썼어요' : '덜 썼어요') + '</small>' : (!pv && cmp.prev.count ? ' <small class="muted">' + PL + '엔 없었어요</small>' : '');
+          return '<button class="bar-r tap" data-act="' + (p.v === 'cat' ? 'an-cat' : 'an-pick') + '" data-c="' + esc(n) + '"><div class="bl"><span>' + (pocket() ? GC.pocket.chip(n) : '') + esc(n) + ' <small class="muted">' + cnt + '건</small>' + diff + '</span><b>' + u.man(v) + ' · ' + u.pct(v, total) + '%</b></div><div class="bt"><i data-w="' + Math.max(2, v / max * 100) + '"' + (pocket() ? ' style="background:' + GC.pocket.style(n).c + '"' : '') + '></i></div></button>'; }).join('') + '</div><p class="muted small" style="margin:12px 0 0">' +
+        (p.v === 'cat' ? '항목을 누르시면 그 안에서 어디에 썼는지 보여 드려요.' : p.v === 'group' ? '누르시면 어떤 항목을 어느 거래처에서 샀는지 보여 드려요.' : '누르시면 그 거래처에서 무엇을 샀는지 보여 드려요.<br>메모 맨 앞에 [거래처]로 적힌 지출부터 거래처별로 묶여요.') + '</p>' + (futN ? '<p class="muted small" style="margin:12px 0 0">앞으로 나갈 돈 ' + futN + '건은 빼고 셈했어요.</p>' : '') + '</section>';
       if (p.sc === 'store' && !pocket()) html += '<section class="panel" style="margin-top:16px"><h3>고정비 · 변동비</h3><div class="kv">' + SPLIT(s) + '</div></section>';
-      if (rows.length > 3 && !pocket()) { // 용돈기입장은 항목이 이미 큰 분류
-        const gr = {}; rows.forEach(([n, v]) => { const g = groupOf(n); gr[g] = (gr[g] || 0) + v; });
+      if (!pocket()) { // 용돈기입장은 항목이 이미 큰 분류
+        const cats = tally(mine, keyOf('cat')); const gr = {}; cats.forEach(([n, v]) => { const g = groupOf(n); gr[g] = (gr[g] || 0) + v; });
         const gl = Object.entries(gr).sort((x, y) => y[1] - x[1]);
-        if (gl.length > 1) html += '<section class="panel" style="margin-top:16px;padding-bottom:12px"><h3>크게 나눠 보면</h3><div class="bars" style="margin-top:12px">' + gl.map(([n, v]) => '<div class="bar-r alt"><div class="bl"><span>' + esc(n) + '</span><b>' + u.man(v) + ' · ' + u.pct(v, total) + '%</b></div><div class="bt"><i data-w="' + Math.max(2, v / gl[0][1] * 100) + '"></i></div></div>').join('') + '</div></section>';
+        if (cats.length > 3 && gl.length > 1) html += '<section class="panel" style="margin-top:16px;padding-bottom:12px"><h3>크게 나눠 보면</h3><div class="bars" style="margin-top:12px">' + gl.map(([n, v]) => '<div class="bar-r alt"><div class="bl"><span>' + esc(n) + '</span><b>' + u.man(v) + ' · ' + u.pct(v, total) + '%</b></div><div class="bt"><i data-w="' + Math.max(2, v / gl[0][1] * 100) + '"></i></div></div>').join('') + '</div></section>';
       }
-      if (p.sc === 'store') {
-        const [a, b] = st.monthRange(p.k);
-        const food = st.actual(st.inRange(a, b)).filter((e) => e.type !== 'sales' && e.scope !== 'personal' && /식자재|재료|육류|원두|수산/.test(e.category));
-        if (food.length) {
-          const g = st.itemGroups(food);
-          html += '<section class="panel" style="margin-top:16px;padding-bottom:12px"><h3>재료비를 메모로 나눠 보면</h3><div class="bars" style="margin-top:12px">' + g.slice(0, 7).map(([n, v]) => '<div class="bar-r alt"><div class="bl"><span>' + esc(n) + '</span><b>' + u.man(v) + '</b></div><div class="bt"><i data-w="' + Math.max(2, v / g[0][1] * 100) + '"></i></div></div>').join('') + '</div>' +
-            '<p class="muted small">메모에 "감자튀김", "치즈"처럼 적어 두시면 이렇게 나눠 드려요.</p></section>';
+      if (p.sc === 'store' && !pocket()) {
+        const food = mine.filter(I.isFood); const g = st.itemGroups(food).filter(([n]) => I.FOOD.includes(n) || n === I.REST);
+        if (g.length) {
+          const mixed = food.filter((e) => I.split(e).mixed).length;
+          html += '<section class="panel an-food" style="margin-top:16px;padding-bottom:12px"><h3>재료비를 메모로 나눠 보면</h3><div class="bars" style="margin-top:12px">' + g.map(([n, v]) => '<div class="bar-r alt"><div class="bl"><span>' + esc(n) + '</span><b>' + u.man(v) + '</b></div><div class="bt"><i data-w="' + Math.max(2, v / g[0][1] * 100) + '"></i></div></div>').join('') + '</div>' +
+            '<p class="muted small">메모에 "감자튀김 40,200원, 콜라 36,670원"처럼 적어 두시면 적힌 금액대로 나눠 드려요.</p>' +
+            (mixed ? '<p class="muted small">금액 없이 섞여 적힌 ' + mixed + '건은 첫 품목으로 넣었어요 — 한 품목군씩 나눠 적으면 더 정확해요.</p>' : '') + '</section>';
         }
       }
       return html;
@@ -580,7 +605,7 @@
       case 'pk-connect': return GC.pocket.connect();
       case 'pk-out': return GC.flows.write({ kind: 'out', scope: 'store' });
       case 'pk-cat': return ui.go('list', { k: u.ym(u.today()), kind: 'out', cat: b.dataset.c });
-      case 'list-cat-off': delete p.cat; return ui.refresh();
+      case 'list-cat-off': delete p.cat; delete p.by; return ui.refresh();
       case 'pk-budget': return GC.pocket.editBudget();
       case 'pk-fixed': return GC.flows.fixedAmounts();
       case 'demo': st.startDemo(); GC.auto.primeDemo(); GC.app.applyPrefs(); ui.home(); setTimeout(() => ui.toast(pocket() ? '견본 용돈기입장이에요. 마음껏 눌러 보세요' : '견본 가게예요. 마음껏 눌러 보세요'), 600); return;
@@ -632,9 +657,12 @@
       case 'board': return GC.bridge.act('board');
       case 'cal-m': p.k = (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(p.k); return ui.refresh();
       case 'list-m': p.all = false; p.k = (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(p.k); return ui.refresh();
-      case 'list-kind': p.kind = b.dataset.v; delete p.cat; return ui.refresh();
+      case 'list-kind': p.kind = b.dataset.v; delete p.cat; delete p.by; return ui.refresh();
       case 'an-m': p.k = (+b.dataset.d > 0 ? u.nextYm : u.prevYm)(p.k); return ui.refresh();
       case 'an-sc': p.sc = b.dataset.v; return ui.refresh();
+      case 'an-v': p.v = b.dataset.v; return ui.refresh();
+      case 'an-pick': return pickSheet(p, b.dataset.c);
+      case 'go-list-by': ui.closeSheet(); return ui.go('list', { k: p.k, kind: p.sc === 'personal' ? 'personal' : 'out', by: [b.dataset.v, b.dataset.q] });
       case 'an-cat': return catSheet(p, b.dataset.c);
       case 'go-list-q': ui.closeSheet(); return ui.go('list', { k: b.dataset.k.length === 4 ? u.ym(u.today()) : b.dataset.k, q: b.dataset.q, all: true });
       case 'typeface': return GC.typeface.open();

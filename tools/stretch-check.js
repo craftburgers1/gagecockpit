@@ -45,7 +45,7 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   ok('감쇠 공식: 0 에서 시작 · 늘 커지지만 최대 변위를 안 넘음 · 갈수록 무거워짐', f.o[0] === 0 && f.neg === 0 && f.o.every((x, i) => !i || x > f.o[i - 1]) && f.o[6] < f.m.page && f.o[1] < .56 && f.o[3] / 60 < f.o[2] / 20, f.o);
   ok('최대 변위 화면 60~85px · 안쪽 칸은 더 작게 · 늘림 1.5~3%', f.m.page >= 60 && f.m.page <= 85 && f.m.inner < f.m.page && f.z >= .015 && f.z <= .03, f.m);
   ok('복귀 스프링: 흔들림 없이 줄기만 · 0.5초 안팎에 끝 · 반대쪽으로 안 넘어감', f.r.every((x, i) => !i || x <= f.r[i - 1]) && f.r[25] < 1 && f.r[15] > 1 && f.in >= 0, [f.r[15], f.r[25]]);
-  const V = 'v64.50'; ok('버전 ' + V + ' (sw.js · 2d.html · 3d.html · 영/일 안내)', src('sw.js').includes("const VERSION = '" + V + "'") && src('2d.html').includes("window.APP_VERSION = '" + V + "'") && src('3d.html').includes("const APP_VERSION = '" + V + "'") && ['en', 'ja'].every((l) => src('soloI18n.' + l + '.js').includes('/* ' + V + ' */')));
+  const V = 'v64.51'; ok('버전 ' + V + ' (sw.js · 2d.html · 3d.html · 영/일 안내)', src('sw.js').includes("const VERSION = '" + V + "'") && src('2d.html').includes("window.APP_VERSION = '" + V + "'") && src('3d.html').includes("const APP_VERSION = '" + V + "'") && ['en', 'ja'].every((l) => src('soloI18n.' + l + '.js').includes('/* ' + V + ' */')));
 
   // ── app.html 화면마다 위 · 아래 ──
   for (const [name, arg] of [['home'], ['calendar'], ['list'], ['analysis'], ['settings']]) for (const top of [true, false]) {

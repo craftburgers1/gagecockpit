@@ -265,6 +265,8 @@ textarea.iv-in { padding: 16px 20px; min-height: 120px; resize: vertical; line-h
 .bar-r .bt { height: 10px; background: var(--bg2); border-radius: 99px; overflow: hidden; }
 .bar-r .bt i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--gold); transition: width 1s var(--ease) .2s; }
 .bar-r.alt .bt i { background: var(--sub); }
+.bar-r .bl span { min-width: 0; overflow-wrap: anywhere; } .bar-r .bl b { flex: none; }
+.an-h { margin: 20px 0 12px; font-size: 1rem; } .seg.an-v { margin-top: -8px; } .seg.an-v button { padding: 0 4px; white-space: nowrap; } /* v64.51 지출 분석 묶어 보기 */
 .story-nav { display: flex; gap: 12px; margin-top: 16px; }
 .story-nav .btn { flex: 1; }
 .kv { display: grid; grid-template-columns: 1fr auto; gap: 12px 16px; font-size: .95rem; margin: 8px 0; }

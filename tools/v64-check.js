@@ -352,7 +352,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const AG = fs.readFileSync(path.join(ROOT, 'ai-agent.txt'), 'utf8'), D2 = fs.readFileSync(path.join(ROOT, '2d.html'), 'utf8'), PK = fs.readFileSync(path.join(ROOT, 'soloPickle.js'), 'utf8');
       ok('cardsales.or.kr 가 ai-agent.txt · 2d.html · soloPickle.js 어디에도 없음', ![AG, D2, PK].some((t) => t.includes('cardsales.or.kr')) && !/카드매출조회/.test(AG + D2 + PK));
       const emb = (/<script type="text\/plain" id="ai-agent-instructions">([\s\S]*?)<\/script>/.exec(D2) || [])[1] || '';
-      ok('ai-agent.txt 머리 v63 · 2026-12-22 · 2d.html 사본과 똑같음', AG.includes('(v63 · 2026-12-22 ·') && emb.trim() === AG.trim());
+      ok('ai-agent.txt 머리 v64 · 2026-12-31 · 2d.html 사본과 똑같음', AG.includes('(v64 · 2026-12-31 ·') && emb.trim() === AG.trim());
       const need = ['사장님용 웹 대시보드', '시간대별 판매량 / 매장 관리 / 매장 상품 관리 / 매출(기간별·상품별) / 정산(결제수단·입금처)', '카드사별 입금 예정액·정산 예정 메뉴는 없고, 여신금융협회 연동도 없다',
         '카드/홀 +2~3영업일, 주말·공휴일 제외', '① 배달앱 개별 연결', '② 이메일 정산서·주문 메일', '③ 안드로이드 문자·알림 도우미', '④ 마감표·영수증 사진 1장 공유', 'POS 내 정산 메뉴 또는 카드 매출 + 평일·공휴일 영업일 주기로 내일 입금 예정액을 추정',
         '포스·카드사 앱·가맹점 계약서로 확인하고, 모르면 "확인 필요"', '취소 메일이 오지 않는 한 일일이 묻지 않고 자동 등록', '완전히 같은 중복 건이 이미 들어가 있으면 묻지 않고 1건만 남기고',
@@ -751,11 +751,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     {
       ({ c, p } = await demoPage());
       const K = await p.evaluate(() => { const u = GC.u, st = GC.store; const k = u.ym(u.today()), k1 = u.prevYm(k), k2 = u.prevYm(k1);
-        [[k + '-03', 'variable', 'store', '식자재', 120000, '미트원 패티'], [k + '-05', 'variable', 'personal', '식비', 9000, '미트원 직원식'], [k1 + '-10', 'variable', 'store', '식자재', 230000, '미트원 정육'],
-         [k1 + '-12', 'sales', undefined, '홀 매출', 50000, '미트원 단체'], [k2 + '-07', 'variable', 'store', '식자재', 70000, '미트원']].forEach(([date, type, scope, category, amount, memo]) => st.add({ date, type, scope, category, amount, memo }));
+        [[k + '-03', 'variable', 'store', '식자재', 120000, '한우상점 패티'], [k + '-05', 'variable', 'personal', '식비', 9000, '한우상점 직원식'], [k1 + '-10', 'variable', 'store', '식자재', 230000, '한우상점 정육'],
+         [k1 + '-12', 'sales', undefined, '홀 매출', 50000, '한우상점 단체'], [k2 + '-07', 'variable', 'store', '식자재', 70000, '한우상점']].forEach(([date, type, scope, category, amount, memo]) => st.add({ date, type, scope, category, amount, memo }));
         GC.ui.go('list'); return { k, k1, k2 }; });
       await sleep(700);
-      const Q = '미트원';
+      const Q = '한우상점';
       // 화면이 보여 주는 것 vs 같은 조건으로 장부에서 직접 찾은 것
       const view = () => p.evaluate(() => { const lr = document.querySelector('#lr'); const b = lr.querySelectorAll('.sum3 b');
         return { label: document.querySelector('#lm b').textContent, q: document.querySelector('#q').value, sum: Array.from(b).map((x) => x.textContent), ids: Array.from(lr.querySelectorAll('.item[data-id]')).map((x) => x.dataset.id).sort() }; });
@@ -785,14 +785,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       ok('v64.20 「모든 기간」에서 「>」 → 고른 달(' + K.k2.slice(5) + '월) 기준 다음 달 · 검색어 유지', v.q === Q && same(v, w), [v, w]);
       await type(Q + ' 정육'); v = await view(); w = await want(Q + ' 정육', K.k1, 'all');
       ok('v64.20 월 고른 뒤 검색어 더 입력 → 고른 달 유지', v.label === w.label && same(v, w) && v.ids.length === 1, [v, w]);
-      await type('미트'); v = await view(); w = await want('미트', K.k1, 'all');
+      await type('한우'); v = await view(); w = await want('한우', K.k1, 'all');
       ok('v64.20 검색어 일부 지워도 고른 달 유지', same(v, w), [v, w]);
       const kinds = [];
       let at = K.k1;
       for (const [kind, k] of [['in', K.k1], ['out', K.k1], ['personal', K.k], ['all', K.k]]) {
         if (k !== at) { await p.click('[data-act="list-m"][data-d="1"]'); await sleep(400); at = k; }
         await p.click('[data-act="list-kind"][data-v="' + kind + '"]'); await sleep(500);
-        v = await view(); w = await want('미트', k, kind); kinds.push([kind, same(v, w) && v.q === '미트', v.sum, w.sum]); }
+        v = await view(); w = await want('한우', k, kind); kinds.push([kind, same(v, w) && v.q === '한우', v.sum, w.sum]); }
       ok('v64.20 종류 세그(매출 · 가게 지출 · 개인 · 모두) + 검색어 + 기간 함께 필터', kinds.every((x) => x[1]), kinds);
       await type(''); v = await view(); w = await want('', K.k, 'all');
       ok('v64.20 검색어 모두 지움 → 월 보기 복귀(' + w.label + ')', v.label === w.label && same(v, w), [v, w]);

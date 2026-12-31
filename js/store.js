@@ -263,8 +263,14 @@
   function month(k) { const [a, b] = monthRange(k); return summarize(inRange(a, b)); }
   function year(y) { return summarize(inRange(y + '-01-01', y + '-12-31')); }
 
-  // 지난달 같은 기간과 비교 (이번 달을 볼 때는 1일~오늘 날짜까지)
-  function compare(k) {
+  // 지난달 같은 기간과 비교 (이번 달을 볼 때는 1일~오늘 날짜까지). prevRange = 견준 기간 [부터, 까지]
+  function prevRange(k) {
+    const t = u.today(); const pk = u.prevYm(k); const [a, b] = monthRange(pk);
+    if (k !== t.slice(0, k.length)) return [a, b];
+    return [a, k.length === 4 ? pk + t.slice(4) : pk + '-' + u.pad(Math.min(+t.slice(8), +b.slice(8)))];
+  }
+  function compare(k) { return Object.assign(compareOf(k), { prevRange: prevRange(k) }); }
+  function compareOf(k) {
     const t = u.today(); const cur = month(k);
     if (k.length === 4) { // 한 해 전체: 올해면 지난해 같은 날까지와 견줌
       const py = String(+k - 1);
@@ -485,15 +491,10 @@
     }).sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
   }
 
-  // 지출 분석용 세부 묶음
-  const GROUPS = [['감자튀김', /감자|튀김|해쉬/], ['콜라 · 음료', /콜라|사이다|음료|제로/], ['치즈', /치즈/], ['고기 · 패티', /다짐육|패티|베이컨|고기|육/], ['빵 · 번', /번|빵/], ['채소', /양상추|토마토|양파|채소/], ['소스', /소스|마요|케찹/]];
+  // 재료비를 메모의 품목별 금액으로 나눠 묶음 (규칙은 js/items.js split)
   function itemGroups(rows) {
     const g = {};
-    rows.forEach((e) => {
-      const hit = GROUPS.filter(([, re]) => re.test(e.memo || ''));
-      if (!hit.length) { g['그 밖의 것'] = (g['그 밖의 것'] || 0) + e.amount; return; }
-      hit.forEach(([n]) => { g[n] = (g[n] || 0) + e.amount / hit.length; });
-    });
+    rows.forEach((e) => GC.items.split(e).parts.forEach(([n, v]) => { if (v) g[n] = (g[n] || 0) + v; }));
     return Object.entries(g).sort((a, b) => b[1] - a[1]);
   }
 

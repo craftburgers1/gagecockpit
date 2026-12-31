@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://gagecockpit.com/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.51 — 지출 분석 「품목군별 · 거래처별 · 항목별」 보기(js/items.js 추가) · 재료비를 메모 금액대로 나눔 · ai-agent.txt v64(5-1 지출 정리) · 피클 프롬프트 한 문장 · 셸에 js/items.js 추가
 // v64.50 — 맨 위 · 맨 아래 끝에서 더 당기면 늘어났다가 돌아오는 효과(soloStretch.js 새로 씀 · app · 2D · 3D 시트) · 셸 파일 목록 변화 없음
 // v64.49 — 달력(app.html) 요약 칸 매출 · 지출 · 남은 돈 → 보고 있는 달 상세(매출 시트 · 지출 분석 · 남은 돈 시트), .sum3 금액 한 줄(칸 폭에 맞춤) · 셸 파일 목록 변화 없음
 // v64.48 — 약관 제6조의2 · 처리방침 16번: 익명·가명 통계 활용 조항(문서 버전 2026-12-30 · 영/일 번역) · 셸 파일 목록 변화 없음
@@ -63,10 +64,10 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.50';
+const VERSION = 'v64.51';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
-  'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
+  'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/items.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
   'js/backfill.js', 'js/screens.js', 'js/tools.js', 'js/sms.js', 'js/auto.js', 'js/extras.js', 'js/bridge.js', 'js/kok.js', 'js/rank.js', 'js/deposit.js', 'js/bench.js', 'js/pocket.js', 'js/staff.js', 'js/slip.js', 'js/typeface.js', 'js/app.js',
   'soloAuth.js', 'soloBoard.js', 'soloBook.js', 'soloHolidays.js', 'soloI18n.js', 'soloI18n.en.js', 'soloI18n.ja.js',
   'soloInstall.js', 'soloLegal.js', 'soloTour.js', 'soloPickle.js', 'soloStretch.js', 'soloStickers.js', 'soloTheme.js', 'soloCal.js', 'soloSearch.js', 'soloChannel.js', 'soloInvite.js', 'ai-agent.txt', 'ai-agent-pocket.txt',

@@ -45,6 +45,7 @@
   }
   function fitCat(type, scope, cat) {
     const c = cfg(); cat = String(cat || '').trim();
+    if (type === 'variable' && !pocket() && GC.items.isStd(cat) && !c.variable.concat(c.personal || []).includes(cat)) return { cat, known: false }; // v64.51 표준 품목군은 비슷한 옛 이름(기타 · 소모품)으로 바꾸지 않고 그대로
     const list = type === 'sales' ? c.sales : type === 'fixed' ? c.fixed : scope === 'personal' ? (c.personal || c.variable) : c.variable;
     if (list.includes(cat)) return { cat, known: true };
     if (type === 'variable') { const n = st.pocketCat(cat, c); if (n !== cat) return { cat: n, known: list.includes(n) }; }
@@ -264,7 +265,7 @@
   }
   function prompt() {
     if (ownPocket()) return pocketPrompt();
-    return '가게콕핏(' + appUrl() + '?by=pickle) 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요! 메일 연결도 도와주세요 — 네이버페이·쿠팡 등 구매·결제·취소 영수증 메일이 실제로 오는 메일 계정으로 연결해 주세요(가게콕핏 로그인 계정과 달라도 돼요).';
+    return '가게콕핏(' + appUrl() + '?by=pickle) 앱이에요. 주인과 함께 로그인한 뒤, 앱 안에 있는 피클 안내를 읽고 내가 도와줄 일을 파악해 주세요! 메일 연결도 도와주세요 — 네이버페이·쿠팡 등 구매·결제·취소 영수증 메일이 실제로 오는 메일 계정으로 연결해 주세요(가게콕핏 로그인 계정과 달라도 돼요). 지출은 품목군 하나로 모으고 메모 맨 앞에 [거래처]를 적어 주세요.';
   }
 
   // ── 영수증 사진과 함께 피클에게 보낼 지시문 (사진은 공유 시트로 함께 감) ──
@@ -321,7 +322,7 @@
         row(pocket() ? '들어온 돈 항목' : '매출 항목', c.sales.join(', ')) + row(pocket() ? '자주 쓰는 곳' : '지출 항목', c.variable.join(', ')) + row(pocket() ? '매달 나가는 돈' : '고정비 항목', c.fixed.join(', ')) +
         (!pocket() && (c.personal || []).length ? row('개인 항목', c.personal.join(', ')) : '') +
         (pocket() ? '' : row('목표 매출(평소 매출)', c.goal ? u.won(c.goal) : '아직 없음') + row('매달 나가는 고정비 금액', Object.keys(c.fixedAmt || {}).length ? Object.entries(c.fixedAmt).map(([n, v]) => n + ' ' + u.won(v)).join(', ') : '아직 없음 — 주인께 월세 · 관리비 금액을 여쭤봐요')) + '</dl>' +
-        '<p class="small">적는 법: 첫 줄은 「' + HEAD + '」, 그다음 한 줄에 하나씩 <b>날짜 | 종류 | 항목 | 금액 | 메모</b> (종류는 매출 · 지출 · 고정비 · 개인 중 하나, 금액은 숫자만, 항목 이름은 위 목록 그대로). 위 「피클 입력 창」에 붙여 넣고 「장부에 넣기」를 눌러요. 이미 있는 줄은 앱이 알아서 빼요.</p>';
+        '<p class="small">적는 법: 첫 줄은 「' + HEAD + '」, 그다음 한 줄에 하나씩 <b>날짜 | 종류 | 항목 | 금액 | 메모</b> (종류는 매출 · 지출 · 고정비 · 개인 중 하나, 금액은 숫자만, 항목 이름은 위 목록 그대로 — 지출은 ② 할 일의 「품목군·거래처」대로, 메모는 맨 앞에 <b>[거래처명]</b> 그다음 품목과 금액). 위 「피클 입력 창」에 붙여 넣고 「장부에 넣기」를 눌러요. 이미 있는 줄은 앱이 알아서 빼요.</p>';
     let pk = false; try { pk = sessionStorage.getItem('gcc.mode') === 'pocket'; } catch (e) { /* 무시 */ }
     if (pk || pocket()) return guidePocket(c, row); // v64.14 용돈기입장: 호칭 · 예산 · 용돈 브리핑 (가게 할 일 대신) — 로그인 전 · 견본도
     const todo = [
@@ -330,6 +331,7 @@
       '<b>카드 대금</b> — 여신금융협회 사이트는 쓰지 않아요. 내일 들어올 돈은 포스 정산 메뉴, 없으면 카드 매출 + 영업일 주기(카드 2~3영업일, 주말 · 공휴일 빼고)로 추정해요.',
       '<b>메일 연결</b> — 네이버페이·쿠팡 등 구매·결제·취소 영수증 메일이 실제로 오는 메일 계정으로 연결해요. 가게콕핏 로그인 계정과 달라도 되고, 여러 메일로 오면 그 메일도 모두 연결해요.',
       '<b>주문 메일</b> — 쿠팡 · 네이버페이 같은 주문 메일은 취소 메일이 오지 않는 한 묻지 않고 적어요. 취소 메일이 오면 그 줄을 지워요.',
+      '<b>품목군·거래처</b> — 지출은 항목을 표준 품목군(예: ' + GC.items.STD.join(' · ') + ')으로 모으고, 메모 맨 앞에 [거래처명]으로 적어요. 섞인 영수증·주문은 품목군별 실제 금액으로 줄을 나눠요(÷2 금지). 이미 쓰던 항목·거래처 이름이 있으면 그 이름 그대로 — 「식자재」처럼 여러 품목이 섞이는 이름만 품목군으로 나눠 적어요. 표에 없는 품목은 가게에 맞는 이름을 하나 정해 계속 그 이름만 써요(ai-agent.txt 5-1번).',
       '<b>중복</b> — 날짜 · 항목 · 금액 · 주문번호(건수)가 완전히 같은 중복은 묻지 않고 1건만 남겨요.',
       '<b>추정치</b> — 입금 예정액 같은 예상치에는 꼭 "추정치"라고 작게 적어요.',
       '<b>이익률</b> — 아직 안 적힌 고정비(임대료 · 관리비 · 월말 거래처 대금)가 있는지 짚고, 일할 반영 예상 이익률(월 고정비 ÷ 이번 달 일수 × 오늘까지 지난 일수)도 함께 알려 드려요.',
