@@ -1,7 +1,7 @@
-# 자동 등록 알림의 큰 그림 → assets/push-auto-card.jpg (1200×600 JPEG, 100KB 이하). 글자 없음(제목 · 본문은 알림이 따로 보여 줌).
+# 자동 등록 알림의 큰 그림 → assets/push-auto-card.jpg (1200×600 JPEG, 100KB 이하)와 안드로이드 팝업 카드의 같은 그림. 글자 없음(제목 · 본문은 알림이 따로 보여 줌).
 # 저장소의 콕냥 스티커(stickers/premium/koknyang-*.svg)와 금화(gold-coin)를 그대로 확대해 그린다.
 # 실행: NODE_PATH=$(npm root -g) python3 tools/build_push_art.py   (필요: node + playwright 크로미움)
-import os, re, subprocess
+import os, re, shutil, subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'assets', 'push-auto-card.jpg')
@@ -39,3 +39,4 @@ subprocess.run(['node', '-e', js, OUT], input=svg, text=True, check=True)
 size = os.path.getsize(OUT)
 assert size <= 100 * 1024, size
 print(OUT, size)
+shutil.copyfile(OUT, os.path.join(ROOT, 'android-native', 'app', 'src', 'main', 'res', 'drawable-nodpi', 'auto_card_bg.jpg'))

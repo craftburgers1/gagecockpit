@@ -1,14 +1,16 @@
 /* 가게콕핏 — 자동 등록 알림(Web Push)
    설정 「자동 등록 알림 받기」를 켜면 이 기기의 푸시 주소를 users/{uid}/pushSubs/{id} 에 두고, 끄거나 로그아웃하면 지워요.
    보내는 쪽은 functions/push.js (피클이 ledger 에 적은 줄만). 알림을 띄우고 누르는 것은 sw.js 가 받아요.
-   권한 창은 사장님이 직접 켤 때만 떠요. */
+   권한 창은 사장님이 직접 켤 때만 떠요.
+   「홈 화면 팝업 카드」는 안드로이드 앱(android-native/) 몫이에요: 여기서 연결 번호 users/{uid}/pushLink/{code} 를 적고 gagecockpit://overlay 로 앱을 열면,
+   앱이 그 번호로 자기 토큰을 users/{uid}/nativePush 에 등록해요. */
 (function (GC) {
   'use strict';
   const ui = GC.ui; const esc = GC.u.esc;
   const VAPID_PUBLIC_KEY = 'BPXqgBBrVpPh-qOINtDpJLloeyFpwqIw21gJ3bAFgFhPKfUIhPClM_VTHB-qJldfo13TQrbn2Xgfzu8yJ-51ZdU'; // functions/push.js 와 같은 값
   const TEST_URL = 'https://asia-northeast3-alluser-77808.cloudfunctions.net/testAutoPush';
   const MARK = 'gcPushSub'; // 이 기기 구독이 누구의 어느 문서인지: uid/문서id
-  let on = false, busy = '';
+  let on = false, busy = '', card = false; // card: 이 계정에 팝업 카드를 켠 안드로이드 기기가 있음
 
   const C = () => GC.cloud && GC.cloud._C;
   const uid = () => { const c = C(); return c && c.user && c.db ? c.user.uid : ''; };
@@ -35,7 +37,7 @@
         if (on && mark() !== me + '/' + await idOf(sub.endpoint)) await save(sub); // 브라우저가 푸시 주소를 바꾼 경우
       }
     } catch (e) { /* 못 읽으면 지난 상태 그대로 */ }
-    paint();
+    await readCard();
   }
   async function enable() {
     if (!uid()) return ui.toast('로그인하면 알림을 받을 수 있어요');
@@ -76,6 +78,36 @@
     busy = ''; paint(); ui.toast(msg);
   }
 
+  // ── 홈 화면 팝업 카드 (안드로이드 앱) ──
+  const mine = (col) => { const c = C(); return within(c.M.F.getDocs(c.M.F.collection(c.db, 'users', uid(), col)), 10000); };
+  async function readCard() {
+    try { card = !!uid() && !(await mine('nativePush')).empty; } catch (e) { /* 못 읽으면 지난 상태 그대로 */ }
+    paint();
+  }
+  const openApp = (q) => GC.push._open('gagecockpit://overlay?uid=' + encodeURIComponent(uid()) + q);
+  async function cardOn() {
+    if (!/Android/i.test(navigator.userAgent)) return ui.toast('안드로이드 가게콕핏 앱에서만 켤 수 있어요');
+    const F = C().M.F; const code = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    try { await within(F.setDoc(F.doc(C().db, 'users', uid(), 'pushLink', code), { uid: uid(), createdAt: F.serverTimestamp(), exp: F.Timestamp.fromMillis(Date.now() + 180 * 864e5) }), 10000); }
+    catch (e) { return ui.toast('켜지 못했어요. 인터넷을 확인하고 다시 해 주세요'); }
+    openApp('&code=' + code); setTimeout(readCard, 1500);
+  }
+  async function cardOff() { // 연결 번호도 지워야 다른 기기의 앱이 토큰을 다시 올리지 않는다
+    try { const F = C().M.F; for (const col of ['nativePush', 'pushLink']) await within(Promise.all((await mine(col)).docs.map((d) => F.deleteDoc(d.ref))), 10000); }
+    catch (e) { return ui.toast('끄지 못했어요. 인터넷을 확인하고 다시 해 주세요'); }
+    card = false; paint();
+    if (/Android/i.test(navigator.userAgent)) openApp('&off=1'); else ui.toast('홈 화면 팝업 카드를 껐어요');
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && document.getElementById('pushPanel')) readCard(); }); // 앱에서 권한을 허용하고 돌아왔을 때
+  function cardHtml() {
+    const me = uid(); const b = (v, l) => '<button data-act="push-card" data-v="' + v + '" aria-pressed="' + (card === (v === 'on')) + '">' + l + '</button>';
+    return '<div id="pushCard" style="border-top:1px solid var(--line);padding-top:16px"><b>홈 화면 팝업 카드</b>' +
+      '<p class="muted small" style="margin:8px 0 12px">안드로이드 가게콕핏 앱에서 홈 화면이나 다른 앱 위에 큰 카드로 띄워 드려요. 권한을 허용하지 않으면 일반 알림으로 대신 보내 드려요.</p>' +
+      '<p class="small" role="status" style="margin:0 0 12px">' + (!me ? '로그인하면 켤 수 있어요' : card ? '켜져 있어요' : '꺼져 있어요') + '</p>' +
+      (me ? '<div class="seg" style="flex-direction:column;border-radius:29px;margin:0 0 12px">' + b('on', '홈 화면 팝업 카드 켜기') + b('off', '홈 화면 팝업 카드 끄기') + '</div>' // 이름이 길어 나란히 두면 360px 에서 꺾인다
+        : '<button class="btn soft sm block" data-act="login" style="margin-bottom:12px">로그인하기</button>') + '</div>';
+  }
+
   // ── 설정 「알림」 칸 ──
   const state = () => (!supported() ? 'none' : !uid() ? 'login' : Notification.permission === 'denied' ? 'denied' : on ? 'on' : 'off');
   const SAY = { none: '이 브라우저는 알림을 지원하지 않아요', login: '로그인하면 알림을 받을 수 있어요', on: '켜져 있어요',
@@ -87,16 +119,17 @@
     return '<h3>알림</h3><div class="switch"><span>자동 등록 알림 받기</span><div class="seg">' + b('on', '켜기') + b('off', '끄기') + '</div></div>' +
       '<p class="muted small" style="margin:12px 0">피클이 매출·지출을 자동으로 등록하면 폰 알림으로 알려 드려요.</p>' +
       (say ? '<p class="small" id="pushSay" role="status" style="margin:0 0 12px">' + esc(say) + '</p>' : '') +
-      (s === 'on' ? btn('push-test', '시험 알림 보내기') : s === 'denied' ? btn('push-check', '다시 확인하기') : s === 'login' ? btn('login', '로그인하기') : '');
+      (s === 'on' ? btn('push-test', '시험 알림 보내기') : s === 'denied' ? btn('push-check', '다시 확인하기') : s === 'login' ? btn('login', '로그인하기') : '') + cardHtml();
   }
   // 용돈기입장(pocket_ledger)은 알림 대상이 아니라 칸을 두지 않음
   const panel = () => (GC.bridge && GC.bridge.pocketMode() ? '' : '<div class="panel" id="pushPanel">' + inner() + '</div>');
   function paint() { const el = document.getElementById('pushPanel'); if (el) el.innerHTML = inner(); }
   function act(a, b) {
+    if (a === 'push-card') return b.dataset.v === 'on' ? cardOn() : cardOff();
     if (a === 'push-test') return test();
     if (a === 'push-check') return sync().then(() => { if (state() === 'denied') ui.toast('아직 알림이 막혀 있어요'); });
     if (busy || (b.dataset.v === 'on') === on) return;
     return on ? disable() : enable();
   }
-  GC.push = { sync, disable, panel, act, state, _keyBytes: keyBytes };
+  GC.push = { sync, disable, panel, act, state, _open: (url) => { location.href = url; } };
 })(window.GC);

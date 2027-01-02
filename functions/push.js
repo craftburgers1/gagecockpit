@@ -2,14 +2,17 @@
    autoLedgerPush: users/{uid}/ledger/{id} 가 새로 생기고 by 가 'pickle' 일 때. 여러 줄이 이어서 들어오면 첫 줄이 담당을 맡고(users/{uid}/pushMeta/auto),
                    새 줄이 QUIET 동안 없을 때까지 기다렸다가 그동안의 줄을 한 장으로 합쳐 보낸다.
    testAutoPush:   로그인한 본인 기기로만 보내는 시험 카드(설정 「시험 알림 보내기」).
-   받는 기기는 users/{uid}/pushSubs/{id} (js/push.js 가 저장). 메모 · 구독 주소 · 키는 알림에도 로그에도 남기지 않는다.
+   registerNativePush · unregisterNativePush: 안드로이드 앱(android-native/)이 기기 토큰을 맡기고 거두는 곳. 앱에는 Firebase 로그인이 없어, 웹이 로그인한 채 적어 둔 pushLink 번호로 본인인지 본다.
+   받는 기기는 users/{uid}/pushSubs/{id} (브라우저, js/push.js 가 저장)와 users/{uid}/nativePush/{id} (안드로이드 앱의 FCM 토큰). 메모 · 구독 주소 · 키 · 토큰은 알림에도 로그에도 남기지 않는다.
    시크릿: VAPID_PRIVATE_KEY (가게콕핏 프로젝트에만 있음 → index.js 가 그 프로젝트에서만 이 파일을 부른다) */
 'use strict';
+const { createHash } = require('crypto');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
-const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
 const logger = require('firebase-functions/logger');
-const { getFirestore, Timestamp } = require('firebase-admin/firestore');
+const { getFirestore, Timestamp, FieldValue } = require('firebase-admin/firestore');
+const { getMessaging } = require('firebase-admin/messaging');
 const webpush = require('web-push');
 
 const VAPID_PUBLIC_KEY = 'BPXqgBBrVpPh-qOINtDpJLloeyFpwqIw21gJ3bAFgFhPKfUIhPClM_VTHB-qJldfo13TQrbn2Xgfzu8yJ-51ZdU'; // js/push.js 와 같은 값
@@ -54,8 +57,9 @@ const PUSH_HOST = /(^|\.)(googleapis\.com|google\.com|push\.apple\.com|push\.ser
 function pushable(d) {
   try { const x = new URL(d.endpoint); return x.protocol === 'https:' && PUSH_HOST.test(x.hostname) && !!d.keys.p256dh && !!d.keys.auth; } catch (e) { return false; }
 }
-async function send(uid, card) {
+async function sendWeb(uid, card) {
   const subs = (await getFirestore().collection('users/' + uid + '/pushSubs').limit(20).get()).docs.filter((d) => pushable(d.data()));
+  if (!subs.length) return { subs: 0, sent: 0 };
   webpush.setVapidDetails(SITE, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY.value());
   let sent = 0;
   await Promise.all(subs.map(async (d) => {
@@ -67,6 +71,26 @@ async function send(uid, card) {
     }
   }));
   return { subs: subs.length, sent };
+}
+// 안드로이드 앱: notification 없이 data 만 보내야 앱이 뒤에 있어도 앱 코드(AutoPushService)가 받아 카드를 띄운다
+const DEAD_TOKEN = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token', 'messaging/invalid-argument'];
+async function sendNative(uid, card) {
+  const docs = (await getFirestore().collection('users/' + uid + '/nativePush').limit(20).get()).docs.filter((d) => typeof d.data().token === 'string' && d.data().token);
+  if (!docs.length) return { subs: 0, sent: 0 };
+  let r;
+  try { r = await getMessaging().sendEachForMulticast({ tokens: docs.map((d) => d.data().token), data: { title: card.title, body: card.body, kind: 'auto', url: SITE }, android: { priority: 'high', ttl: 3600000 } }); }
+  catch (e) { logger.warn('fcm failed', { status: e.code || e.name }); return { subs: docs.length, sent: 0 }; } // 여기서 멈추면 웹 알림 결과까지 잃는다
+  await Promise.all(r.responses.map((x, i) => {
+    if (x.success) return null;
+    const code = (x.error && x.error.code) || '';
+    if (DEAD_TOKEN.includes(code)) return docs[i].ref.delete();
+    logger.warn('fcm failed', { status: code }); return null;
+  }));
+  return { subs: docs.length, sent: r.successCount };
+}
+async function send(uid, card) {
+  const [w, n] = await Promise.all([sendWeb(uid, card), sendNative(uid, card)]);
+  return { subs: w.subs + n.subs, sent: w.sent + n.sent };
 }
 
 // ── 묶기 ──
@@ -108,7 +132,8 @@ const isFresh = (d, made) => d.by === 'pickle' && !(Number(d.createdAt) > 0 && m
 
 async function onLedger(uid, data, at) {
   if (!isFresh(data, at.toMillis())) return null;
-  if ((await getFirestore().collection('users/' + uid + '/pushSubs').limit(1).get()).empty) return null; // 알림을 켠 기기가 없음
+  const has = await Promise.all(['pushSubs', 'nativePush'].map((c) => getFirestore().collection('users/' + uid + '/' + c).limit(1).get()));
+  if (has.every((s) => s.empty)) return null; // 알림을 켠 기기가 없음
   const from = await claim(uid, at); if (!from) return null;
   const rows = await collect(uid, data, at, from); if (!rows.length) return null; // 기다리는 사이 지움
   return send(uid, cardOf(bodyOf(rows, Date.now())));
@@ -126,6 +151,31 @@ exports.testAutoPush = onCall({ region: 'asia-northeast3', memory: '256MiB', max
   const r = await send(req.auth.uid, cardOf(bodyOf([{ type: 'sales', amount: 1234000, date: dayOf(Date.now() - 864e5) }], Date.now())));
   if (!r.subs) throw new HttpsError('failed-precondition', '알림을 켠 기기가 없어요');
   return { sent: r.sent };
+});
+
+// ── 안드로이드 앱의 기기 등록 · 해제 ──
+const isUid = (v) => typeof v === 'string' && /^[A-Za-z0-9]{10,40}$/.test(v);
+const isToken = (v) => typeof v === 'string' && v.length >= 40 && v.length <= 4096;
+const nativeRef = (uid, token) => getFirestore().doc('users/' + uid + '/nativePush/' + createHash('sha256').update(token).digest('hex').slice(0, 40));
+const endpoint = (work) => onRequest({ region: 'asia-northeast3', memory: '256MiB', maxInstances: 3, timeoutSeconds: 15, invoker: 'public' }, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (req.method === 'OPTIONS') return void res.status(204).end();
+  if (req.method !== 'POST') return void res.set('Allow', 'POST').status(405).json({ ok: false, error: 'method-not-allowed' });
+  try { const [status, error] = await work(req.body && typeof req.body === 'object' ? req.body : {}); res.status(status).json(error ? { ok: false, error } : { ok: true }); }
+  catch (e) { logger.error('native push internal', { code: e.code || e.name }); res.status(500).json({ ok: false, error: 'internal' }); }
+});
+exports.registerNativePush = endpoint(async ({ uid, code, token }) => {
+  if (!isUid(uid) || !isToken(token) || typeof code !== 'string' || !/^[0-9a-f]{32}$/.test(code)) return [400, 'bad-request'];
+  const link = (await getFirestore().doc('users/' + uid + '/pushLink/' + code).get()).data();
+  if (!link || ms(link.exp) <= Date.now()) return [403, 'bad-link'];
+  const ref = nativeRef(uid, token), now = FieldValue.serverTimestamp();
+  await ref.set({ token, platform: 'android', updatedAt: now, ...((await ref.get()).exists ? {} : { createdAt: now }) }, { merge: true });
+  return [200];
+});
+exports.unregisterNativePush = endpoint(async ({ uid, token }) => { // 토큰을 아는 것이 곧 그 기기라는 증거
+  if (!isUid(uid) || !isToken(token)) return [400, 'bad-request'];
+  await nativeRef(uid, token).delete();
+  return [200];
 });
 
 exports._test = { T, VAPID_PUBLIC_KEY, TITLE, bodyOf, cardOf, isFresh, pushable, onLedger, send };

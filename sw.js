@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://gagecockpit.com/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.54 — 설정 「홈 화면 팝업 카드」 켜기 · 끄기(안드로이드 앱 android-native/ 와 연결) · 셸 파일 목록 변화 없음
 // v64.53 — 자동 등록 알림(Web Push): push · notificationclick 처리, 설정 「자동 등록 알림 받기」 · 셸에 js/push.js · assets/push-auto-card.jpg 추가
 // v64.52 — 홈(app.html) 달 고르기(남은 돈 · 만 원 팔면 · 경영 진단 · 목표가 고른 달 기준) · 매출 0원 문구 · 셸 파일 목록 변화 없음
 // v64.51 — 지출 분석 「품목군별 · 거래처별 · 항목별」 보기(js/items.js 추가) · 재료비를 메모 금액대로 나눔 · ai-agent.txt v64(5-1 지출 정리) · 피클 프롬프트 한 문장 · 셸에 js/items.js 추가
@@ -66,7 +67,7 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.53';
+const VERSION = 'v64.54';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/items.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',

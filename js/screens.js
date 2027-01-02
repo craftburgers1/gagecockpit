@@ -613,7 +613,7 @@
       case 'go': return ui.go(b.dataset.to, {});
       case 'setup': return GC.flows.setup();
       case 'login': return GC.app.login();
-      case 'push-set': case 'push-test': case 'push-check': return GC.push.act(a, b);
+      case 'push-set': case 'push-test': case 'push-check': case 'push-card': return GC.push.act(a, b);
       case 'login-kakao': case 'link-kakao': return soloSns.start({ intent: a === 'link-kakao' ? 'link' : 'login', onErr: ui.toast });
       case 'logout': return ui.confirmBox('로그아웃할까요? 이 기기의 사본만 지우고 계정 장부는 그대로 둬요.', '로그아웃', '그대로 두기', () => GC.app.logout());
       case 'setup-edit': return pocket() ? GC.flows.pocketSetup({ edit: true }) : GC.flows.setup({ edit: true });

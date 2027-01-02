@@ -138,4 +138,6 @@ if (process.env.GCLOUD_PROJECT === 'alluser-77808') {
   const push = require('./push');
   exports.autoLedgerPush = push.autoLedgerPush;
   exports.testAutoPush = push.testAutoPush;
+  exports.registerNativePush = push.registerNativePush;
+  exports.unregisterNativePush = push.unregisterNativePush;
 }

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 이 파일은 복사하지 않고, 안의 조각을 TWA 프로젝트의 AndroidManifest.xml에 끼워 넣는다(README 참고).
+     POST_NOTIFICATIONS와 INTERNET은 이미 있다. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ① <application> 앞에 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <application>
+        <!-- ② <application> 안에 -->
+
+        <!-- 켠 사람만 FCM 토큰을 만든다. 켤 때 AutoBridgeActivity가 풀어 준다 -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+
+        <service android:name=".AutoPushService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <activity
+            android:name=".AutoOverlayActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity=""
+            android:theme="@style/AutoOverlayTheme" />
+
+        <activity
+            android:name=".AutoBridgeActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/AutoBridgeTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="gagecockpit" android:host="overlay" />
+            </intent-filter>
+        </activity>
+
+        <receiver android:name=".AutoDismissReceiver" android:exported="false" />
+    </application>
+</manifest>
