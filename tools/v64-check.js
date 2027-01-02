@@ -51,10 +51,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('약관 제6조의2: 활용 목적 · 제28조의2 · 복원 금지 · 원데이터 제3자 제공 없음 · 제7조 / 제14조와 연결', /통계 작성, 업종·상권별 벤치마크·리포트 제공, 서비스 개선, 시장조사 및 연구/.test(t6) && /제28조의2/.test(t6) && /복원하지 않습니다/.test(t6) && /별도 동의 없이 제3자에게 제공하지 않습니다/.test(t6) && /제7조/.test(t6) && /권리는 이용자에게 있습니다/.test(t14) && /제6조의2/.test(t14), { t6, t14 });
     ok('처리방침 1·5·16번: 목적 · 통계 결과는 개인정보 아님 · 식별 항목 제거 · 소수 매장 제외 / 8번 AI 학습 금지 그대로', /익명·가명 형태로 가공/.test(p1) && /개인정보가 아닙니다/.test(p5) && /제3자에게 제공하지 않습니다/.test(p5) && /제28조의2/.test(p16) && /떼어 내고/.test(p16) && /소수 매장/.test(p16) && /모델의 학습에 사용하지 않습니다/.test(sec('ko', 'privacy', /^8\. /)), { p1, p5, p16 });
     const nums = (k, re) => Object.keys(out.ko[k]).map((h) => (re.exec(h) || [])[1]).filter(Boolean).join();
-    ok('기존 번호 그대로: 약관 1~18조(6조의2 끼움) · 처리방침 1~16', nums('terms', /^제(\d+조(?:의\d+)?)/) === '1조,2조,3조,4조,5조,6조,6조의2,' + Array.from({ length: 12 }, (_, i) => i + 7 + '조').join() && nums('privacy', /^(\d+)\./) === Array.from({ length: 16 }, (_, i) => i + 1).join());
+    ok('기존 번호 그대로: 약관 1~18조(6조의2 끼움) · 처리방침 1~17', nums('terms', /^제(\d+조(?:의\d+)?)/) === '1조,2조,3조,4조,5조,6조,6조의2,' + Array.from({ length: 12 }, (_, i) => i + 7 + '조').join() && nums('privacy', /^(\d+)\./) === Array.from({ length: 17 }, (_, i) => i + 1).join());
     const left = ['en', 'ja'].flatMap((l) => ['terms', 'privacy'].flatMap((k) => Object.entries(out[l][k]).filter((e, i) => k === 'privacy' || /^(제6조의2|제14조|부칙)/.test(Object.keys(out.ko.terms)[i])).flat(2).filter((t) => /[가-힣]/.test(t.replace(/자영업자 홀로서기/g, ''))).map((t) => l + ' ' + k + ': ' + t.slice(0, 60))));
     ok('처리방침 전체 · 약관 제6조의2 · 제14조 · 부칙: 영/일 번역 안 된 줄 0', left.length === 0, left);
-    ok('privacy.html 에 16번이 한 · 영 · 일 모두', ['16. 가명·익명정보의 처리와 통계 활용', '16. Processing of pseudonymized', '16. 仮名・匿名情報の処理と統計活用'].every((x) => PV.includes(x)) && (PV.match(/2026-12-30/g) || []).length === 3);
+    ok('privacy.html 에 16 · 17번이 한 · 영 · 일 모두', ['16. 가명·익명정보의 처리와 통계 활용', '16. Processing of pseudonymized', '16. 仮名・匿名情報の処理と統計活用', '17. 알림 구독 정보', '17. Notification subscription information', '17. 通知の購読情報'].every((x) => PV.includes(x)) && (PV.match(/2027-01-02/g) || []).length === 3);
     await c.close(); }
   const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, n + '.png') }); };
   const demoPage = async (q = '') => {
@@ -345,8 +345,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('「내 계급」 고지 포함 360px 넘침 0 (밝게 보통 · 어둡게 아주 크게)', rko.length === 0, rko);
     await c.close();
     const LG = fs.readFileSync(path.join(ROOT, 'soloLegal.js'), 'utf8'), PV = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
-    ok('약관 제12조: 평생 이용권 범위 · 외부 연동 제한 · 대체 자동 입력 · 버전 2026-12-30 · privacy.html 다시 만듦', /9,900원 평생 이용권은 가게콕핏 앱\(장부·분석·엑셀·문자 도우미·영수증함 등\)/.test(LG) && /대체 자동 입력 방식으로 지원합니다/.test(LG) &&
-      LG.includes("VERSION = '2026-12-30', NOTICE = '2026년 12월 30일', EFFECTIVE = '2026년 12월 30일'") && (PV.match(/2026-12-30/g) || []).length === 3);
+    ok('약관 제12조: 평생 이용권 범위 · 외부 연동 제한 · 대체 자동 입력 · 버전 2027-01-02 · privacy.html 다시 만듦', /9,900원 평생 이용권은 가게콕핏 앱\(장부·분석·엑셀·문자 도우미·영수증함 등\)/.test(LG) && /대체 자동 입력 방식으로 지원합니다/.test(LG) &&
+      LG.includes("VERSION = '2027-01-02', NOTICE = '2027년 1월 2일', EFFECTIVE = '2027년 1월 2일'") && (PV.match(/2027-01-02/g) || []).length === 3);
     // ── 17) v64.3 피클 지침 v60 ──
     {
       const AG = fs.readFileSync(path.join(ROOT, 'ai-agent.txt'), 'utf8'), D2 = fs.readFileSync(path.join(ROOT, '2d.html'), 'utf8'), PK = fs.readFileSync(path.join(ROOT, 'soloPickle.js'), 'utf8');

@@ -32,6 +32,7 @@
       wait();
       const user = await GC.cloud.boot();
       if (user) return afterLogin(true);
+      if (GC.cloud._C.started) GC.push.disable(true); // 다른 화면에서 로그아웃한 기기에 알림이 계속 오지 않게
       if (st.S.cloud) st.reset(); // 다른 계정 · 로그아웃한 뒤 남은 사본은 쓰지 않음
     }
     if (!st.S.setup || !st.S.config) ui.go('welcome', {}, { replace: true });
@@ -47,7 +48,7 @@
       ui.confirmBox('장부를 불러오지 못했어요. 인터넷을 확인하고 다시 시도해 주세요. 이 기기에 있는 장부는 그대로 두었어요.', '다시 시도', '닫기', () => afterLogin(quiet));
       return;
     }
-    applyPrefs();
+    applyPrefs(); GC.push.sync();
     if (r === 'loaded') {
       open();
       if (GC.cloud.pocketNew) { setTimeout(() => GC.flows.pocketSetup(), 450); return; } // v64.14 용돈기입장 처음: 인터뷰
@@ -75,6 +76,7 @@
   }
   async function logout() {
     if (GC.staff) await GC.staff.leave();
+    await GC.push.disable(true);
     await GC.cloud.signOut();
     st.reset(); applyPrefs();
     ui.go('welcome', {}, { replace: true });

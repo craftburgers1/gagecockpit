@@ -132,3 +132,10 @@ exports.snsAuth = onRequest({
     res.status(e.status).json({ ok: false, error: e.error, ...(e.reason && { reason: e.reason }) });
   }
 });
+
+// 자동 등록 알림은 가게콕핏에만. 근태앱 프로젝트에는 VAPID_PRIVATE_KEY 가 없어, 불러오기만 해도 배포가 시크릿을 묻는다
+if (process.env.GCLOUD_PROJECT === 'alluser-77808') {
+  const push = require('./push');
+  exports.autoLedgerPush = push.autoLedgerPush;
+  exports.testAutoPush = push.testAutoPush;
+}

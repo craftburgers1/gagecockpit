@@ -1,4 +1,5 @@
 // 가게콕핏(통합판 · https://gagecockpit.com/) 서비스 워커 — 오프라인 앱 셸 캐시.
+// v64.53 — 자동 등록 알림(Web Push): push · notificationclick 처리, 설정 「자동 등록 알림 받기」 · 셸에 js/push.js · assets/push-auto-card.jpg 추가
 // v64.52 — 홈(app.html) 달 고르기(남은 돈 · 만 원 팔면 · 경영 진단 · 목표가 고른 달 기준) · 매출 0원 문구 · 셸 파일 목록 변화 없음
 // v64.51 — 지출 분석 「품목군별 · 거래처별 · 항목별」 보기(js/items.js 추가) · 재료비를 메모 금액대로 나눔 · ai-agent.txt v64(5-1 지출 정리) · 피클 프롬프트 한 문장 · 셸에 js/items.js 추가
 // v64.50 — 맨 위 · 맨 아래 끝에서 더 당기면 늘어났다가 돌아오는 효과(soloStretch.js 새로 씀 · app · 2D · 3D 시트) · 셸 파일 목록 변화 없음
@@ -65,16 +66,16 @@
 // · 화면 라이브러리(CDN의 버전 고정 파일)도 같은 방식 — 없으면 오프라인에서 화면이 안 그려진다.
 // · Firestore·로그인·구글 API·광고 등 그 밖의 요청은 손대지 않는다(항상 네트워크, 절대 캐시 안 함).
 // 배포할 때 VERSION 을 올리면 새 워커가 셸을 다시 받고 옛 캐시는 지운다.
-const VERSION = 'v64.52';
+const VERSION = 'v64.53';
 const SHELL = 'gcpit-shell-' + VERSION, LIB = 'gcpit-lib-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'app.html', '2d.html', '3d.html', 'privacy.html', 'account-delete.html', 'manifest.webmanifest',
   'css/app.css', 'js/config.js', 'js/holidays.js', 'js/search.js', 'js/util.js', 'js/items.js', 'js/store.js', 'js/ui.js', 'js/cloud.js', 'js/flows.js', 'js/quick.js',
-  'js/backfill.js', 'js/screens.js', 'js/tools.js', 'js/sms.js', 'js/auto.js', 'js/extras.js', 'js/bridge.js', 'js/kok.js', 'js/rank.js', 'js/deposit.js', 'js/bench.js', 'js/pocket.js', 'js/staff.js', 'js/slip.js', 'js/typeface.js', 'js/app.js',
+  'js/backfill.js', 'js/push.js', 'js/screens.js', 'js/tools.js', 'js/sms.js', 'js/auto.js', 'js/extras.js', 'js/bridge.js', 'js/kok.js', 'js/rank.js', 'js/deposit.js', 'js/bench.js', 'js/pocket.js', 'js/staff.js', 'js/slip.js', 'js/typeface.js', 'js/app.js',
   'soloAuth.js', 'soloBoard.js', 'soloBook.js', 'soloHolidays.js', 'soloI18n.js', 'soloI18n.en.js', 'soloI18n.ja.js',
   'soloInstall.js', 'soloLegal.js', 'soloTour.js', 'soloPickle.js', 'soloStretch.js', 'soloStickers.js', 'soloTheme.js', 'soloCal.js', 'soloSearch.js', 'soloChannel.js', 'soloInvite.js', 'ai-agent.txt', 'ai-agent-pocket.txt',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-192.png', 'icons/icon-maskable-512.png',
   'landing/hero3d.js', 'landing/hero-before.webp', 'landing/hero-after.webp', 'icons/kok-icon.svg',
-  'icons/favicon-32.png', 'icons/apple-touch-icon-180.png', 'icons/mark-64.png'].concat(
+  'icons/favicon-32.png', 'icons/apple-touch-icon-180.png', 'icons/mark-64.png', 'assets/push-auto-card.jpg'].concat(
   // 프리미엄 스티커(직접 그린 SVG, 64개 · 모두 3KB 이하) — 오프라인에서도 붙인 스티커가 보이게
   ['cafe-cake', 'cafe-cherry', 'cafe-cookie', 'cafe-croissant', 'cafe-donut', 'cafe-flower', 'cafe-icecream', 'cafe-latte', 'cafe-macaron', 'cafe-pudding', 'cafe-strawberry', 'cafe-teapot', 'feel-boiling', 'feel-clean', 'feel-closed', 'feel-coffee', 'feel-delivery', 'feel-feast', 'feel-firepos', 'feel-goal', 'feel-group', 'feel-melting', 'feel-moneypile', 'feel-punk', 'feel-quiet', 'feel-rain', 'feel-regular', 'feel-rest', 'feel-runaway', 'feel-savior', 'feel-soldout', 'feel-solo', 'feel-stars', 'feel-superman', 'feel-tax', 'feel-zombie', 'free-checkribbon', 'free-coffee', 'free-heart', 'free-sprout', 'gold-best', 'gold-coin', 'gold-crown', 'gold-gem', 'gold-laurel', 'gold-medal', 'gold-off', 'gold-open', 'gold-ribbon', 'gold-seal', 'gold-soldout', 'gold-wax', 'koknyang-coffee', 'koknyang-compass', 'koknyang-gauge', 'koknyang-love', 'koknyang-pilot', 'koknyang-plane', 'koknyang-sleepy', 'koknyang-smile', 'koknyang-star', 'koknyang-wings', 'koknyang-wink', 'koknyang-wow'].map((n) => 'stickers/premium/' + n + '.svg'));
 const LIBS = ['https://cdn.tailwindcss.com', 'https://cdn.jsdelivr.net/', 'https://cdnjs.cloudflare.com/', 'https://unpkg.com/three@',
@@ -110,6 +111,26 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(swr(event, LIB, req, () => fetch(req), (res) => res.ok || res.type === 'opaque'));
   }
   // 그 밖(Firestore·googleapis·accounts.google.com·광고 등): respondWith 하지 않음 = 네트워크 그대로
+});
+
+// ── 자동 등록 알림 (보내는 쪽: functions/push.js) ──
+const HOME = 'https://gagecockpit.com/';
+self.addEventListener('push', (event) => {
+  let d = null; try { d = event.data.json(); } catch (e) { /* 데이터가 없거나 깨짐 → 기본 문구 */ }
+  d = d && typeof d === 'object' ? d : {};
+  const o = { body: d.body || '자동으로 등록된 내역이 있어요', icon: d.icon || '/icons/icon-192.png', badge: d.badge || '/icons/favicon-32.png', tag: d.tag || 'auto-ledger', renotify: d.renotify !== false,
+    vibrate: d.vibrate || [200, 100, 200], actions: d.actions || [{ action: 'open', title: '장부 확인하기' }, { action: 'close', title: '닫기' }], data: { url: (d.data && d.data.url) || HOME } };
+  if (d.image) o.image = d.image;
+  event.waitUntil(self.registration.showNotification(d.title || '하루를 돌아볼 시간이에요', o));
+});
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  if (event.action === 'close') return;
+  const url = (event.notification.data && event.notification.data.url) || HOME;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const w = list.find((c) => new URL(c.url).origin === self.location.origin);
+    return w ? w.focus() : self.clients.openWindow(url);
+  }));
 });
 
 // 캐시 먼저 + 뒤에서 새로 고침. 캐시에 없으면 네트워크를 기다린다.

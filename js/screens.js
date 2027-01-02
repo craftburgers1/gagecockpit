@@ -535,6 +535,7 @@
         '<button class="switch tf-open" data-act="typeface"><span>글씨체</span><span class="tf-now"><b>' + esc(GC.typeface.name(pr.typeface)) + '</b>' + ic('chev') + '</span></button>' +
         '<div class="switch"><span>화면 밝기</span>' + seg('theme', [['light', '밝게'], ['dark', '어둡게']], pr.theme === 'dark' ? 'dark' : 'light') + '</div>' +
         '<div class="switch"><span>움직이는 효과</span>' + seg('motion', [[true, '켜기'], [false, '끄기']], pr.motion) + '</div></div>' +
+        GC.push.panel() +
         (pocket() ? pocketPanel(c) : '<div class="panel"><h3>가게</h3>' +
         '<button class="item" data-act="setup-edit"><div class="it"><b>가게 정보 바꾸기</b><span>' + esc(c.name + ' · ' + c.industryName) + '</span></div>' + ic('chev') + '</button>' +
         '<button class="item" data-act="region-pick"><div class="it"><b>지역</b><span>' + esc(GC.bench.regionLabel(c.region) || '전국 평균(아직 고르지 않았어요)') + '</span></div>' + ic('chev') + '</button>' +
@@ -554,7 +555,8 @@
         '<button class="item" data-act="go" data-to="help"><div class="it"><b>사용 설명서</b><span>무엇을 어떻게 하는지</span></div>' + ic('chev') + '</button>' +
         '<button class="item" data-act="go" data-to="origin"><div class="it"><b>더 많은 기능</b><span>초대 · 이용권, 커뮤니티, 3D 가게, 꾸미기, 스티커, 구글 시트, 언어</span></div>' + ic('chev') + '</button></div>' +
         '<p class="foot">가게콕핏 새 버전 1.0<br>' + (S().cloud ? '장부는 내 계정에 저장돼요' : S().demo ? '견본 가게예요. 적으신 내용은 이 기기 안에만 남아요' : '적으신 내용은 이 기기 안에만 남아요') + '</p>';
-    }
+    },
+    mount() { GC.push.sync(); }
   };
 
   // v64.14 용돈기입장 설정: 호칭 · 한 달 예산 · 매달 나가는 돈 · 인터뷰 다시 하기
@@ -611,6 +613,7 @@
       case 'go': return ui.go(b.dataset.to, {});
       case 'setup': return GC.flows.setup();
       case 'login': return GC.app.login();
+      case 'push-set': case 'push-test': case 'push-check': return GC.push.act(a, b);
       case 'login-kakao': case 'link-kakao': return soloSns.start({ intent: a === 'link-kakao' ? 'link' : 'login', onErr: ui.toast });
       case 'logout': return ui.confirmBox('로그아웃할까요? 이 기기의 사본만 지우고 계정 장부는 그대로 둬요.', '로그아웃', '그대로 두기', () => GC.app.logout());
       case 'setup-edit': return pocket() ? GC.flows.pocketSetup({ edit: true }) : GC.flows.setup({ edit: true });
