@@ -129,7 +129,8 @@ function native() {
       ok(w + ' 켜기: 연결 번호 저장 · 앱 열기', m && r[0].length === 1 && r[0][0][1].uid === 'me' && r[0][0][1].createdAt === 'ts' && Math.abs(r[0][0][1].exp - t0 - 180 * 864e5) < 5000 && r[1].join() === 'gagecockpit://overlay?uid=me&code=' + m[1], r);
       await p.evaluate(() => { T.docs['users/me/nativePush/x'] = {}; }); await sleep(1700); same(w + ' 1.5초 뒤 켜짐으로', await card1(p), ['켜져 있어요', ['홈 화면 팝업 카드 켜기*', '홈 화면 팝업 카드 끄기']]);
       same(w + ' 팝업 카드 폭 · 44px · 한 줄', (({ over, small, two }) => ({ over, small, two }))(await fit(p)), { over: 0, small: [], two: [] }); await shot(p, 'card-' + w);
-      await press(p, 'off'); same(w + ' 끄기: 기기 · 연결 번호 삭제, 앱에도 알림', [await card1(p), await p.evaluate(() => [Object.keys(T.docs), T.opened[1]])], [['꺼져 있어요', ['홈 화면 팝업 카드 켜기', '홈 화면 팝업 카드 끄기*']], [[], 'gagecockpit://overlay?uid=me&off=1']]);
+      await tap(p, '[data-act="push-test"]'); ok(w + ' 팝업 카드만 켜도 시험 알림', (await p.evaluate(() => T.calls.length)) === 1 && (await toast(p)).includes('시험 알림을 보냈어요'));
+      await press(p, 'off'); ok(w + ' 둘 다 꺼지면 시험 단추 없음', !(await p.$('[data-act="push-test"]'))); same(w + ' 끄기: 기기 · 연결 번호 삭제, 앱에도 알림', [await card1(p), await p.evaluate(() => [Object.keys(T.docs), T.opened[1]])], [['꺼져 있어요', ['홈 화면 팝업 카드 켜기', '홈 화면 팝업 카드 끄기*']], [[], 'gagecockpit://overlay?uid=me&off=1']]);
       await c.close();
     }
     { const { c, p } = await open(390); await fake(p); await p.evaluate(() => T.login('me')); await go(p); await press(p, 'on'); ok('컴퓨터에서는 안내만', (await toast(p)).includes('안드로이드 가게콕핏 앱에서만 켤 수 있어요') && await p.evaluate(() => !T.opened.length && !Object.keys(T.docs).length)); await c.close(); }

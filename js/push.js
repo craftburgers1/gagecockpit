@@ -119,7 +119,7 @@
     return '<h3>알림</h3><div class="switch"><span>자동 등록 알림 받기</span><div class="seg">' + b('on', '켜기') + b('off', '끄기') + '</div></div>' +
       '<p class="muted small" style="margin:12px 0">피클이 매출·지출을 자동으로 등록하면 폰 알림으로 알려 드려요.</p>' +
       (say ? '<p class="small" id="pushSay" role="status" style="margin:0 0 12px">' + esc(say) + '</p>' : '') +
-      (s === 'on' ? btn('push-test', '시험 알림 보내기') : s === 'denied' ? btn('push-check', '다시 확인하기') : s === 'login' ? btn('login', '로그인하기') : '') + cardHtml();
+      (s === 'on' ? btn('push-test', '시험 알림 보내기') : s === 'denied' ? btn('push-check', '다시 확인하기') : s === 'login' ? btn('login', '로그인하기') : '') + cardHtml() + (card && s !== 'on' && s !== 'login' ? btn('push-test', '시험 알림 보내기') : ''); // 팝업 카드만 켠 사람도 시험할 수 있게
   }
   // 용돈기입장(pocket_ledger)은 알림 대상이 아니라 칸을 두지 않음
   const panel = () => (GC.bridge && GC.bridge.pocketMode() ? '' : '<div class="panel" id="pushPanel">' + inner() + '</div>');
